@@ -161,4 +161,35 @@ describe('review fixes', () => {
     expect(labsCss).toMatch(/:where\(h2, h3\) \{ text-wrap: balance; \}/);
     expect(labsCss).toMatch(/max-width: 639\.98px\) \{\s*\.interactive-lab code \{ font-size: var\(--fs-caption\)/);
   });
+
+  const html2 = renderPostInteractiveWidget('babblescribe-private-voice-typing');
+  const script = html2.slice(html2.lastIndexOf('<script>'));
+
+  test('the script hides the inactive panel on load, because the markup no longer does', () => {
+    expect(html2).not.toMatch(/data-bf-panel="routing"[^>]*\bhidden\b/);
+    expect(script).toContain("panels.forEach(p => { p.hidden = !p.classList.contains('active'); });");
+    expect(html2.match(/class="lab-panel active"/g)?.length).toBe(1);
+  });
+
+  test('every Tamil run of the dictation cases lands in a lang="ta" part, and nothing else does', () => {
+    const run = new RegExp(script.match(/const TAMIL_RUN = \/(.+)\/;/)?.[1] ?? '(?!)');
+    const cases = new Function('return ' + (script.match(/const cases = (\[[\s\S]*?\n\s*\]);/)?.[1] ?? '[]'))() as Record<string, string>[];
+    expect(cases.length).toBe(4);
+    let tamilParts = 0;
+    for (const item of cases) for (const text of Object.values(item)) text.split(run).forEach((part, i) => {
+      if (i % 2) { tamilParts++; expect(part).toMatch(/^[\u0B80-\u0BFF]/); expect(part).not.toMatch(/[A-Za-z]/); }
+      else expect(part).not.toMatch(/[\u0B80-\u0BFF]/);
+    });
+    expect(tamilParts).toBe(8);
+    // every sink that can receive Tamil goes through the helper
+    for (const sink of ['setText(rawEl, c.raw)', 'setText(oldOutEl, c.oldOut)', 'setText(newOutEl, c.newOut)', "appendText(el, ' ' + text)"]) expect(script, sink).toContain(sink);
+    expect(script).not.toMatch(/(rawEl|oldOutEl|newOutEl)\.textContent = c\./);
+    expect(html2).toContain('<span class="lab-choice-sample" lang="ta">');
+  });
+
+  // Goes with the labs.css change in labs-round2.diff (it fails on 87ce6db, which has no such rule).
+  test('with scripts on, the inactive panel is hidden by CSS before the script runs, and paragraphs are capped', () => {
+    expect(labsCss).toMatch(/@media \(scripting: enabled\) \{\s*\.interactive-lab \.lab-panel:not\(\.active\) \{ display: none; \}/);
+    expect(labsCss).toMatch(/\.interactive-lab :where\(p\) \{ max-width: 29rem; text-wrap: pretty; \}/);
+  });
 });
