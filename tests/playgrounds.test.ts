@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'bun:test';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {renderPostInteractiveBanner, renderPostInteractiveWidget} from '../server/templates/interactive-widgets';
 import type {Post} from '../server/lib/posts';
 
@@ -12,7 +12,11 @@ const LABS: Record<string, string> = {
 
 const template = readFileSync('server/templates/interactive-widgets.ts', 'utf8');
 const labsCss = readFileSync('src/styles/labs.css', 'utf8');
-const legacyCss = readFileSync('src/styles/legacy-tokens.css', 'utf8');
+
+const LEGACY_PATH = 'src/styles/legacy-tokens.css';
+// Frozen copy of the names the compat file defined, so the check survives its deletion at integration.
+const LEGACY_NAMES = ['--font-family-display', '--ink-solid', '--ink-solid-hover', '--ink-on-solid', '--muted', '--emerald', '--emerald-muted', '--emerald-border', '--warn-accent', '--warn-muted', '--code-bg', '--code-head-bg', '--grid-line', '--hero-glow', '--card-shadow', '--card-shadow-hover', '--prose', '--bg', '--bg-subtle', '--text', '--text-secondary', '--text-muted', '--hairline', '--hairline-strong', '--accent-ink', '--font-mono', '--shadow-soft', '--danger', '--oss-emerald', '--oss-emerald-soft', '--oss-emerald-border', '--eng-indigo-soft', '--eng-indigo-border', '--header-prose'];
+const LAB_SLUGS = Object.keys(LABS);
 
 describe('playground templates', () => {
   for (const [slug, id] of Object.entries(LABS)) {
@@ -73,16 +77,6 @@ describe('playground templates', () => {
 });
 
 describe('labs.css', () => {
-  test('uses no legacy token name', () => {
-    const names = [...legacyCss.matchAll(/(--[a-z0-9-]+)\s*:/gi)].map(match => match[1]);
-    expect(names.length).toBeGreaterThan(10);
-    for (const name of new Set(names)) {
-      // A name must not appear as a whole custom property (so --ink is fine next to --ink-solid).
-      const reader = new RegExp(`${name}(?![a-z0-9-])`, 'i');
-      expect(reader.test(labsCss), name).toBe(false);
-    }
-  });
-
   test('uses no raw colour', () => {
     expect(labsCss).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(labsCss).not.toMatch(/\b(rgb|rgba|hsl|hsla|oklch|color-mix)\(/i);
@@ -93,5 +87,78 @@ describe('labs.css', () => {
     expect(labsCss).not.toMatch(/font-size:\s*(?!\s|var\(--fs-)/);
     expect(labsCss).not.toMatch(/border-radius:\s*(?!\s|var\(--r(-sm|-lg)?\))/);
     expect(labsCss).not.toMatch(/--font-mono|font-family:\s*(?!\s|var\(--font-code\))/);
+  });
+});
+
+describe('playground scripts, frame and styles', () => {
+  test('every element the scripts look up exists in the markup', () => {
+    for (const slug of LAB_SLUGS) {
+      const html = renderPostInteractiveWidget(slug);
+      const cut = html.indexOf('<script>');
+      const markup = html.slice(0, cut), script = html.slice(cut);
+      const ids = [...script.matchAll(/getElementById\('([^']+)'\)/g)].map(m => m[1]);
+      expect(ids.length).toBeGreaterThan(4);
+      for (const id of ids) expect(markup, id).toContain(`id="${id}"`);
+      for (const [, sel] of script.matchAll(/querySelector(?:All)?\('\[([^\]]+)\]'\)/g)) expect(markup, sel).toContain(sel.includes('=') ? sel : sel + '=');
+    }
+  });
+
+  test('every choice carries aria-pressed and the scripts keep it in step', () => {
+    for (const slug of LAB_SLUGS) {
+      const html = renderPostInteractiveWidget(slug);
+      const choices = html.match(/<button\b[^>]*\blab-choice\b[^>]*>/g) ?? [];
+      expect(choices.length).toBeGreaterThan(1);
+      for (const choice of choices) expect(choice).toMatch(/aria-pressed="(true|false)"/);
+      expect(choices.some(choice => choice.includes('aria-pressed="true"'))).toBe(true);
+      const handlers = html.match(/classList\.toggle\('active', b === btn\)/g) ?? [];
+      const synced = html.match(/setAttribute\('aria-pressed', String\(b === btn\)\)/g) ?? [];
+      expect(handlers.length).toBeGreaterThan(0);
+      expect(synced.length).toBe(handlers.length);
+    }
+  });
+
+  test('each playground opens with a title and one sentence', () => {
+    for (const slug of LAB_SLUGS) expect(renderPostInteractiveWidget(slug)).toMatch(/<h2 class="title-sub lab-title"[^>]*>[^<]+<\/h2>\s*<p class="lab-lead">[^<]+<\/p>/);
+  });
+
+  test('the root keeps the pinned frame', () => {
+    const root = labsCss.match(/\.interactive-lab \{([^}]*)\}/)?.[1] ?? '';
+    for (const decl of ['max-width: var(--wide)', 'margin-block: 48px', 'padding: 24px', 'background: var(--sunken)', 'border: 1px solid var(--border)', 'border-radius: var(--r)', 'var(--font-ui)', 'var(--fs-meta)']) expect(root, decl).toContain(decl);
+  });
+
+  test('labs.css uses no legacy token name, with or without the compat file', () => {
+    const fromFile = existsSync(LEGACY_PATH) ? [...readFileSync(LEGACY_PATH, 'utf8').matchAll(/(--[a-z0-9-]+)\s*:/gi)].map(m => m[1]) : [];
+    const names = new Set([...LEGACY_NAMES, ...fromFile]);
+    expect(names.size).toBeGreaterThan(30);
+    for (const name of names) expect(new RegExp(`${name}(?![a-z0-9-])`, 'i').test(labsCss), name).toBe(false);
+  });
+
+  test('labs.css sets no raw size or mono face through the font shorthand, and no named colour', () => {
+    expect(labsCss).not.toMatch(/font:[^;}]*\d(px|rem|em)\b/);
+    expect(labsCss).not.toMatch(/\b(monospace|ui-monospace|Menlo|Consolas)\b/);
+    expect(labsCss).not.toMatch(/color:\s*(white|black|red|green|blue|gray|grey|orange|yellow|purple|navy|teal|silver)\b/i);
+  });
+});
+
+describe('review fixes', () => {
+  test('the routing steps live inside the headings, with no kicker line', () => {
+    const html = renderPostInteractiveWidget('babblescribe-private-voice-typing');
+    expect(html).not.toContain('<p class="lab-node-step">');
+    for (const n of [1, 2, 3]) expect(html).toContain(`<span class="lab-node-step">Priority ${n}:</span>`);
+  });
+
+  test('the switch is named as the post names it', () => {
+    expect(renderPostInteractiveWidget('babblescribe-private-voice-typing')).not.toContain('Phone &amp; my server');
+  });
+
+  test('Tamil runs get lang="ta" and the routing panel is not hidden in markup', () => {
+    const html = renderPostInteractiveWidget('babblescribe-private-voice-typing');
+    expect(html).toContain("span.lang = 'ta'");
+    expect(html).not.toMatch(/data-bf-panel="routing"[^>]*\bhidden\b/);
+  });
+
+  test('headings balance and code keeps the caption floor', () => {
+    expect(labsCss).toMatch(/:where\(h2, h3\) \{ text-wrap: balance; \}/);
+    expect(labsCss).toMatch(/max-width: 639\.98px\) \{\s*\.interactive-lab code \{ font-size: var\(--fs-caption\)/);
   });
 });
