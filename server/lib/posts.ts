@@ -10,42 +10,42 @@ export type PostCategory = "open-source" | "hackathon" | "engineering";
 export interface CategoryMeta {
     id: PostCategory;
     slug: string;
+    /** The one display name: "Engineering", "Hackathons", "Open source". */
+    name: string;
+    /** The sentence for the page and its meta description. "{n}" stands for the post count; use describeCategory(). */
+    sentence: string;
+    /** Aliases of `name`, kept so existing callers compile until their packages are rebuilt. */
     label: string;
     shortLabel: string;
-    kicker: string;
     title: string;
+    /** The sentence with "{n}" replaced by "The". Prefer describeCategory(id, count). */
     description: string;
+    /** Retired: always empty. */
+    kicker: string;
+}
+
+function category(id: PostCategory, slug: string, name: string, sentence: string): CategoryMeta {
+    return {
+        id, slug, name, sentence,
+        label: name, shortLabel: name, title: name,
+        description: sentence.replace("{n}", "The"),
+        kicker: ""
+    };
 }
 
 export const CATEGORY_META: Record<PostCategory, CategoryMeta> = {
-    "open-source": {
-        id: "open-source",
-        slug: "open-source",
-        label: "Open Source",
-        shortLabel: "Open Source",
-        kicker: "OPEN SOURCE RELEASES",
-        title: "Open Source Software",
-        description: "Privacy-first tools, Android apps, and systems I build in the open and ship under permissive licenses."
-    },
-    "hackathon": {
-        id: "hackathon",
-        slug: "hackathons",
-        label: "Hackathons",
-        shortLabel: "Hackathons",
-        kicker: "COMPETITIVE AI BUILDS",
-        title: "Hackathon Builds & Wins",
-        description: "End-to-end AI agents and verification systems built under the clock at SF hackathons—with live demo videos and architecture deep dives."
-    },
-    "engineering": {
-        id: "engineering",
-        slug: "engineering",
-        label: "Engineering Blog",
-        shortLabel: "Engineering",
-        kicker: "SYSTEMS & ARCHITECTURE",
-        title: "Engineering Deep Dives",
-        description: "Production write-ups on distributed data pipelines, local multi-model LLM agents, self-hosted Kubernetes (K3s + FluxCD), and cloud cost optimization."
-    }
+    "open-source": category("open-source", "open-source", "Open source",
+        "Privacy-first tools, Android apps, and systems I build in the open and ship under permissive licenses."),
+    "hackathon": category("hackathon", "hackathons", "Hackathons",
+        "{n} hackathon builds, written up with what worked and what broke."),
+    "engineering": category("engineering", "engineering", "Engineering",
+        "{n} build logs: apps, AI systems and the infrastructure behind my sites.")
 };
+
+/** The category sentence with the real post count, for the page and its meta description. */
+export function describeCategory(id: PostCategory, count: number): string {
+    return CATEGORY_META[id].sentence.replace("{n}", String(count));
+}
 
 export interface Post {
     slug: string;
@@ -68,6 +68,8 @@ export interface Post {
     version?: string;
     license?: string;
     highlights?: string[];
+    /** Optional "updated" date from frontmatter (ISO string). */
+    updated?: string;
 }
 
 export interface PostIndex {
@@ -123,7 +125,8 @@ export async function getAllPosts(): Promise<Post[]> {
             releaseUrl: data.releaseUrl,
             version: data.version,
             license: data.license,
-            highlights: Array.isArray(data.highlights) ? data.highlights : []
+            highlights: Array.isArray(data.highlights) ? data.highlights : [],
+            updated: data.updated ? new Date(data.updated).toISOString() : undefined
         });
     }
 

@@ -1,5 +1,5 @@
 import {getAllPosts, CATEGORY_META} from '../../server/lib/posts';
-import {SITE_URL} from './site';
+import {RSS_DESCRIPTION, SITE_NAME, SITE_URL} from './site';
 
 const xmlHeaders = (type: string) => ({'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'public, max-age=3600'});
 
@@ -25,9 +25,9 @@ export async function rssResponse(): Promise<Response> {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Sudharsana's Tech Blog</title>
+    <title>${SITE_NAME}</title>
     <link>${SITE_URL}</link>
-    <description>Thoughts on software engineering, system design, and the craft of building things.</description>
+    <description>${RSS_DESCRIPTION}</description>
     <language>en-us</language>
     <lastBuildDate>${new Date(latestDate).toUTCString()}</lastBuildDate>
     <atom:link href="${SITE_URL}/rss.xml" rel="self" type="application/rss+xml"/>
