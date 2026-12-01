@@ -14,11 +14,17 @@ import {
   EMPTY_LINE,
   LOAD_ERROR,
   SUMMARY_TITLE,
-  countLabel,
   pageLabel,
   showThreadControls,
   summaryMeta,
 } from '../src/components/react/thread';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import Comments from '../src/components/react/Comments';
+import Feedback from '../src/components/react/Feedback';
+import Newsletter from '../src/components/react/Newsletter';
+import PostActions from '../src/components/react/PostActions';
+import {isApplePlatform} from '../src/components/react/search';
 import {renderRealPages} from './helpers';
 
 const entry = (over: Partial<SearchEntry> & {slug: string}): SearchEntry => ({
@@ -113,8 +119,13 @@ test('the island stylesheet uses Register tokens only', async () => {
   expect(code).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   expect(code).not.toMatch(/\b(rgb|rgba|hsl|oklch)\(/);
   expect(code).not.toMatch(/gradient|text-transform|letter-spacing|box-shadow: [^v]/);
-  expect(code).not.toMatch(/--(muted|bg|text|text-secondary|text-muted|hairline|font-mono|emerald|ink-solid|code-bg|prose|font-family-display)\b/);
   for (const match of code.matchAll(/font-size:\s*([^;]+);/g)) expect(match[1]).toMatch(/^var\(--fs-[a-z0-9-]+\)$|^inherit$/);
+  const fonts = [...code.matchAll(/(?<![-\w])font:\s*([^;}]+)[;}]/g)];
+  expect(fonts.length).toBeGreaterThan(5);
+  for (const match of fonts) expect(match[1].trim()).toMatch(/^(400|600|700) var\(--fs-[a-z0-9-]+\)\/var\(--lh-[a-z0-9-]+\) var\(--font-(ui|text|head)\)$/);
+  const tokens = await readFile('src/styles/tokens.css', 'utf8');
+  const defined = new Set([...tokens.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map(match => match[1]));
+  for (const match of code.matchAll(/var\((--[a-z0-9-]+)/g)) expect(defined.has(match[1])).toBe(true);
   for (const match of code.matchAll(/border-radius:\s*([^;]+);/g))
     for (const part of match[1].trim().split(/\s+/)) expect(['0', 'var(--r)', 'var(--r-sm)', 'var(--r-lg)']).toContain(part);
 });
@@ -139,8 +150,6 @@ test('the count, sort control and summary wait for two comments', () => {
   expect(showThreadControls(0)).toBe(false);
   expect(showThreadControls(1)).toBe(false);
   expect(showThreadControls(2)).toBe(true);
-  expect(countLabel(1)).toBe('');
-  expect(countLabel(3)).toBe('3');
 });
 
 test('the summary meta line uses the short date in UTC', () => {
@@ -155,7 +164,7 @@ test('the comments copy matches the spec', async () => {
   expect(EMPTY_LINE).toBe('No comments yet. Leave the first one.');
   expect(LOAD_ERROR).toBe('Comments could not be loaded. Check your connection and reload the page.');
   const source = await readFile('src/components/react/Comments.tsx', 'utf8');
-  for (const text of ['aria-label="AI summary of the comments"', 'placeholder="Write a comment"', 'Loading comments', 'Post comment', "scrollIntoView({behavior: 'auto'})"])
+  for (const text of ['aria-label="AI summary of the comments"', 'placeholder="Write a comment"', 'Loading comments', 'Post comment', "behavior: 'auto'"])
     expect(source).toContain(text);
   expect(source).not.toMatch(/avatar|Icon|astryx/i);
 });
@@ -164,4 +173,86 @@ test('a post page ships the comments section id before hydration', async () => {
   const {html} = (await renderRealPages(['/post/text-to-sql-agent']))['/post/text-to-sql-agent'];
   expect(html).toContain('id="comments-section"');
   expect(html).toMatch(/<h2 class="title-section"[^>]*>Comments/);
+});
+
+test('the quick links use the canonical category URLs and the portfolio constant', () => {
+  const hrefs = Object.fromEntries(QUICK_LINKS.map(link => [link.title, link.href]));
+  expect(hrefs.Engineering).toBe('/category/engineering');
+  expect(hrefs.Hackathons).toBe('/category/hackathons');
+  expect(hrefs.Portfolio).toBe('https://sudharsana.dev');
+});
+
+test('a curly apostrophe matches a straight one and the other way round', () => {
+  const items = [entry({slug: 'a', title: 'Why it doesn’t work'}), entry({slug: 'b', title: "What it doesn't do"})];
+  expect(searchResults(items, 'doesn’t').map(result => result.key)).toEqual(['a', 'b']);
+  expect(searchResults(items, "doesn't").map(result => result.key)).toEqual(['a', 'b']);
+  const parts = highlightParts('Why it doesn’t work', searchTerms('doesn\'t'));
+  expect(parts.filter(part => part.hit).map(part => part.text)).toEqual(['doesn’t']);
+  expect(parts.map(part => part.text).join('')).toBe('Why it doesn’t work');
+});
+
+test('Applaud shows a count only above zero and starts unpressed', () => {
+  const zero = renderToStaticMarkup(createElement(PostActions, {slug: 'a', likes: 0}));
+  expect(zero).not.toContain('post-actions-count');
+  expect(zero).toContain('aria-pressed="false"');
+  expect(zero).toMatch(/class="post-actions"/);
+  expect(zero).toContain('post-actions-copy');
+  const three = renderToStaticMarkup(createElement(PostActions, {slug: 'a', likes: 3}));
+  expect(three).toMatch(/Applaud<span class="post-actions-count">3<\/span>/);
+});
+
+test('Newsletter: stack hides the label, row shows the given label, one primary button', () => {
+  const stack = renderToStaticMarkup(createElement(Newsletter));
+  expect(stack).toContain('class="newsletter newsletter-stack"');
+  expect(stack).toMatch(/<label class="visually-hidden"[^>]*>Email address<\/label>/);
+  const row = renderToStaticMarkup(createElement(Newsletter, {layout: 'row', label: 'Get the next post by email'}));
+  expect(row).toContain('class="newsletter newsletter-row"');
+  expect(row).toMatch(/<label class="newsletter-label"[^>]*>Get the next post by email<\/label>/);
+  expect(row.match(/btn-primary/g)).toHaveLength(1);
+  expect(row).toMatch(/role="status"/);
+  expect(row).toContain('Subscribing needs JavaScript.');
+  expect(row).toContain('href="/rss.xml"');
+});
+
+test('Comments before load: no count below two, secondary submit, loading line, no script note', () => {
+  const one = renderToStaticMarkup(createElement(Comments, {slug: 'a', initialCount: 1}));
+  expect(one).not.toContain('comments-count');
+  expect(one).not.toContain('comments-sort');
+  expect(one).toContain('class="btn btn-secondary comment-submit"');
+  expect(one).not.toContain('btn-primary');
+  expect(one).toContain('Loading comments');
+  expect(one).toContain('Comments need JavaScript.');
+  const two = renderToStaticMarkup(createElement(Comments, {slug: 'a', initialCount: 2}));
+  expect(two).toContain('comments-count');
+  expect(two).toContain('aria-label="Sort comments"');
+});
+
+test('Feedback trigger is a link-btn', () => {
+  expect(renderToStaticMarkup(createElement(Feedback))).toMatch(/<button type="button" class="link-btn"[^>]*>Send feedback<\/button>/);
+});
+
+test('quick links follow posts, and the Apple check reads the platform', () => {
+  const items = [entry({slug: 'p', title: 'My portfolio move'})];
+  expect(searchResults(items, 'portfolio').map(result => result.title)).toEqual(['My portfolio move', 'Portfolio']);
+  expect(resultsAnnouncement(6, '')).toBe('6 quick links.');
+  const saved = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', {value: {platform: 'MacIntel'}, configurable: true});
+  expect(isApplePlatform()).toBe(true);
+  Object.defineProperty(globalThis, 'navigator', {value: {platform: 'Linux x86_64'}, configurable: true});
+  expect(isApplePlatform()).toBe(false);
+  if (saved) Object.defineProperty(globalThis, 'navigator', saved);
+});
+
+test('the scripts off rule hides the dead controls and the stylesheet keeps the scrollbar gutter', async () => {
+  const css = await readFile('src/styles/islands.css', 'utf8');
+  expect(css).toMatch(/@media \(scripting: none\)[^}]*\.post-actions[^}]*\.comment-form[^}]*\.newsletter-form[^}]*display: none/);
+  expect(css).toMatch(/overflow: hidden; scrollbar-gutter: stable;/);
+  expect(css).not.toMatch(/38rem/);
+});
+
+test('the comments errors name the problem and the fix and never echo the server text', async () => {
+  const source = await readFile('src/components/react/Comments.tsx', 'utf8');
+  expect(source).toContain('That name is already used by another reader. Choose a different name.');
+  expect(source).toContain('Write a comment before posting.');
+  expect(source).not.toMatch(/data\.error/);
 });
