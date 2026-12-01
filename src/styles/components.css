@@ -8,25 +8,31 @@
 
 /* The register grid: a 13rem column and the main column, from 1160px. Children sit on the
    main column unless they carry .register-side. .register-offset moves a lone block onto
-   the main column without a grid. Below 1160px everything is one column. */
+   the main column without a grid; it is declared after the type utilities so it can share
+   an element with them. Below 1160px everything is one column. */
 @media (min-width: 1160px) {
   .register-grid { display: grid; grid-template-columns: var(--register) minmax(0, 1fr); column-gap: var(--register-gap); }
   .register-grid > * { grid-column: 2; min-width: 0; }
   .register-grid > .register-side { grid-column: 1; }
-  .register-offset { margin-inline-start: calc(var(--register) + var(--register-gap)); }
 }
 
 /* Titles and text. Margins are 0; the page sets the spacing. */
-.title-display { margin: 0; font: 700 var(--fs-display)/var(--lh-display) var(--font-display); color: var(--ink); text-wrap: balance; }
+.title-display { margin: 0; overflow-wrap: break-word; font: 700 var(--fs-display)/var(--lh-display) var(--font-display); color: var(--ink); text-wrap: balance; }
 /* A page title over 60 characters steps down on phones so it stays within four lines. */
 @media (max-width: 639px) { .title-display.is-long { font-size: var(--fs-display-long); } }
 .title-section { margin: 0; font: 700 var(--fs-h2)/var(--lh-h2) var(--font-head); color: var(--ink); text-wrap: balance; }
 .title-sub { margin: 0; font: 700 var(--fs-h3)/var(--lh-h3) var(--font-head); color: var(--ink); text-wrap: balance; }
 .title-label { margin: 0; font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); }
 .lead { margin: 0; max-width: var(--measure); font: 400 var(--fs-lead)/var(--lh-lead) var(--font-text); color: var(--ink-2); text-wrap: pretty; }
-.text-small { margin: 0; font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink-2); text-wrap: pretty; }
+.text-small { margin: 0; max-width: var(--measure-small); font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink-2); text-wrap: pretty; }
 
-/* A list that reads as a sentence: items inline, commas drawn between them. */
+/* After the utilities above: their margin: 0 has equal specificity and would reset this. */
+@media (min-width: 1160px) {
+  .register-offset { margin-inline-start: calc(var(--register) + var(--register-gap)); }
+}
+
+/* A list that reads as a sentence: items inline, commas drawn between them. The list is inline,
+   so set display: block on it when it must behave as a block. */
 .inline-list { display: inline; margin: 0; padding: 0; list-style: none; }
 .inline-list > li { display: inline; }
 .inline-list > li:not(:last-child)::after { content: ', '; }
@@ -79,18 +85,27 @@ html[data-theme='light'] img.is-diagram { filter: invert(1) hue-rotate(180deg) s
 .ledger-date { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .ledger-body { display: grid; gap: var(--space-1); min-width: 0; }
 .ledger-title {
-  font: 700 var(--fs-title)/var(--lh-title) var(--font-head); text-wrap: balance; max-width: var(--wide);
+  font: 700 var(--fs-title)/var(--lh-title) var(--font-head); text-wrap: balance; max-width: var(--wide); overflow-wrap: break-word;
   text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.18em;
 }
 .ledger-summary {
   font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink-2); text-wrap: pretty;
-  max-width: var(--measure);
+  max-width: var(--measure-small);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
 }
 .ledger-row-brief .ledger-summary { -webkit-line-clamp: 1; }
+/* Related rows must not outrank their section heading. */
+.ledger-row-brief .ledger-title { font-size: var(--fs-h3); line-height: var(--lh-h3); }
+/* The text is already cut at a word; on phones the clamp allows one more line so it never cuts mid word. */
+@media (max-width: 719px) {
+  .ledger-summary { -webkit-line-clamp: 3; }
+  .ledger-row-brief .ledger-summary { -webkit-line-clamp: 2; }
+}
 .ledger-meta { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); }
-.ledger-link:hover .ledger-title,
 .ledger-link:focus-visible .ledger-title { text-decoration-line: underline; }
+@media (hover: hover) {
+  .ledger-link:hover .ledger-title { text-decoration-line: underline; }
+}
 @media (min-width: 720px) {
   .ledger-link { grid-template-columns: var(--label-col) minmax(0, 1fr); align-items: baseline; }
 }
@@ -106,8 +121,12 @@ html[data-theme='light'] img.is-diagram { filter: invert(1) hue-rotate(180deg) s
   font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); text-decoration: none;
 }
 .text-tabs a .text-tab-label { text-underline-offset: 6px; text-decoration-thickness: 2px; text-decoration-color: transparent; }
-.text-tabs a:hover, .text-tabs a:focus-visible { color: var(--ink); }
-.text-tabs a:hover .text-tab-label, .text-tabs a:focus-visible .text-tab-label { text-decoration-line: underline; text-decoration-thickness: 1px; text-decoration-color: var(--accent); }
+.text-tabs a:focus-visible { color: var(--ink); }
+.text-tabs a:focus-visible .text-tab-label { text-decoration-line: underline; text-decoration-thickness: 1px; text-decoration-color: var(--accent); }
+@media (hover: hover) {
+  .text-tabs a:hover { color: var(--ink); }
+  .text-tabs a:hover .text-tab-label { text-decoration-line: underline; text-decoration-thickness: 1px; text-decoration-color: var(--accent); }
+}
 .text-tabs a[aria-current='page'] { color: var(--ink); }
 .text-tabs a[aria-current='page'] .text-tab-label { text-decoration-line: underline; text-decoration-thickness: 2px; text-decoration-color: var(--accent); }
 .text-tab-count { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink-3); }
@@ -121,11 +140,15 @@ html[data-theme='light'] img.is-diagram { filter: invert(1) hue-rotate(180deg) s
   font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3);
 }
 
+/* A short part never splits across lines ("Oct 23," then "2026", or "9" then "min"). Longer parts wrap between words. */
+.meta-part-short { white-space: nowrap; }
+
 /* The lead fact of a meta line (a result, a category) in full ink */
 .meta-strong { font-weight: 600; color: var(--ink); }
 
 /* ---------- Breadcrumb ---------- */
 .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-3); }
+.breadcrumb li { overflow-wrap: break-word; }
 .breadcrumb li + li::before { content: '/' / ''; margin-inline: var(--space-2); }
 .breadcrumb a { display: inline-flex; align-items: center; min-height: 28px; color: var(--ink-2); }
 @media (pointer: coarse) {

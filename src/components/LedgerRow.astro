@@ -1,7 +1,7 @@
 ---
 // One entry in a ledger: date, title, summary, meta. The whole row is one link.
 // Put it in <ul class="ledger">. Used on category, tag, 404 and Continue reading.
-import {dateDay, dateShort, readingTime} from '../lib/format';
+import {dateDay, dateShort, readingTime, summaryText} from '../lib/format';
 import {displayText} from '../lib/punctuation';
 interface Props {
   post: {slug: string; title: string; date: string; excerpt?: string; readTime?: number};
@@ -15,6 +15,8 @@ interface Props {
   lines?: 1 | 2;
 }
 const {post, dateStyle = 'day', summary = true, meta, lines = 2} = Astro.props;
+// Cut at a word so the CSS line clamp is only a guard and never ends a line mid word.
+const summaryMax = lines === 1 ? 72 : 140;
 const date = dateStyle === 'day' ? dateDay(post.date) : dateShort(post.date);
 ---
 <li class:list={['ledger-row', lines === 1 && 'ledger-row-brief']}>
@@ -22,7 +24,7 @@ const date = dateStyle === 'day' ? dateDay(post.date) : dateShort(post.date);
     <time class="ledger-date" datetime={post.date.slice(0, 10)}>{date}</time>
     <span class="ledger-body">
       <span class="ledger-title">{displayText(post.title)}</span>
-      {summary && post.excerpt && <span class="ledger-summary">{displayText(post.excerpt)}</span>}
+      {summary && post.excerpt && <span class="ledger-summary">{summaryText(displayText(post.excerpt), summaryMax)}</span>}
       <span class="ledger-meta">{meta ? `${meta}, ` : ''}{readingTime(post)}</span>
     </span>
   </a>

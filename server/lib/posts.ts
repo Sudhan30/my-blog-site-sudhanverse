@@ -35,7 +35,7 @@ function category(id: PostCategory, slug: string, name: string, sentence: string
 
 export const CATEGORY_META: Record<PostCategory, CategoryMeta> = {
     "open-source": category("open-source", "open-source", "Open source",
-        "Privacy-first tools, Android apps, and systems I build in the open and ship under permissive licenses."),
+        "{n} posts about open source work."),
     "hackathon": category("hackathon", "hackathons", "Hackathons",
         "{n} hackathon builds, written up with what worked and what broke."),
     "engineering": category("engineering", "engineering", "Engineering",
@@ -44,6 +44,10 @@ export const CATEGORY_META: Record<PostCategory, CategoryMeta> = {
 
 /** The category sentence with the real post count, for the page and its meta description. */
 export function describeCategory(id: PostCategory, count: number): string {
+    if (id === "open-source") {
+        if (count === 0) return "Nothing here yet.";
+        if (count === 1) return "1 post about open source work.";
+    }
     if (count === 1) {
         if (id === "engineering") return "1 build log: apps, AI systems and the infrastructure behind my sites.";
         if (id === "hackathon") return "1 hackathon build, written up with what worked and what broke.";

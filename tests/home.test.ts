@@ -105,8 +105,8 @@ test('a card meta line reads category, date and time, and a result badge leads i
     {slug: 'plain', date: '2026-12-01', readTime: 5, badge: 'Squad 7 · BigQuery'},
   ], '/');
   const list = cards(html);
-  expect(list).toContain('<strong class="meta-strong">1st Place Winner</strong>, <span>Hackathons</span>, <time datetime="2026-10-23">Oct 23, 2026</time>, <span>9 min</span>');
-  expect(list).toContain('<span>Engineering</span>, <time datetime="2026-12-01">Dec 1, 2026</time>, <span>5 min</span>');
+  expect(list).toContain('<strong class="meta-strong meta-part-short">1st Place Winner</strong>, <span class="meta-part-short">Hackathons</span>, <time datetime="2026-10-23" class="meta-part-short">Oct 23, 2026</time>, <span class="meta-part-short">9 min</span>');
+  expect(list).toContain('<span class="meta-part-short">Engineering</span>, <time datetime="2026-12-01" class="meta-part-short">Dec 1, 2026</time>, <span class="meta-part-short">5 min</span>');
   // A badge that is not a result never appears on a card.
   expect(list).not.toContain('Squad 7');
   expect(list).toContain('Demo video');
@@ -275,7 +275,7 @@ test('nothing sits above the hero h1 or the featured title, and frontmatter sepa
   const box = html.match(/<section class="feature-story"[\s\S]*?<\/section>/)?.[0] ?? '';
   expect(box).toMatch(/^<section class="feature-story" aria-labelledby="feature-title">\s*<div class="feature-box">\s*<div class="feature-copy">\s*<h2 class="feature-title"/);
   expect(box).not.toContain('·');
-  expect(box).toContain('<span>Squad 7</span>, <span>BigQuery</span>');
+  expect(box).toContain('<span class="meta-part-short">Squad 7</span>, <span class="meta-part-short">BigQuery</span>');
   expect(box).toContain('<li>Scale: 1, 2, 3</li>');
 });
 

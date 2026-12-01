@@ -6,7 +6,7 @@ import {join, resolve} from 'node:path';
 // Dates must not shift with the machine's zone: run everything as Los Angeles.
 process.env.TZ = 'America/Los_Angeles';
 
-import {dateYear, dateDay, dateLong, dateShort, readingMinutes, readingTime} from '../src/lib/format';
+import {dateYear, dateDay, dateLong, dateShort, readingMinutes, readingTime, summaryText} from '../src/lib/format';
 import {isResultBadge, isStatusBadge, postFacts, splitHighlight, splitLines} from '../src/lib/facts';
 import {SELECTED_WORK, resolveSelectedWork} from '../src/lib/selected-work';
 import {TOPIC_NAME_MAP, orderTopics, topicName, topicTitle} from '../src/lib/topics';
@@ -158,6 +158,11 @@ describe('categories', () => {
     expect(describeCategory('engineering', 0)).toBe('0 build logs: apps, AI systems and the infrastructure behind my sites.');
     expect(describeCategory('hackathon', 2)).toBe('2 hackathon builds, written up with what worked and what broke.');
   });
+  test('the open source sentence makes no claim', () => {
+    expect(describeCategory('open-source', 0)).toBe('Nothing here yet.');
+    expect(describeCategory('open-source', 1)).toBe('1 post about open source work.');
+    expect(describeCategory('open-source', 4)).toBe('4 posts about open source work.');
+  });
 });
 
 describe('topics', () => {
@@ -246,8 +251,8 @@ describe('pinned strings and maps', () => {
       ['AI agents', 'text-to-sql-agent', 'A text to SQL agent', ' for my chat app, built on two local models'],
       ['Homelab', 'k3s-blog-architecture', 'The K3s cluster', ' behind this site'],
     ]);
-    expect(ABOUT_LEDGER.map(r => r.label)).toEqual(['Elsewhere', 'Work', 'Hackathons', 'Android', 'AI systems', 'Infrastructure']);
-    expect(JSON.stringify(ABOUT_LEDGER[1])).toBe('{"label":"Work","items":[{"parts":["Staff Data Engineer. I build data platforms."]}]}');
+    expect(ABOUT_LEDGER.map(r => r.label)).toEqual(['Elsewhere', 'Hackathons', 'Android', 'AI systems', 'Infrastructure']);
+    expect(ABOUT_LEDGER.some(r => r.label === 'Work')).toBe(false);
   });
 });
 
@@ -355,5 +360,39 @@ describe('post loader types', () => {
     expect(bySlug.urls.repoUrl).toBe('https://example.com/r');
     expect(bySlug.urls2.cover).toBe('/assets/x.png');
     expect(bySlug.urls2.poster).toBe('https://example.com/x.png');
+  });
+});
+
+describe('summaryText', () => {
+  test('short text is unchanged', () => {
+    expect(summaryText('A short line.', 140)).toBe('A short line.');
+    expect(summaryText('Exactly ten', 11)).toBe('Exactly ten');
+  });
+  test('long text is cut at a word boundary with an ellipsis', () => {
+    const out = summaryText('The quick brown fox jumps over the lazy dog', 20);
+    expect(out).toBe('The quick brown fox\u2026');
+    expect(out.length).toBeLessThanOrEqual(21);
+  });
+  test('a cut that lands exactly on a space keeps the whole word before it', () => {
+    expect(summaryText('alpha beta gamma', 10)).toBe('alpha beta\u2026');
+  });
+  test('no trailing punctuation before the ellipsis', () => {
+    expect(summaryText('First part, second part, third part', 17)).toBe('First part\u2026');
+    expect(summaryText('One two: three four', 8)).toBe('One two\u2026');
+    expect(summaryText('One two \u2014 three four', 10)).toBe('One two\u2026');
+    expect(summaryText('One two; three four', 8)).toBe('One two\u2026');
+  });
+  test('a single long word is cut at max', () => {
+    expect(summaryText('Supercalifragilisticexpialidocious', 10)).toBe('Supercalif\u2026');
+  });
+});
+
+describe('real content', () => {
+  test('every tag uses only a to z, 0 to 9 and hyphen', async () => {
+    const posts = await getAllPosts();
+    expect(posts.length).toBeGreaterThan(0);
+    for (const post of posts) {
+      for (const tag of post.tags) expect(tag, `${post.slug}: ${tag}`).toMatch(/^[a-z0-9-]+$/);
+    }
   });
 });

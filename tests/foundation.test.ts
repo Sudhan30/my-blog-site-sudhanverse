@@ -106,6 +106,30 @@ test('the consent strip, colophon and footer say what the spec says', async () =
   expect(html).not.toContain('/category/hackathons');
 });
 
+test('/about omits the footer colophon paragraph but keeps the cluster link', async () => {
+  const pages = await fetchPages(['/about', '/']);
+  const footer = (html: string) => html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
+  const about = footer(pages['/about'].html);
+  expect(about).not.toContain('Set in Charis SIL');
+  expect(about).not.toContain('Requests come in through a K3s cluster');
+  expect(about).toMatch(/<a href="\/post\/k3s-blog-architecture"[^>]*>How the cluster was built \(2025\)<\/a>/);
+  expect(footer(pages['/'].html)).toContain('Set in Charis SIL and Sofia Sans.');
+});
+
+test('a hostile 404 path never reaches the canonical, og:url or DC.identifier', async () => {
+  const path = `/x%3Cscript%3E%22%27%3E%3Cb`;
+  const page = await renderPage([{slug: 'note'}], path);
+  expect(page.status).toBe(404);
+  for (const name of ['link rel="canonical" href', 'meta property="og:url" content', 'meta name="DC.identifier" content']) {
+    const value = page.html.match(new RegExp(`<${name}="([^"]*)"`))?.[1] ?? '';
+    expect(value, name).toStartWith('https://blog.sudharsana.dev/x');
+    expect(value, name).not.toMatch(/[<>"']/);
+  }
+  // A protocol relative request cannot move the host.
+  const slashes = await renderPage([{slug: 'note'}], '//evil.example/x');
+  expect(slashes.html.match(/<link rel="canonical" href="([^"]*)"/)?.[1]).toStartWith('https://blog.sudharsana.dev/');
+});
+
 test('a count of one reads as "post" to a screen reader', async () => {
   const {html} = await fetchHome();
   expect(html).toContain('<span class="visually-hidden"> post</span>');
@@ -266,6 +290,27 @@ test('the consent script gates analytics on the stored choice', async () => {
   unrelated.local.set('cookieConsent', 'declined');
   unrelated.winHandlers.storage({key: 'something-else'});
   expect(unrelated.reloads()).toBe(0);
+
+  // The strip follows a choice made in another tab, and a restored page re-reads it.
+  const follow = run(null);
+  expect(follow.elements['cookie-consent'].hidden).toBe(false);
+  follow.local.set('cookieConsent', 'declined');
+  follow.winHandlers.storage({key: 'cookieConsent'});
+  expect(follow.elements['cookie-consent'].hidden).toBe(true);
+  expect(follow.reloads()).toBe(0);
+  follow.local.delete('cookieConsent');
+  follow.winHandlers.storage({key: 'cookieConsent'});
+  expect(follow.elements['cookie-consent'].hidden).toBe(false);
+  follow.local.set('cookieConsent', 'accepted');
+  follow.winHandlers.pageshow({persisted: false});
+  expect(follow.elements['cookie-consent'].hidden).toBe(false);
+  follow.winHandlers.pageshow({persisted: true});
+  expect(follow.elements['cookie-consent'].hidden).toBe(true);
+  // An unrelated key leaves the strip alone.
+  const keep = run(null);
+  keep.local.set('cookieConsent', 'declined');
+  keep.winHandlers.storage({key: 'other'});
+  expect(keep.elements['cookie-consent'].hidden).toBe(false);
 
   // Declining with no earlier acceptance only records the choice.
   const fresh = run(null);

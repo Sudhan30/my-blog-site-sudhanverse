@@ -1,0 +1,73 @@
+import {describe, expect, test} from 'bun:test';
+import {createHash} from 'node:crypto';
+import {existsSync, readFileSync, statSync} from 'node:fs';
+import {join, resolve} from 'node:path';
+import matter from 'gray-matter';
+import {renderRealPages} from './helpers';
+
+const PUBLIC = resolve('public');
+const DIR = join(PUBLIC, 'assets/images/babblescribe');
+const NEW = ['app-screens-2026-12.png', 'floating-mic-2026-12.png', 'story-cover-2026-12.png'];
+const TECH = 'content/posts/babblescribe-private-voice-typing.md';
+const STORY = 'content/posts/why-i-built-babblescribe.md';
+
+function pngSize(file: string): {width: number; height: number} {
+  const head = readFileSync(file).subarray(0, 24);
+  expect(head.subarray(1, 4).toString('latin1')).toBe('PNG');
+  return {width: head.readUInt32BE(16), height: head.readUInt32BE(20)};
+}
+
+function imageRefs(markdown: string): {alt: string; src: string}[] {
+  return [...markdown.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)].map(m => ({alt: m[1], src: m[2]}));
+}
+
+describe('BabbleScribe pictures (spec section 10)', () => {
+  test.each(NEW)('%s is 16 by 9, at most 2400px wide, under 600 KB, with its origin recorded', name => {
+    const file = join(DIR, name);
+    expect(existsSync(file)).toBe(true);
+    const {width, height} = pngSize(file);
+    expect(width * 9).toBe(height * 16);
+    expect(width).toBeLessThanOrEqual(2400);
+    expect(statSync(file).size).toBeLessThan(600 * 1024);
+    // the provenance text chunk written by the design tool; a rerun of the composite script drops it
+    expect(readFileSync(file).includes('impeccable:prompt')).toBe(true);
+  });
+
+  test('the old pictures stay in place, byte for byte (they are live link previews)', () => {
+    const sha = (name: string) => createHash('sha256').update(readFileSync(join(DIR, name))).digest('hex');
+    expect(sha('screens.png')).toBe('54bcb4f20a2d0e8d3ce42243ea0e10166bff93fa7af4dbec0b54755138d6cec7');
+    expect(sha('pill.png')).toBe('d0fb0c5c7c9ee5ea6d20b67f666fe4ee7bb4af9107176cdba59293b3260e12d9');
+  });
+
+  test('covers and figures point at the new files, and every picture a post names exists', () => {
+    const tech = matter(readFileSync(TECH, 'utf8'));
+    const story = matter(readFileSync(STORY, 'utf8'));
+    expect(tech.data.cover).toBe('/assets/images/babblescribe/floating-mic-2026-12.png');
+    expect(story.data.cover).toBe('/assets/images/babblescribe/story-cover-2026-12.png');
+    const refs = imageRefs(tech.content);
+    expect(refs.map(r => r.src)).toEqual([
+      '/assets/images/babblescribe/app-screens-2026-12.png',
+      '/assets/images/babblescribe/floating-mic-2026-12.png',
+    ]);
+    for (const src of [tech.data.cover, story.data.cover, ...refs.map(r => r.src), ...imageRefs(story.content).map(r => r.src)]) {
+      expect(existsSync(join(PUBLIC, src))).toBe(true);
+    }
+  });
+
+  test('the alt text names what the app shows now', () => {
+    const refs = imageRefs(matter(readFileSync(TECH, 'utf8')).content);
+    expect(refs[0].alt).toContain('Notes');
+    expect(refs[0].alt).not.toContain('History');
+    for (const state of ['recording', 'transcribing', 'polishing', 'done', 'error']) expect(refs[1].alt).toContain(state);
+  });
+
+  test('the cover of the technical post shows once, in the body', async () => {
+    const tech = matter(readFileSync(TECH, 'utf8'));
+    expect(tech.content.includes(tech.data.cover)).toBe(true);
+    const path = '/post/babblescribe-private-voice-typing';
+    const {html} = (await renderRealPages([path]))[path];
+    const shown = html.match(/<img\b[^>]*src="\/assets\/images\/babblescribe\/floating-mic-2026-12\.png[^"]*"/g) || [];
+    expect(shown.length).toBe(1);
+    expect(html).toContain('property="og:image" content="https://blog.sudharsana.dev/assets/images/babblescribe/floating-mic-2026-12.png"');
+  });
+});
