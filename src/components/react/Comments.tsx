@@ -4,7 +4,7 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {Shell} from './Shell';
 import {TextButton} from './TextButton';
-import {getClientId, peekClientId, peekDisplayName, previousNames, rememberName, resolveDisplayName, storage, timeAgo} from './client';
+import {getClientId, peekClientId, peekDisplayName, previousNames, rememberName, resolveDisplayName, saveDisplayName, storage, timeAgo} from './client';
 import {setCommentCount} from './engagement';
 import {EMPTY_COMMENT, EMPTY_LINE, LOAD_ERROR, NAME_HINT, PER_PAGE, SORTS, SUMMARY_TITLE, pageLabel, postError, showThreadControls, summaryMeta, type PostError, type Sort} from './thread';
 
@@ -164,7 +164,7 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
       if (custom && custom !== alias) {
         // The reader renamed themselves: remember the old alias and rename their earlier comments.
         if (alias) rememberName(alias);
-        storage.write('blog-display-name', custom);
+        saveDisplayName(custom);
         setAlias(custom);
         fetch('/api/update-display-name', {
           method: 'POST',

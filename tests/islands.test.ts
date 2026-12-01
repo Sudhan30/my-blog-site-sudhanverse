@@ -435,6 +435,42 @@ test('a display name is asked for only when a reader starts a comment', async ()
   }
 });
 
+test('a resolved display name is kept in memory when storage blocks writes', async () => {
+  const savedStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const savedFetch = globalThis.fetch;
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('blocked');
+      },
+    },
+  });
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls++;
+    return new Response(JSON.stringify({name: 'Calm-Otter-00002'}));
+  }) as typeof fetch;
+  try {
+    // A fresh copy of the module, so the name resolved by the test above is not in its memory.
+    const client = await import('../src/components/react/client?blocked-storage');
+    expect(client.peekDisplayName()).toBe('');
+    expect(await client.resolveDisplayName()).toBe('Calm-Otter-00002');
+    expect(await client.resolveDisplayName()).toBe('Calm-Otter-00002');
+    expect(await client.resolveDisplayName()).toBe('Calm-Otter-00002');
+    expect(client.peekDisplayName()).toBe('Calm-Otter-00002');
+    expect(calls).toBe(1);
+    // A name the reader chooses replaces it in memory too.
+    client.saveDisplayName('Chosen');
+    expect(client.peekDisplayName()).toBe('Chosen');
+  } finally {
+    globalThis.fetch = savedFetch;
+    if (savedStorage) Object.defineProperty(globalThis, 'localStorage', savedStorage);
+    else delete (globalThis as {localStorage?: unknown}).localStorage;
+  }
+});
+
 test('the comment form starts with an empty Name field, a hint, and no name request in the markup', async () => {
   const html = renderToStaticMarkup(createElement(Comments, {slug: 'a', initialCount: 0}));
   expect(html).toContain('placeholder="Name"');

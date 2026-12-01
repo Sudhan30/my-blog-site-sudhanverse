@@ -58,9 +58,18 @@ export function rememberName(name: string) {
 const ADJECTIVES = ['Swift', 'Clever', 'Brave', 'Silent', 'Noble', 'Wild', 'Cosmic', 'Ancient', 'Mystic', 'Golden', 'Silver', 'Crystal', 'Thunder', 'Shadow', 'Lunar', 'Solar', 'Arctic', 'Tropical', 'Desert', 'Ocean', 'Forest', 'Mountain', 'Storm', 'Blazing', 'Frozen', 'Radiant', 'Nimble', 'Fierce', 'Gentle', 'Majestic'];
 const ANIMALS = ['Fox', 'Owl', 'Bear', 'Wolf', 'Hawk', 'Lynx', 'Deer', 'Seal', 'Puma', 'Crow', 'Orca', 'Ibis', 'Wren', 'Dove', 'Hare', 'Newt', 'Frog', 'Moth', 'Pike', 'Swan', 'Koala', 'Panda', 'Otter', 'Eagle', 'Raven', 'Bison', 'Cobra', 'Finch', 'Crane', 'Viper', 'Tiger', 'Lion', 'Leopard', 'Cheetah', 'Jaguar', 'Panther', 'Falcon', 'Sparrow', 'Robin', 'Dolphin', 'Whale', 'Shark', 'Penguin', 'Albatross', 'Pelican', 'Heron', 'Stork', 'Phoenix', 'Dragon', 'Griffin', 'Pegasus'];
 
+/** The alias resolved in this page, kept so blocked storage does not ask the server again. */
+let memoName = '';
+
 /** The stored alias, or '' when this browser has none. Never asks the server. */
 export function peekDisplayName(): string {
-  return read('blog-display-name') || '';
+  return read('blog-display-name') || memoName;
+}
+
+/** Store the reader's chosen alias, and keep it in memory in case storage is blocked. */
+export function saveDisplayName(name: string) {
+  memoName = name;
+  write('blog-display-name', name);
 }
 
 let pendingName: Promise<string> | null = null;
@@ -90,6 +99,7 @@ async function generateDisplayName(): Promise<string> {
     const pick = (max: number) => crypto.getRandomValues(new Uint32Array(1))[0] % max;
     name = `${ADJECTIVES[pick(ADJECTIVES.length)]}-${ANIMALS[pick(ANIMALS.length)]}-${String(pick(100000)).padStart(5, '0')}`;
   }
+  memoName = name;
   write('blog-display-name', name);
   rememberName(name);
   return name;
