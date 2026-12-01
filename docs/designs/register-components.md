@@ -1,0 +1,68 @@
+# Register: frozen component and class contract
+
+Status: frozen after Foundation. Spec: `docs/designs/register-redesign.md`. A needed change to anything below is reported to the integrator, not made in a package.
+
+## 1. Tokens (`src/styles/tokens.css`, on `:root` and `[data-astryx-theme]`)
+
+* **Colour** (`light-dark()` pairs): `--ground --surface --sunken --border --border-control --ink --ink-2 --ink-3 --accent --accent-hover --on-accent --selection --mark --warn --ok`.
+* **Shape and depth:** `--r-sm` 3px, `--r` 6px, `--r-lg` 10px (home boxes only), `--shadow-float` (floating layers only).
+* **Families:** `--font-text` (Charis SIL, reading), `--font-ui` (Sofia Sans), `--font-head` (Semi Condensed 700), `--font-display` (Condensed 700), `--font-code` (code only).
+* **Type scale, the only font sizes:** `--fs-display --fs-title --fs-h2 --fs-h3 --fs-lead --fs-body --fs-small --fs-meta --fs-caption --fs-code`. Line heights: `--lh-display --lh-title --lh-h2 --lh-h3 --lh-lead --lh-body --lh-small --lh-meta --lh-caption --lh-code`. `--fs-h2 --fs-lead --fs-code --gutter --band-gap` change under 640px inside tokens.css.
+* **Space:** `--space-1` 4px, `-2` 8, `-3` 12, `-4` 16, `-5` 20, `-6` 24, `-8` 32, `-12` 48, `-14` 56, `-16` 64, `-24` 96 (named by quarter px).
+* **Layout:** `--content-width` 1132px, `--gutter` 24px (20px under 640px), `--container`, `--band-gap`, `--card-gap`, `--measure` 36.5rem, `--wide` 51.25rem, `--register` 13rem, `--register-gap` 3.5rem, `--label-col` 6.5rem.
+* Old token names live in `legacy-tokens.css` and are deleted at integration. Do not add new readers. `--header-h` no longer exists.
+
+## 2. Utility classes (`base.css`)
+
+* **Links, three roles.** `.link-inline` (ink, 1px accent underline), `.link-action` (Sofia Sans 600, same underline), `.link-list` (no underline at rest, 1px accent underline on hover and focus). Every rebuilt link carries one. An unclassed `<a>` has no underline.
+* **Visited:** `.ledger a:visited` and `.ledger a:visited .ledger-title` drop to `--ink-2`. Give the title element `.ledger-title`.
+* **Buttons:** `.btn` plus one of `.btn-secondary` (default look), `.btn-primary` (Subscribe only, once per page), `.btn-text`. 40px high, 44px under `(pointer: coarse)`.
+* `.visually-hidden`, `.container` (max `--container`, `padding-inline: var(--gutter)`), `.skip-link`.
+* Focus: 2px `--accent` outline, offset 2px. `html { scroll-padding-top: 24px }`. The header is not pinned.
+* Layer reset: `p, h1..h6, small { font: inherit; color: inherit }` in `@layer reset`. Every paragraph and heading outside `.prose` needs its own class rule for size and face.
+
+## 3. Shared components (`src/components/`, styles in `components.css`)
+
+| Component | Props | Renders |
+|---|---|---|
+| `LabelRows.astro` | `rows?: {label, lines?: string[], href?, datetime?}[]`, `width?: 'register' \| 'label'` (13rem or 6.5rem, default label), `layout?: 'side' \| 'stacked'` (default side), `class?`. Default slot takes extra `<div class="label-row"><dt>..</dt><dd>..</dd></div>` rows. | `<dl class="label-rows label-rows-{layout} label-rows-{width}">` with `.label-row`, `dt`, `dd`, `.label-line` (one per line). Side layout puts the value in Charis `--fs-small`; stacked puts the label above a Sofia Sans value (the facts). Side layout goes two columns from 720px. |
+| `LedgerRow.astro` | `post: {slug, title, date, excerpt?, readTime?}`, `dateStyle?: 'day' \| 'short'` (default day, "Dec 1"), `summary?: boolean` (default true), `meta?: string` (text before the reading time). | `<li class="ledger-row"><a class="ledger-link" href="/post/slug"><time class="ledger-date"><span class="ledger-body"><span class="ledger-title"> <span class="ledger-summary"> <span class="ledger-meta">`. One link per row. Put it in `<ul class="ledger">`. Title and summary go through `displayText`. |
+| `TextTabs.astro` | `tabs: {href, label, count?, current?}[]`, `label: string` (nav aria-label), `unit?: string` (hidden text after a count, default "posts"). | `<nav class="text-tabs"><ul><li><a aria-current="page">Label <span class="text-tab-count">9<span class="visually-hidden"> posts</span></span>`. A count of 0 or undefined prints nothing. |
+| `MetaLine.astro` | `parts: (string \| {text, datetime?} \| falsy)[]`, `class?`. | `<p class="meta-line">` of spans (or `<time>`), spaced by gap, never a printed separator. Renders nothing when empty. |
+| `Breadcrumb.astro` | `items: {label, href?}[]`. The last item is the current page, not a link. | `<nav aria-label="Breadcrumb"><ol class="breadcrumb"><li>` with a drawn "/" between items. |
+| `EmptyNote.astro` | `class?`; sentence in the slot. | `<p class="empty-note">`. |
+
+Shell classes (owned by Foundation, not for packages to restyle): `.consent`, `.site-header`, `.site-name`, `.main-nav`, `.nav-list`, `.nav-link`, `.menu-extras`, `.header-actions`, `.icon-btn`, `.site-footer`, `.footer-*`. The search island's trigger must keep the classes `.cmd-trigger`, `.cmd-trigger-label` and `.kbd-hint`; the header CSS shows the word from 1100px and the key hint from 1280px on fine pointers, and the trigger is a 44px icon button below that.
+
+## 4. Helpers (`src/lib/`, all tolerate a post with only title, date, category, slug and tags)
+
+* `format.ts`: `dateShort(d) -> "Dec 1, 2026"`, `dateLong(d) -> "December 1, 2026"`, `dateDay(d) -> "Dec 1"`, `dateYear(d) -> "2026"`, `dateIso(d) -> "2026-12-01"` (all UTC; a bad date gives `''`), `readingMinutes(post) -> number`, `readingTime(post, 'short' \| 'long') -> "5 min" \| "5 minutes"`.
+* `facts.ts`: `postFacts(post) -> Fact[]` where `Fact = {label, lines: string[], href?, datetime?}` in spec section 6 order; `splitLines(value)` (splits on " · "); `isResultBadge(badge)`; `isStatusBadge(badge)`; `splitHighlight(text) -> {key: string \| null, lines: string[]}` (first colon only when before character 40). Feed `postFacts` to `<LabelRows layout="stacked" rows={...}>`.
+* `selected-work.ts`: `SELECTED_WORK` (four rows `{label, slug, name, rest}`: `name` is the bold link, `rest` is plain text after it), `resolveSelectedWork(posts, rows?) -> (row & {href})[]` skips rows whose slug is not in `posts`.
+* `topics.ts`: `topicName(tag)` (map, else hyphens to spaces), `topicTitle(tag)` (capital first letter), `orderTopics(counts) -> string[]` (count descending, then alphabetical), `TOPIC_NAME_MAP`.
+* `punctuation.ts`: `smartPunctuation(text)` (quotes and ellipses only, real characters, skips code), `noBreakSymbols(text)` (no break spaces around "×" and before a dash), `displayText(text)` (both). Display time only; never for `<title>`, meta, JSON-LD, feeds or the search index.
+* `site.ts` additions: `HOSTING_NOTE`, `COLOPHON_FONTS`, `COLOPHON_POST`, `SOCIAL`, `HOME_DESCRIPTION` (use it as the home meta description), `RSS_DESCRIPTION`, `ABOUT_LEDGER` (the exact About rows: `{label, items: {before?, link?: {text, href? \| slug?, external?}, after?}[]}[]`; a `slug` link goes to `/post/{slug}`), `TAGLINE` (sentence case), `SITE_NAME`. `readingTime(post)` there still returns a number (old callers).
+* `server/lib/posts.ts`: `CATEGORY_META[id]` has `name` ("Engineering", "Hackathons", "Open source") with `label`, `shortLabel` and `title` as aliases of it; `sentence` (with "{n}") and `describeCategory(id, count)` for the page sentence and meta description; `description` is the sentence with "{n}" replaced by "The" (old callers only); `kicker` is `''`. `Post.updated?` is an ISO date from frontmatter.
+
+## 5. Consent global
+
+`window.__analyticsConsent = { get(): 'accepted' | 'declined' | null, set(value: 'accepted' | 'declined') }`, defined by the inline script directly after the consent strip. Key `cookieConsent`; ids `cookie-consent`, `cookie-accept`, `cookie-decline`. `set('accepted')` writes the key and reloads. `set('declined')` after an earlier `'accepted'` writes the key, removes `blog_user_id` (localStorage) and `blog_session_id` (sessionStorage), expires the `_ga` cookies, sets `window['ga-disable-G-F2C1BRDZDW'] = true` and reloads; with no earlier acceptance it only writes the key. Nothing loads before a choice. The About page's Privacy section calls this and shows the state from `get()`.
+
+## 6. Header, footer and other fixed behaviour
+
+* Header nav marks: `/` Writing; `/engineering` and `/category/engineering` and an engineering post mark Engineering; the same for Hackathons; `/about` marks About. Under 960px the links, RSS and the theme toggle live in `#main-nav` (opened by `#mobile-menu-btn`); a second theme button `#theme-toggle-menu` sits in the panel.
+* Footer: three columns from 900px; `HOSTING_NOTE`; sections hidden when they have no posts; the Privacy link goes to `/about#privacy`. The page is a flex column, so the footer sits at the bottom of short pages.
+* `src/scripts/site.ts` counts rule: a like or comment stat of 0 is hidden (the element with class `.eng-stat` around `.eng-likes` or `.eng-comments`), and `[data-engagement-slug]` stays hidden when both are 0.
+* `public/assets/images/author-portrait-400.jpg` is the 400 by 400 portrait derivative (home and About).
+* `/about` is a stub (`id="privacy"` exists); the Listing package replaces it.
+
+## 7. Package ownership (spec section 14)
+
+* **Home:** `src/pages/index.astro`, `FeaturedPost.astro`, `PostCard.astro`, `Engagement.astro`, `home.css`, `tests/home.test.ts`.
+* **Post:** `src/pages/post/[slug].astro`, `RelatedPosts.astro`, `src/scripts/post.ts`, `server/lib/markdown.ts`, `post.css`, `prose.css`, `tests/post.test.ts`; deletes `CategoryBadge.astro`.
+* **Playgrounds:** `server/templates/interactive-widgets.ts`, `labs.css`.
+* **Listing:** `CategoryPage.astro`, `src/pages/category/`, `src/pages/tag/`, `404.astro`, `about.astro`, `engineering.astro`, `hackathons.astro`, `open-source.astro`, `listing.css`, `tests/listing.test.ts`; deletes `PostRow.astro`, `HackathonCard.astro`, `OssCard.astro`.
+* **Islands:** everything in `src/components/react/`, `islands.css`, `tests/islands.test.ts`.
+* **Pictures and checks:** the two BabbleScribe posts (image references and alt text only), `public/assets/images/babblescribe/`, `scripts/visual-check.mjs`.
+* **Nobody but Foundation edits:** `tests/featured-home.test.ts`, `src/layouts/Base.astro`, `src/lib/`, `server/lib/posts.ts`, `src/scripts/site.ts`, `tokens.css`, `base.css`, `shell.css`, `components.css`, `package.json`, `bun.lock`. A needed change is reported, not made.
+* Never import a stylesheet from a page file (all partials load from `Base.astro`; `labs.css` on the post page is the one exception). `archive-rows` and `feature-story` are test hooks: keep them in markup, never select on them.
