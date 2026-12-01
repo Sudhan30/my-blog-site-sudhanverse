@@ -36,7 +36,7 @@ jobs:
 
       - name: Smoke test standalone mode (JSON storage fallback)
         run: |
-          PORT=3099 HOST=127.0.0.1 bun server.mjs &
+          NODE_ENV=production PORT=3099 HOST=127.0.0.1 bun server.mjs &
           SERVER_PID=$!
           sleep 3
           curl -fsS http://localhost:3099/health

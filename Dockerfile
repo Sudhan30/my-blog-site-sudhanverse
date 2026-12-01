@@ -22,6 +22,8 @@ COPY --from=builder /app/content ./content
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/package.json /app/server.mjs ./
 
+USER bun
+
 EXPOSE 80
 
 # Static files, pages, feeds and /api are all served by server.mjs
