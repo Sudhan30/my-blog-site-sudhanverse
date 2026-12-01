@@ -350,6 +350,28 @@ test('the consent script gates analytics on the stored choice', async () => {
   expect(follow.elements['cookie-consent'].hidden).toBe(false);
   follow.winHandlers.pageshow({persisted: true});
   expect(follow.elements['cookie-consent'].hidden).toBe(true);
+  // A restored page that is running analytics stops when the choice was withdrawn meanwhile.
+  const restored = run('accepted');
+  restored.win.telemetry.events.push({name: 'x'});
+  restored.winHandlers.pageshow({persisted: true});
+  expect(restored.reloads()).toBe(0);
+  expect(restored.win['ga-disable-G-F2C1BRDZDW']).toBeUndefined();
+  restored.local.set('cookieConsent', 'declined');
+  restored.winHandlers.pageshow({persisted: false});
+  expect(restored.reloads()).toBe(0);
+  restored.winHandlers.pageshow({persisted: true});
+  expect(restored.win['ga-disable-G-F2C1BRDZDW']).toBe(true);
+  expect(restored.win.telemetry.events).toEqual([]);
+  expect(restored.reloads()).toBe(1);
+  restored.local.delete('cookieConsent');
+  const clearedAfter = run('accepted');
+  clearedAfter.local.delete('cookieConsent');
+  clearedAfter.winHandlers.pageshow({persisted: true});
+  expect(clearedAfter.reloads()).toBe(1);
+  // A restored page that never ran analytics only re-reads the strip.
+  const never = run('declined');
+  never.winHandlers.pageshow({persisted: true});
+  expect(never.reloads()).toBe(0);
   // An unrelated key leaves the strip alone.
   const keep = run(null);
   keep.local.set('cookieConsent', 'declined');

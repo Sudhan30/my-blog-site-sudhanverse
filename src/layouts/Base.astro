@@ -259,7 +259,18 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
         // A choice made in another tab or on a restored page also sets the strip here: it hides
         // once a choice is stored and shows again when the choice is cleared.
         function syncStrip() { banner.hidden = read() !== null; }
-        window.addEventListener('pageshow', function (e) { if (e.persisted) syncStrip(); });
+        // A page restored from the back and forward cache missed any storage event: stop analytics
+        // when it is running and the stored choice is no longer "accepted".
+        window.addEventListener('pageshow', function (e) {
+          if (!e.persisted) return;
+          syncStrip();
+          if (running && read() !== 'accepted') {
+            stopped = true;
+            if (window.telemetry) window.telemetry.events = [];
+            window['ga-disable-' + GA_ID] = true;
+            location.reload();
+          }
+        });
         window.addEventListener('storage', function (e) {
           if (e.key !== KEY && e.key !== null) return;
           syncStrip();
