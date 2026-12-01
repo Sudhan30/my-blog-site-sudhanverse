@@ -1,4 +1,4 @@
-import {markScrollbar} from './client';
+import {markScrollbar, rememberFocus} from './client';
 import {useId, useRef, useState, type FormEvent} from 'react';
 import {Button} from '@astryxdesign/core/Button';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
@@ -24,10 +24,12 @@ export default function Feedback() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
+  const restoreFocus = useRef<() => void>(() => {});
   const noteId = `${useId()}-note`;
 
   const show = () => {
     markScrollbar();
+    restoreFocus.current = rememberFocus();
     setFocusName(window.matchMedia('(pointer: fine)').matches);
     setMounted(true);
     setOpen(true);
@@ -35,6 +37,7 @@ export default function Feedback() {
   const close = () => {
     setOpen(false);
     setNote(null);
+    restoreFocus.current();
   };
 
   const submit = async (event: FormEvent) => {

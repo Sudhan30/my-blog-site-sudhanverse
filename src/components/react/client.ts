@@ -101,3 +101,18 @@ export function markScrollbar() {
   const root = document.documentElement;
   root.toggleAttribute('data-scrollbar', window.innerWidth > root.clientWidth);
 }
+
+/**
+ * Remember the element that had focus when a dialog opened. Call the returned function when
+ * the dialog closes: if focus fell to the page body (the first opening can lose it), it goes
+ * back to that element. Focus the dialog moved somewhere else on purpose is left alone.
+ */
+export function rememberFocus(): () => void {
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  return () => {
+    setTimeout(() => {
+      const now = document.activeElement;
+      if (opener && opener.isConnected && (!now || now === document.body)) opener.focus({preventScroll: true});
+    }, 60);
+  };
+}
