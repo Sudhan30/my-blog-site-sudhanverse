@@ -91,11 +91,11 @@ if (contents && content) {
     if (!mark) return;
     const link = links[current];
     if (!link || !link.offsetHeight) {
-      mark.style.height = '0px';
+      mark.style.transform = 'translateY(0) scaleY(0)';
       return;
     }
-    mark.style.height = `${link.offsetHeight}px`;
-    mark.style.transform = `translateY(${link.offsetTop}px)`;
+    // The mark is a 1px tall box; scaleY gives it the link's height, so only transform animates.
+    mark.style.transform = `translateY(${link.offsetTop}px) scaleY(${link.offsetHeight})`;
   };
 
   const currentSection = (force = false) => {
@@ -141,8 +141,11 @@ if (contents && content) {
 
 // Click an image to see it larger. The dialog body scrolls both ways.
 const zoom = document.getElementById('image-zoom') as HTMLDialogElement | null;
-const zoomImg = zoom?.querySelector<HTMLImageElement>('.zoom-body img');
-if (zoom && zoomImg) {
+const zoomBody = zoom?.querySelector<HTMLElement>('.zoom-body');
+if (zoom && zoomBody) {
+  // The picture exists only while the dialog is open, so no img without a source is ever in the page.
+  let zoomImg: HTMLImageElement | undefined;
+  const dropImage = () => { zoomImg?.remove(); zoomImg = undefined; };
   let trigger: HTMLButtonElement | undefined;
   const zoomable = document.querySelectorAll<HTMLImageElement>('#article-content img, .media-cover img');
   zoomable.forEach(image => {
@@ -155,14 +158,20 @@ if (zoom && zoomImg) {
     button.append(image);
     button.addEventListener('click', () => {
       trigger = button;
-      zoomImg.src = image.currentSrc || image.src;
+      dropImage();
+      zoomImg = document.createElement('img');
       zoomImg.alt = image.alt;
       zoomImg.classList.toggle('is-diagram', image.classList.contains('is-diagram'));
+      zoomImg.src = image.currentSrc || image.src;
+      zoomBody.replaceChildren(zoomImg);
       zoom.showModal();
-      zoom.querySelector('.zoom-body')?.scrollTo(0, 0);
+      zoomBody.scrollTo(0, 0);
     });
   });
-  zoom.addEventListener('close', () => trigger?.focus({preventScroll: true}));
+  zoom.addEventListener('close', () => {
+    dropImage();
+    trigger?.focus({preventScroll: true});
+  });
   // Close from the backdrop, the picture or the button. A click on a scrollbar keeps it open.
   zoom.addEventListener('click', event => {
     const target = event.target as Element;

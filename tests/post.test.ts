@@ -310,6 +310,7 @@ test('page frame: breadcrumb, progress, zoom dialog, islands and ledger rows', a
   expect(html).toMatch(/<ol class="breadcrumb">[\s\S]*href="\/#latest"[\s\S]*href="\/category\/engineering"/);
   expect(html).toContain('id="reading-progress"');
   expect(html).toContain('id="image-zoom"');
+  expect(html).not.toMatch(/<img(?![^>]*\bsrc=)[^>]*>/);
   expect(html).toContain('ledger-row-brief');
   expect(html).toContain('id="comments-section"');
   expect(countOf(html, 'component-url="/_astro/PostActions.')).toBe(1);
