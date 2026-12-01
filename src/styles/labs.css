@@ -22,7 +22,7 @@
 
 .interactive-lab :where(h2, h3, p, ol, li) { margin: 0; }
 .interactive-lab :where(ol) { padding: 0; list-style: none; }
-.interactive-lab :where(p) { text-wrap: pretty; }
+.interactive-lab :where(p) { max-width: 29rem; text-wrap: pretty; }
 .interactive-lab :where(h2, h3) { text-wrap: balance; }
 
 .interactive-lab code {
@@ -37,8 +37,8 @@
 
 /* Heading and the one sentence that says what to try */
 .lab-title { overflow-wrap: anywhere; }
-.lab-lead { margin-top: var(--space-2); max-width: 30rem; color: var(--ink-2); }
-.lab-note { max-width: 30rem; color: var(--ink-2); }
+.lab-lead { margin-top: var(--space-2); color: var(--ink-2); }
+.lab-note { color: var(--ink-2); }
 .lab-note strong, .lab-trace strong { color: var(--ink); font-weight: 600; }
 
 /* Text tabs: the Foundation text tab look, as buttons, without numbers */
@@ -58,6 +58,8 @@
 }
 
 .lab-panel { margin-top: var(--space-4); }
+/* Hide the inactive panel before the script runs, so a slow load never flashes it */
+@media (scripting: enabled) { .interactive-lab .lab-panel:not(.active) { display: none; } }
 
 /* Scenario choices: secondary buttons, the selected one ink with a 2px accent underline */
 .lab-choices { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
@@ -68,6 +70,9 @@
   .lab-choices-pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 36rem; }
 }
 .lab-lead + .lab-choices { margin-top: var(--space-6); }
+@media (min-width: 640px) and (max-width: 759.98px) {
+  .lab-lead + .lab-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
 .interactive-lab .lab-choice {
   flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
   max-width: 100%; padding: var(--space-2) var(--space-3);
@@ -138,4 +143,4 @@
 .blocked-route .lab-col-title, .blocked-route .lab-reason { color: var(--ink-3); }
 .blocked-route .lab-node-state { color: var(--warn); }
 
-.lab-trace { margin-top: var(--space-6); max-width: 30rem; color: var(--ink-2); }
+.lab-trace { margin-top: var(--space-6); color: var(--ink-2); }
