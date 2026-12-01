@@ -52,3 +52,37 @@
 }
 .hack-build-link:hover .hack-build-title,
 .hack-build-link:focus-visible .hack-build-title { text-decoration-line: underline; }
+
+/* ---------- About ---------- */
+.about-top > .about-intro, .about-top > .about-body { margin-top: var(--space-6); }
+.about-portrait-cell { margin-top: var(--space-8); }
+.about-portrait {
+  display: block; width: 200px; height: 200px; aspect-ratio: 1 / 1; object-fit: cover;
+  border: 1px solid var(--border); border-radius: var(--r);
+}
+@media (min-width: 1160px) {
+  /* The portrait sits in the register column beside the lead. */
+  .about-top .about-portrait-cell { margin-top: var(--space-6); }
+}
+.about-intro { max-width: var(--measure); }
+.about-body { margin: 0; max-width: var(--measure); font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--ink); }
+.about-ledger { margin-top: var(--space-14); }
+.about-section { margin-top: var(--space-16); }
+.about-section > .title-section + *, .about-section > .register-offset + .label-rows { margin-top: var(--space-4); }
+.about-section > .about-body + .about-body { margin-top: var(--space-4); }
+.about-bio { user-select: text; }
+.about-consent { margin-top: var(--space-6); display: grid; gap: var(--space-4); justify-items: start; }
+.about-consent-btn[hidden] { display: none; }
+@media (max-width: 639px) {
+  .about-ledger { margin-top: var(--space-12); }
+  .about-section { margin-top: var(--space-12); }
+}
+
+/* ---------- 404 ---------- */
+.missing-line { margin-top: var(--space-4); max-width: var(--measure); overflow-wrap: anywhere; }
+.missing-path { font: 400 var(--fs-code)/var(--lh-code) var(--font-code); overflow-wrap: anywhere; word-break: break-all; }
+.missing-actions { margin-top: var(--space-8); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); }
+.missing-actions [data-open-search][hidden] { display: none; }
+.missing-newest { margin-top: var(--space-16); }
+.missing-newest-head { margin-bottom: var(--space-4); }
+@media (max-width: 639px) { .missing-newest { margin-top: var(--space-12); } }

@@ -1,13 +1,87 @@
 ---
-// Stub. The Listing package builds the real About page.
 import Base from '../layouts/Base.astro';
+import LabelRows from '../components/LabelRows.astro';
+import {ABOUT_LEDGER, HOSTING_NOTE, type AboutLink} from '../lib/site';
+
+const intro = "I'm Sudharsana Rajasekaran, a Staff Data Engineer. I build data platforms for a living. Outside of work I build things and write them up here: AI agents with hackathon teams, an Android app for private voice typing, and the cluster this blog is served through.";
+const firstHand = 'Everything on this site is a first hand build log. If a post describes a system, I built it, on my own or with a hackathon team, and it ran.';
+const bio = 'Sudharsana Rajasekaran is a Staff Data Engineer who builds data platforms, AI agents and self hosted infrastructure, and writes first hand build logs at blog.sudharsana.dev.';
+// The meta description is the first paragraph without the role clause, so it names no employer, city or years.
+const description = 'Sudharsana Rajasekaran builds data platforms and writes up AI agents, an Android app for private voice typing and a home cluster as first hand build logs.';
+
+const hrefOf = (link: AboutLink) => (link.slug ? `/post/${link.slug}` : link.href ?? '#');
 ---
-<Base title="About" description="About Sudharsana Rajasekaran, a Staff Data Engineer who writes first hand build logs." url="/about">
+<Base title="About" description={description} url="/about">
   <div class="container page">
-    <h1 class="title-display">About</h1>
-    <p class="lead" style="margin-top: var(--space-6)">I'm Sudharsana Rajasekaran, a Staff Data Engineer. I build data platforms for a living. Outside of work I build things and write them up here: AI agents with hackathon teams, an Android app for private voice typing, and the cluster this blog is served through.</p>
-    <section id="privacy" aria-labelledby="privacy-title" style="margin-top: var(--space-12)">
-      <h2 class="title-section" id="privacy-title">Privacy</h2>
+    <div class="register-grid about-top">
+      <h1 class="title-display">About</h1>
+      <div class="register-side about-portrait-cell">
+        <img class="about-portrait" src="/assets/images/author-portrait-400.jpg" width="200" height="200" alt="Illustrated portrait of Sudharsana Rajasekaran" />
+      </div>
+      <p class="lead about-intro">{intro}</p>
+      <p class="about-body">{firstHand}</p>
+    </div>
+
+    <LabelRows width="register" class="about-ledger">
+      {ABOUT_LEDGER.map(row => (
+        <div class="label-row">
+          <dt>{row.label}</dt>
+          <dd>
+            {row.items.map(item => (
+              <span class="label-line">
+                {item.parts.map(part => typeof part === 'string'
+                  ? part
+                  : part.external
+                    ? <a class="link-inline" href={hrefOf(part)} target="_blank" rel="noopener">{part.text}</a>
+                    : <a class="link-inline" href={hrefOf(part)}>{part.text}</a>)}
+              </span>
+            ))}
+          </dd>
+        </div>
+      ))}
+    </LabelRows>
+
+    <section class="about-section register-offset" aria-labelledby="about-bio-title">
+      <h2 class="title-section" id="about-bio-title">Short bio</h2>
+      <p class="about-body about-bio">{bio}</p>
+    </section>
+
+    <section class="about-section" id="privacy" aria-labelledby="privacy-title">
+      <div class="register-offset"><h2 class="title-section" id="privacy-title">Privacy</h2></div>
+      <LabelRows width="register" class="about-privacy">
+        <div class="label-row"><dt>Google Analytics</dt><dd><span class="label-line">Only with your OK. IP addresses are anonymised.</span></dd></div>
+        <div class="label-row"><dt>This site's own log</dt><dd><span class="label-line">Only with your OK. Pages viewed, the referring page, links clicked, scroll depth, time on page, browser and window size, under a random ID stored in this browser.</span></dd></div>
+        <div class="label-row"><dt>Cloudflare Web Analytics</dt><dd><span class="label-line">A page counter without cookies, added by the network in front of this site. It loads on every visit.</span></dd></div>
+        <div class="label-row"><dt>Likes and comments</dt><dd><span class="label-line">A random ID and the name you choose are kept in this browser.</span></dd></div>
+      </LabelRows>
+      <div class="about-consent register-offset">
+        <p class="about-body" id="analytics-state" aria-live="polite">Analytics are off unless you allowed them. Turn on JavaScript to change this.</p>
+        <button type="button" class="btn btn-secondary about-consent-btn" id="analytics-toggle" hidden>Turn analytics on</button>
+      </div>
+    </section>
+
+    <section class="about-section register-offset" aria-labelledby="colophon-title">
+      <h2 class="title-section" id="colophon-title">Colophon</h2>
+      <p class="about-body">Set in Charis SIL, Sofia Sans, Sofia Sans Condensed and Semi Condensed, Commit Mono and Tiro Tamil. All five typefaces are under the SIL Open Font License 1.1.</p>
+      <p class="about-body">Built with Astro.</p>
+      <p class="about-body">{HOSTING_NOTE} As of December 2026.</p>
     </section>
   </div>
 </Base>
+
+<script>
+  type Consent = {get(): 'accepted' | 'declined' | null; set(value: 'accepted' | 'declined'): void};
+  const consent = (window as unknown as {__analyticsConsent?: Consent}).__analyticsConsent;
+  const state = document.getElementById('analytics-state');
+  const button = document.getElementById('analytics-toggle') as HTMLButtonElement | null;
+  if (consent && state && button) {
+    const render = () => {
+      const on = consent.get() === 'accepted';
+      state.textContent = on ? 'Analytics are on.' : 'Analytics are off.';
+      button.textContent = on ? 'Turn analytics off' : 'Turn analytics on';
+      button.hidden = false;
+    };
+    button.addEventListener('click', () => consent.set(consent.get() === 'accepted' ? 'declined' : 'accepted'));
+    render();
+  }
+</script>

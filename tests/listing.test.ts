@@ -81,3 +81,55 @@ test('a tag page title uses the topic name and counts posts', async () => {
   const single = await renderPage([posts[0]], '/tag/android');
   expect(single.html).toContain('1 post on this topic.');
 });
+
+// ---------- About and 404 ----------
+import {ABOUT_LEDGER} from '../src/lib/site';
+
+const INTRO = "I'm Sudharsana Rajasekaran, a Staff Data Engineer. I build data platforms for a living. Outside of work I build things and write them up here: AI agents with hackathon teams, an Android app for private voice typing, and the cluster this blog is served through.";
+const FIRST_HAND = 'Everything on this site is a first hand build log. If a post describes a system, I built it, on my own or with a hackathon team, and it ran.';
+const BIO = 'Sudharsana Rajasekaran is a Staff Data Engineer who builds data platforms, AI agents and self hosted infrastructure, and writes first hand build logs at blog.sudharsana.dev.';
+
+test('about holds the exact copy, every ledger link and the privacy rows', async () => {
+  const page = await renderPage(posts, '/about');
+  expect(page.status).toBe(200);
+  const html = page.html.replace(/&#39;/g, "'");
+  expect(html).toContain(INTRO);
+  expect(html).toContain(FIRST_HAND);
+  expect(html).toContain(BIO);
+  expect(html).toContain('Short bio');
+  for (const row of ABOUT_LEDGER) {
+    expect(html).toContain(`<dt>${row.label}</dt>`);
+    for (const item of row.items) for (const part of item.parts) {
+      if (typeof part === 'string') continue;
+      const href = part.slug ? `/post/${part.slug}` : part.href!;
+      expect(html).toContain(`href="${href}"`);
+    }
+  }
+  expect(html).toContain('id="privacy"');
+  for (const label of ['Google Analytics', "This site's own log", 'Likes and comments']) expect(html).toContain(`<dt>${label}</dt>`);
+  expect(html).toContain('alt="Illustrated portrait of Sudharsana Rajasekaran"');
+  expect(html).toContain('Analytics are off unless you allowed them. Turn on JavaScript to change this.');
+});
+
+test('about never names an employer', async () => {
+  const page = await renderPage(posts, '/about');
+  expect(page.html).not.toMatch(/\b(works|working|employed) at\b/i);
+  expect(page.html).not.toMatch(/ at Google\b/);
+});
+
+test('404 for a hostile path is escaped and keeps its pinned strings', async () => {
+  const page = await renderPage(posts, '/%22%3E%3Cscript%3Ealert(1)%3C/script%3E');
+  expect(page.status).toBe(404);
+  expect(page.html).not.toContain('"><script>');
+  expect(page.html).not.toContain('<script>alert(1)</script>');
+  expect(page.html).toContain('Page not found');
+  expect(page.html).toContain('This dependency did not resolve.');
+  expect(page.html).toContain('href="/#latest"');
+});
+
+test('404 lists at most five posts, newest first', async () => {
+  const many: FixturePost[] = Array.from({length: 7}, (_, i) => ({slug: `p${i}`, title: `Post ${i}`, date: `2026-0${i + 1}-10`}));
+  const page = await renderPage(many, '/nope');
+  const slugs = [...page.html.matchAll(/class="ledger-link" href="\/post\/(p\d)"/g)].map(m => m[1]);
+  expect(slugs).toEqual(['p6', 'p5', 'p4', 'p3', 'p2']);
+});
