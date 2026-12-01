@@ -25,9 +25,9 @@ test('Selected work links the right posts, label and name, and the foot line lin
     expect(box).toContain(`<dt>${row.label}</dt>`);
     expect(box).toContain(`<a class="link-action in-text" href="/post/${row.slug}">${row.name}</a>`);
   }
-  expect(box).toContain('Anthropic\u00a0×\u00a0Snowflake');
+  expect(box).toContain('Anthropic × Snowflake');
   expect(box).toContain('All 4 posts');
-  expect(box).toContain('href="#latest"');
+  expect(box).toContain('href="/#latest"');
   expect(box.replace(/href="[^"]*"/g, '')).not.toMatch(/#\w/);
 });
 
@@ -41,7 +41,7 @@ test('Selected work skips rows that do not resolve, keeps the heading, and is ab
   const bare = none.html.match(/<aside class="hero-box"[\s\S]*?<\/aside>/)?.[0] ?? '';
   expect(bare).toContain('Selected work');
   expect(bare).not.toContain('label-row');
-  expect(bare).toContain('<a class="link-action" href="#latest">1 post</a>');
+  expect(bare).toContain('<a class="link-action" href="/#latest">1 post</a>');
 
   const empty = await renderPage([], '/');
   expect(empty.status).toBe(200);
@@ -56,7 +56,7 @@ test('the hero: meta description, one h1, the tagline, a secondary button and tw
   expect((html.match(/<h1[ >]/g) || []).length).toBe(1);
   expect(html).toContain(`<h1 class="title-display hero-title" id="hero-title">${TAGLINE}</h1>`);
   const hero = html.match(/<section class="hero"[\s\S]*?<\/section>/)?.[0] ?? '';
-  expect(hero).toContain("I'm Sudharsana Rajasekaran, a Staff Data Engineer. I build data platforms for a living. On my own time I build things and write up how they went: AI agents with hackathon teams, an Android voice typing app, and the cluster behind this site.");
+  expect(hero).toContain("I’m Sudharsana Rajasekaran, a Staff Data Engineer. I build data platforms for a living. On my own time I build things and write up how they went: AI agents with hackathon teams, an Android voice typing app, and the cluster behind this site.");
   expect(hero).toContain('<a class="btn btn-secondary" href="/about">About me</a>');
   expect(hero).toContain(`<a class="link-action" href="${SOCIAL.portfolio}" target="_blank" rel="noopener">Portfolio</a>`);
   expect(hero).toContain(`<a class="link-action" href="${SOCIAL.github}" target="_blank" rel="noopener">GitHub</a>`);
@@ -302,4 +302,35 @@ test('the plural result line, tabs that keep the query, the form target, and ext
   expect(html).toContain('<form class="archive-filter" action="/#latest" method="get"');
   const about = html.match(/<section class="closing-box" aria-labelledby="about-title">[\s\S]*?<\/section>/)?.[0] ?? '';
   expect((about.match(/target="_blank" rel="noopener"/g) || []).length).toBe(3);
+});
+
+test('the Selected work foot link goes to the unfiltered archive on a filtered page, with a singular label', async () => {
+  const filtered = await renderPage(SELECTED_FIXTURES, '/?category=hackathon&q=a');
+  expect(filtered.html.match(/<aside class="hero-box"[\s\S]*?<\/aside>/)?.[0]).toContain('<a class="link-action" href="/#latest">All 4 posts</a>');
+  const one = await renderPage([{slug: 'solo'}], '/?q=zzzz');
+  expect(one.html.match(/<aside class="hero-box"[\s\S]*?<\/aside>/)?.[0]).toContain('<a class="link-action" href="/#latest">1 post</a>');
+});
+
+test('the hero lead has a typographic apostrophe', async () => {
+  const {html} = await renderPage([{slug: 'a'}], '/');
+  expect(html).toContain('I’m Sudharsana Rajasekaran');
+});
+
+test('with a query the tab counts follow the matches and a category hides only at an unfiltered zero', async () => {
+  const {html} = await renderPage([
+    {slug: 'agent-one'}, {slug: 'agent-two'}, {slug: 'plain'}, {slug: 'hack', category: 'hackathon'},
+  ], '/?q=agent');
+  const tabs = html.match(/<nav[\s\S]*?<\/nav>/g)?.find(nav => nav.includes('Filter writing')) ?? '';
+  expect(tabs.replace(/<[^>]+>/g, '')).toMatch(/All 2 postsEngineering 2 postsHackathons$/);
+  const plain = await renderPage([{slug: 'agent-one'}, {slug: 'plain'}], '/?q=agent');
+  expect(plain.html).not.toContain('category=hackathon');
+});
+
+test('the closing about box lists Elsewhere as a sentence and More about me on its own line', async () => {
+  const {html} = await renderPage([{slug: 'a'}], '/');
+  const about = html.match(/<section class="closing-box" aria-labelledby="about-title">[\s\S]*?<\/section>/)?.[0] ?? '';
+  expect(about).toContain('<span>Elsewhere:</span>');
+  expect(about).toMatch(/<ul class="inline-list">\s*<li><a class="link-inline" href="[^"]+" target="_blank" rel="noopener">Portfolio<\/a><\/li>/);
+  expect(about).not.toContain('link-list');
+  expect(about).toContain('<p class="closing-more"><a class="link-action" href="/about">More about me</a></p>');
 });

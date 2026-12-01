@@ -5,7 +5,7 @@ import MetaLine from './MetaLine.astro';
 import {CATEGORY_META} from '../../server/lib/posts';
 import type {PostSummary} from '../lib/site';
 import {dateIso, dateShort, readingTime} from '../lib/format';
-import {displayText} from '../lib/punctuation';
+import {displayText, smartPunctuation} from '../lib/punctuation';
 import {splitLines} from '../lib/facts';
 
 const {post} = Astro.props as {post: PostSummary};
@@ -25,10 +25,10 @@ const meta = [
     <div class="feature-copy">
       <h2 class="feature-title" id="feature-title"><a class="link-list" href={url}>{displayText(post.title)}</a></h2>
       <MetaLine class="feature-meta" parts={meta} />
-      {post.excerpt && <p class="text-small feature-excerpt">{displayText(post.excerpt)}</p>}
+      {post.excerpt && <p class="text-small feature-excerpt">{smartPunctuation(post.excerpt)}</p>}
       {highlights.length > 0 && (
         <ul class="feature-highlights">
-          {highlights.map(item => <li>{displayText(splitLines(item).join(', '))}</li>)}
+          {highlights.map(item => <li>{smartPunctuation(splitLines(item).join(', '))}</li>)}
         </ul>
       )}
       <div class="feature-actions">
