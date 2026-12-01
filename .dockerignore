@@ -6,3 +6,7 @@ dist
 server/data
 *.log
 .env
+.env.*
+*.pem
+*.key
+credentials.json

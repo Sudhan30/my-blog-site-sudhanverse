@@ -22,7 +22,8 @@ COPY --from=builder /app/content ./content
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/package.json /app/server.mjs ./
 
-USER bun
+# 1000:1000 is the image's bun user, written as numbers so a cluster can verify it is not root.
+USER 1000:1000
 
 EXPOSE 80
 
