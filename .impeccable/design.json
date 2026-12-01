@@ -1,0 +1,920 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T20:08:50+00:00",
+  "title": "Design System: Register",
+  "extensions": {
+    "themes": {
+      "mechanism": "Every colour token is a light-dark() pair on :root and [data-astryx-theme]; html[data-theme] set by an inline script before paint picks the mode, falling back to prefers-color-scheme. Frontmatter keys without a suffix are light, keys ending in -dark are dark.",
+      "themeColor": {
+        "light": "#f8fafd",
+        "dark": "#1a1f29"
+      }
+    },
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Drafting Paper (light)",
+        "theme": "light",
+        "canonical": "--ground: light-dark(#f8fafd, #1a1f29)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232426",
+          "#3e4042",
+          "#5c5e60",
+          "#7e8083",
+          "#a3a5a7",
+          "#c9cbcd",
+          "#edeff1"
+        ],
+        "oklch": "oklch(98.4% 0.005 258.3)"
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "Drafting Paper (dark)",
+        "theme": "dark",
+        "canonical": "--ground: light-dark(#f8fafd, #1a1f29)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#212429",
+          "#3c4048",
+          "#585e68",
+          "#7a808c",
+          "#a0a5ae",
+          "#c7cbd2",
+          "#eceef3"
+        ],
+        "oklch": "oklch(23.9% 0.021 264.1)"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Sheet White (light)",
+        "theme": "light",
+        "canonical": "--surface: light-dark(#ffffff, #232934)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ],
+        "oklch": "oklch(100.0% 0.000 89.9)"
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Sheet White (dark)",
+        "theme": "dark",
+        "canonical": "--surface: light-dark(#ffffff, #232934)",
+        "tonalRamp": [
+          "#090b0e",
+          "#21242a",
+          "#3b4048",
+          "#585e69",
+          "#7a808d",
+          "#9fa5af",
+          "#c6cbd2",
+          "#eceff4"
+        ],
+        "oklch": "oklch(28.0% 0.022 262.5)"
+      },
+      "sunken": {
+        "role": "neutral",
+        "displayName": "Plate Grey (light)",
+        "theme": "light",
+        "canonical": "--sunken: light-dark(#edf2f6, #121720)",
+        "tonalRamp": [
+          "#080c0e",
+          "#212527",
+          "#3c4043",
+          "#5a5e62",
+          "#7c8184",
+          "#a1a5a9",
+          "#c6cbcf",
+          "#eaeff3"
+        ],
+        "oklch": "oklch(95.9% 0.008 241.7)"
+      },
+      "sunken-dark": {
+        "role": "neutral",
+        "displayName": "Plate Grey (dark)",
+        "theme": "dark",
+        "canonical": "--sunken: light-dark(#edf2f6, #121720)",
+        "tonalRamp": [
+          "#070b13",
+          "#1f242e",
+          "#3a404a",
+          "#585e69",
+          "#7a818c",
+          "#9ea5b1",
+          "#c4cbd8",
+          "#e7effc"
+        ],
+        "oklch": "oklch(20.4% 0.020 262.0)"
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Hairline (light)",
+        "theme": "light",
+        "canonical": "--border: light-dark(#d3dae1, #363d4a)",
+        "tonalRamp": [
+          "#070c10",
+          "#1f252a",
+          "#3b4046",
+          "#585e64",
+          "#7b8187",
+          "#9fa5ac",
+          "#c4cbd2",
+          "#e8eff7"
+        ],
+        "oklch": "oklch(88.5% 0.012 248.0)"
+      },
+      "border-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark)",
+        "theme": "dark",
+        "canonical": "--border: light-dark(#d3dae1, #363d4a)",
+        "tonalRamp": [
+          "#090b0f",
+          "#21242a",
+          "#3b4049",
+          "#575e6a",
+          "#79808e",
+          "#9fa5b0",
+          "#c6cbd3",
+          "#ebeff4"
+        ],
+        "oklch": "oklch(35.9% 0.024 262.8)"
+      },
+      "border-control": {
+        "role": "neutral",
+        "displayName": "Control Edge (light)",
+        "theme": "light",
+        "canonical": "--border-control: light-dark(#7f8a96, #6b7587)",
+        "tonalRamp": [
+          "#090b0e",
+          "#202529",
+          "#3a4148",
+          "#565f69",
+          "#77818c",
+          "#9da6ae",
+          "#c5cbd2",
+          "#ebeff3"
+        ],
+        "oklch": "oklch(62.8% 0.022 250.5)"
+      },
+      "border-control-dark": {
+        "role": "neutral",
+        "displayName": "Control Edge (dark)",
+        "theme": "dark",
+        "canonical": "--border-control: light-dark(#7f8a96, #6b7587)",
+        "tonalRamp": [
+          "#090b10",
+          "#20242c",
+          "#3a404b",
+          "#555e6d",
+          "#778191",
+          "#9da5b3",
+          "#c5cbd5",
+          "#ebeff5"
+        ],
+        "oklch": "oklch(56.0% 0.030 262.2)"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Navy Ink (light)",
+        "theme": "light",
+        "canonical": "--ink: light-dark(#182233, #e2e9f0)",
+        "tonalRamp": [
+          "#080b10",
+          "#1f242d",
+          "#38404d",
+          "#545e70",
+          "#758194",
+          "#9ca5b5",
+          "#c4cbd7",
+          "#eaeff7"
+        ],
+        "oklch": "oklch(25.1% 0.036 260.7)"
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Navy Ink (dark)",
+        "theme": "dark",
+        "canonical": "--ink: light-dark(#182233, #e2e9f0)",
+        "tonalRamp": [
+          "#070c10",
+          "#20252a",
+          "#3b4046",
+          "#585e64",
+          "#7b8187",
+          "#9fa5ac",
+          "#c5cbd2",
+          "#e8eff6"
+        ],
+        "oklch": "oklch(93.1% 0.012 248.0)"
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Secondary Ink (light)",
+        "theme": "light",
+        "canonical": "--ink-2: light-dark(#454d5d, #b8c2cc)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242b",
+          "#3a404b",
+          "#565e6c",
+          "#788090",
+          "#9ea5b2",
+          "#c6cbd5",
+          "#ebeff5"
+        ],
+        "oklch": "oklch(41.9% 0.029 264.2)"
+      },
+      "ink-2-dark": {
+        "role": "neutral",
+        "displayName": "Secondary Ink (dark)",
+        "theme": "dark",
+        "canonical": "--ink-2: light-dark(#454d5d, #b8c2cc)",
+        "tonalRamp": [
+          "#060c12",
+          "#1d252c",
+          "#384149",
+          "#565f67",
+          "#78818b",
+          "#9ca6b0",
+          "#c2ccd6",
+          "#e5f0fa"
+        ],
+        "oklch": "oklch(80.9% 0.018 248.0)"
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Quiet Ink (light)",
+        "theme": "light",
+        "canonical": "--ink-3: light-dark(#616977, #9ba6b2)",
+        "tonalRamp": [
+          "#090b0f",
+          "#21242a",
+          "#3b4049",
+          "#575e6a",
+          "#79818e",
+          "#9fa5b0",
+          "#c6cbd3",
+          "#ebeff4"
+        ],
+        "oklch": "oklch(51.9% 0.024 261.7)"
+      },
+      "ink-3-dark": {
+        "role": "neutral",
+        "displayName": "Quiet Ink (dark)",
+        "theme": "dark",
+        "canonical": "--ink-3: light-dark(#616977, #9ba6b2)",
+        "tonalRamp": [
+          "#090b0e",
+          "#202529",
+          "#3a4048",
+          "#565f68",
+          "#78818c",
+          "#9ea6ae",
+          "#c5cbd2",
+          "#ebeff3"
+        ],
+        "oklch": "oklch(72.0% 0.021 250.5)"
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Drafting Cobalt (light)",
+        "theme": "light",
+        "canonical": "--accent: light-dark(#0158b2, #87baff)",
+        "tonalRamp": [
+          "#000a21",
+          "#03234b",
+          "#0e3f79",
+          "#1c5cab",
+          "#3e80d6",
+          "#74a7ec",
+          "#a7cdff",
+          "#d8f1ff"
+        ],
+        "oklch": "oklch(47.1% 0.160 256.0)"
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Drafting Cobalt (dark)",
+        "theme": "dark",
+        "canonical": "--accent: light-dark(#0158b2, #87baff)",
+        "tonalRamp": [
+          "#020b1b",
+          "#0f2440",
+          "#224069",
+          "#355e95",
+          "#5682bd",
+          "#83a7d7",
+          "#b2cdf1",
+          "#dff0ff"
+        ],
+        "oklch": "oklch(78.0% 0.113 256.2)"
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Pressed Cobalt (light)",
+        "theme": "light",
+        "canonical": "--accent-hover: light-dark(#00458f, #aed0ff)",
+        "tonalRamp": [
+          "#010b1e",
+          "#092445",
+          "#194071",
+          "#2a5ea0",
+          "#4b81ca",
+          "#7ca7e2",
+          "#adcdf9",
+          "#dbf1ff"
+        ],
+        "oklch": "oklch(40.0% 0.137 256.0)"
+      },
+      "accent-hover-dark": {
+        "role": "primary",
+        "displayName": "Pressed Cobalt (dark)",
+        "theme": "dark",
+        "canonical": "--accent-hover: light-dark(#00458f, #aed0ff)",
+        "tonalRamp": [
+          "#050b16",
+          "#172537",
+          "#2d415b",
+          "#455f83",
+          "#6582aa",
+          "#8fa6c7",
+          "#bbcce4",
+          "#e4f0ff"
+        ],
+        "oklch": "oklch(84.9% 0.075 256.5)"
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "Label on Cobalt (light)",
+        "theme": "light",
+        "canonical": "--on-accent: light-dark(#ffffff, #1a1f29)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ],
+        "oklch": "oklch(100.0% 0.000 89.9)"
+      },
+      "on-accent-dark": {
+        "role": "primary",
+        "displayName": "Label on Cobalt (dark)",
+        "theme": "dark",
+        "canonical": "--on-accent: light-dark(#ffffff, #1a1f29)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#212429",
+          "#3c4048",
+          "#585e68",
+          "#7a808c",
+          "#a0a5ae",
+          "#c7cbd2",
+          "#eceef3"
+        ],
+        "oklch": "oklch(23.9% 0.021 264.1)"
+      },
+      "selection": {
+        "role": "primary",
+        "displayName": "Selection Blue (light)",
+        "theme": "light",
+        "canonical": "--selection: light-dark(#b6d4ff, #2d5a94)",
+        "tonalRamp": [
+          "#060b15",
+          "#192535",
+          "#304159",
+          "#485f80",
+          "#6982a6",
+          "#92a6c4",
+          "#bccce2",
+          "#e5effe"
+        ],
+        "oklch": "oklch(86.2% 0.068 257.4)"
+      },
+      "selection-dark": {
+        "role": "primary",
+        "displayName": "Selection Blue (dark)",
+        "theme": "dark",
+        "canonical": "--selection: light-dark(#b6d4ff, #2d5a94)",
+        "tonalRamp": [
+          "#030b1a",
+          "#11243e",
+          "#234067",
+          "#385f92",
+          "#5882ba",
+          "#85a7d5",
+          "#b3cdef",
+          "#dff0ff"
+        ],
+        "oklch": "oklch(46.5% 0.107 255.8)"
+      },
+      "mark": {
+        "role": "primary",
+        "displayName": "Match Tint (light)",
+        "theme": "light",
+        "canonical": "--mark: color-mix(in srgb, var(--accent) 18%, var(--surface))",
+        "tonalRamp": [
+          "#080c0f",
+          "#1f252b",
+          "#38414a",
+          "#535f6b",
+          "#75828f",
+          "#9ba6b1",
+          "#c3ccd4",
+          "#eaeff5"
+        ],
+        "note": "Resolved from the color-mix expression for the frontmatter; the expression in tokens.css is normative."
+      },
+      "mark-dark": {
+        "role": "primary",
+        "displayName": "Match Tint (dark)",
+        "theme": "dark",
+        "canonical": "--mark: color-mix(in srgb, var(--accent) 18%, var(--surface))",
+        "tonalRamp": [
+          "#080b11",
+          "#1e242f",
+          "#374050",
+          "#515e73",
+          "#738198",
+          "#9aa5b8",
+          "#c2cbd9",
+          "#e9eff8"
+        ],
+        "note": "Resolved from the color-mix expression for the frontmatter; the expression in tokens.css is normative."
+      },
+      "warn": {
+        "role": "status",
+        "displayName": "Warning Red (light)",
+        "theme": "light",
+        "canonical": "--warn: light-dark(#af2b25, #fda296)",
+        "tonalRamp": [
+          "#1e0101",
+          "#450c09",
+          "#721d18",
+          "#a13029",
+          "#cc5449",
+          "#e7857a",
+          "#ffb5ab",
+          "#ffe1da"
+        ],
+        "oklch": "oklch(49.9% 0.170 27.8)"
+      },
+      "warn-dark": {
+        "role": "status",
+        "displayName": "Warning Red (dark)",
+        "theme": "dark",
+        "canonical": "--warn: light-dark(#af2b25, #fda296)",
+        "tonalRamp": [
+          "#180504",
+          "#3b1814",
+          "#622e28",
+          "#8c463e",
+          "#b5675e",
+          "#d29289",
+          "#eebdb6",
+          "#ffe6e1"
+        ],
+        "oklch": "oklch(80.0% 0.110 27.9)"
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "Signal Green (light)",
+        "theme": "light",
+        "canonical": "--ok: light-dark(#106c3e, #88d1a2)",
+        "tonalRamp": [
+          "#000f05",
+          "#062c17",
+          "#154b2d",
+          "#266d45",
+          "#499265",
+          "#7cb48f",
+          "#aed6bb",
+          "#dcf6e4"
+        ],
+        "oklch": "oklch(46.9% 0.110 155.0)"
+      },
+      "ok-dark": {
+        "role": "status",
+        "displayName": "Signal Green (dark)",
+        "theme": "dark",
+        "canonical": "--ok: light-dark(#106c3e, #88d1a2)",
+        "tonalRamp": [
+          "#010f06",
+          "#0b2b19",
+          "#1c4a2f",
+          "#2e6c48",
+          "#509068",
+          "#81b291",
+          "#b1d5bc",
+          "#def6e5"
+        ],
+        "oklch": "oklch(80.0% 0.099 155.2)"
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Scrim (light)",
+        "theme": "light",
+        "canonical": "--scrim: light-dark(rgb(24 34 51 / 0.45), rgb(0 0 0 / 0.6))"
+      },
+      "scrim-dark": {
+        "role": "neutral",
+        "displayName": "Scrim (dark)",
+        "theme": "dark",
+        "canonical": "--scrim: light-dark(rgb(24 34 51 / 0.45), rgb(0 0 0 / 0.6))"
+      },
+      "scrim-strong": {
+        "role": "neutral",
+        "displayName": "Strong Scrim (both)",
+        "theme": "both",
+        "canonical": "--scrim-strong: rgb(10 14 22 / 0.88)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Home H1, post titles, page titles."
+      },
+      "display-long": {
+        "displayName": "Display Long",
+        "purpose": "A post title over 60 characters, under 640px only."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The featured post title on home."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings, prose H2, ledger titles from 640px."
+      },
+      "headline-phone": {
+        "displayName": "Headline (phone)",
+        "purpose": "The headline size under 640px."
+      },
+      "subhead": {
+        "displayName": "Subhead",
+        "purpose": "Prose H3, card and box titles, the site name, brief ledger rows."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Standfirst and hero sentence, in ink-2."
+      },
+      "lead-phone": {
+        "displayName": "Lead (phone)",
+        "purpose": "The lead size under 640px."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Post prose; line height 1.62 in the dark theme."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Excerpts, summaries, label row values, colophon."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Meta lines, labels, dates, tables, fields."
+      },
+      "label-strong": {
+        "displayName": "Label Strong",
+        "purpose": "Nav links, buttons, controls, the lead fact of a meta line."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Figure captions, code language word, key and search hints."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Code blocks; inline code is 0.88em of its text."
+      },
+      "code-phone": {
+        "displayName": "Code (phone)",
+        "purpose": "The code size under 640px."
+      }
+    },
+    "fontLoading": {
+      "source": "Fontsource, self hosted",
+      "weights": {
+        "Charis SIL": [
+          "400",
+          "400 italic",
+          "700"
+        ],
+        "Sofia Sans": [
+          "400",
+          "600"
+        ],
+        "Sofia Sans Semi Condensed": [
+          "700"
+        ],
+        "Sofia Sans Condensed": [
+          "700"
+        ],
+        "Commit Mono": [
+          "400"
+        ],
+        "Tiro Tamil": [
+          "400, U+0B80-0BFF only, size-adjust 88%"
+        ]
+      },
+      "preload": [
+        "Charis SIL 400 latin",
+        "Sofia Sans Condensed 700 latin",
+        "Sofia Sans Semi Condensed 700 latin"
+      ],
+      "notLoaded": "Weight 500; Astryx --font-weight-medium maps to 600."
+    },
+    "typeAdjustments": [
+      {
+        "name": "prose-line-height-dark",
+        "value": "1.62",
+        "purpose": "Body line height in the dark theme."
+      },
+      {
+        "name": "inline-code",
+        "value": "0.88em",
+        "purpose": "Inline code and kbd inside prose."
+      }
+    ],
+    "shadows": [
+      {
+        "name": "shadow-float",
+        "value": "0 12px 32px rgb(0 0 0 / 0.18)",
+        "purpose": "Floating layers only: search dialog, feedback dialog, image zoom, mobile menu panel. Astryx shadow low, med and high all map here."
+      }
+    ],
+    "focus": {
+      "value": "2px solid var(--accent), offset 2px",
+      "purpose": "Every focusable element, including Astryx fields through focus-within."
+    },
+    "motion": [
+      {
+        "name": "gauge-mark",
+        "value": "transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "The contents gauge mark moving to the current section. None under reduced motion."
+      },
+      {
+        "name": "recording-poster",
+        "value": "view transition, 180ms group animation",
+        "purpose": "Cross document view transition carrying the featured recording poster into its post. Only with prefers-reduced-motion: no-preference."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation and transition durations 0.01ms",
+        "purpose": "Global override under prefers-reduced-motion: reduce."
+      },
+      {
+        "name": "islands-still",
+        "value": "animation: none; transition: none",
+        "purpose": "Astryx dialogs, buttons and fields do not animate; only the loading spinner turns, and only without reduced motion."
+      }
+    ],
+    "layout": {
+      "container": "calc(1132px + 2 * gutter)",
+      "registerGridFrom": "1160px",
+      "registerGrid": "13rem register column, 3.5rem gap, main column minmax(0, 1fr)",
+      "postBelowRegister": "one column centred at 51.25rem",
+      "homeBands": "64px apart, 48px under 640px",
+      "touchTarget": "44px on pointer: coarse",
+      "controlHeight": "40px, 44px on pointer: coarse"
+    },
+    "breakpoints": [
+      {
+        "name": "phone-small",
+        "value": "480px",
+        "purpose": "Footer two columns; facts two per row; site name and portrait step down below."
+      },
+      {
+        "name": "phone",
+        "value": "640px",
+        "purpose": "Token overrides (h2, lead, code, gutter, band gap) apply below; display-long titles."
+      },
+      {
+        "name": "row",
+        "value": "720px",
+        "purpose": "Label rows and ledger rows go side by side."
+      },
+      {
+        "name": "stack",
+        "value": "900px",
+        "purpose": "Featured box, closing band and footer stack below; footer three columns from here."
+      },
+      {
+        "name": "nav",
+        "value": "960px",
+        "purpose": "Inline header nav from here; menu panel below."
+      },
+      {
+        "name": "tablet",
+        "value": "1024px",
+        "purpose": "Hero stacks and card grid drops to two columns at and below; hackathons table from here."
+      },
+      {
+        "name": "search-word",
+        "value": "1100px",
+        "purpose": "Search trigger shows its word."
+      },
+      {
+        "name": "register",
+        "value": "1160px",
+        "purpose": "Register grid, sticky contents, hanging heading anchors."
+      },
+      {
+        "name": "key-hint",
+        "value": "1280px",
+        "purpose": "Search key hint on fine pointers."
+      }
+    ],
+    "codeTheme": {
+      "fg": "var(--ink)",
+      "bg": "var(--sunken)",
+      "comment": "var(--ink-3), not italic",
+      "keyword": "var(--accent)",
+      "string": "var(--ok)",
+      "function, type, number, punctuation": "var(--ink-2)"
+    },
+    "astryxMapping": "Astryx stays unforked; base.css maps its radius tokens to --r and --r-sm (full radius to --r), sizes to 32px and 40px (44px on touch), and its colour, focus and shadow tokens to the Register tokens."
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled button on a page: Subscribe.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Subscribe</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-4); border: 1px solid transparent; border-radius: var(--r); font: 600 var(--fs-meta)/1 var(--font-ui); cursor: pointer; } .ds-btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); } .ds-btn-primary:hover, .ds-btn-primary:active { background: var(--accent-hover); border-color: var(--accent-hover); } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-btn-primary:disabled { background: var(--surface); border-color: var(--border); color: var(--ink-3); cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The default button: About me, consent choices, Filter, Post comment.",
+      "html": "<button class=\"ds-btn ds-btn-secondary\">About me</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-4); border: 1px solid transparent; border-radius: var(--r); font: 600 var(--fs-meta)/1 var(--font-ui); cursor: pointer; } .ds-btn-secondary { background: var(--surface); border-color: var(--border-control); color: var(--ink); } .ds-btn-secondary:hover { border-color: var(--ink); } .ds-btn-secondary:active { background: var(--sunken); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-btn-secondary:disabled { background: var(--surface); border-color: var(--border); color: var(--ink-3); cursor: not-allowed; }"
+    },
+    {
+      "name": "Text Button",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "Quiet actions such as Applause, Copy link and comment sort.",
+      "html": "<button class=\"ds-btn ds-btn-text\"><span class=\"ds-word\">Applause</span> <span class=\"ds-count\">12</span></button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: 40px; padding: 0 4px; border: 1px solid transparent; border-radius: var(--r); font: 600 var(--fs-meta)/1 var(--font-ui); cursor: pointer; } .ds-btn-text { background: none; color: var(--ink); } .ds-btn-text:hover { color: var(--accent); } .ds-btn-text:hover .ds-word { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; } .ds-btn-text:active { background: var(--sunken); color: var(--ink); } .ds-btn-text:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-count { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink-2); }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "A text field such as the archive filter or the newsletter email.",
+      "html": "<input class=\"ds-field\" type=\"search\" placeholder=\"Search titles and topics\" aria-label=\"Search titles and topics\">",
+      "css": ".ds-field { min-height: 40px; padding: 0 var(--space-3); border: 1px solid var(--border-control); border-radius: var(--r); background: var(--surface); color: var(--ink); font: 400 var(--fs-meta)/1.2 var(--font-ui); } .ds-field::placeholder { color: var(--ink-3); opacity: 1; } .ds-field:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-field[aria-invalid='true'] { border-color: var(--warn); }"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "header",
+      "description": "Site name and section links; the current page carries a 2px accent underline.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-site\" href=\"#\">Site name</a><a class=\"ds-link\" aria-current=\"page\" href=\"#\">Writing</a><a class=\"ds-link\" href=\"#\">Engineering</a><a class=\"ds-link\" href=\"#\">Hackathons</a><a class=\"ds-link\" href=\"#\">About</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: var(--space-6); min-height: 68px; padding: 0 var(--space-6); background: var(--ground); border-bottom: 1px solid var(--border); } .ds-site { font: 700 var(--fs-h3)/var(--lh-h3) var(--font-head); color: var(--ink); text-decoration: none; margin-right: var(--space-2); } .ds-site:hover { color: var(--accent); } .ds-link { font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); text-decoration: none; text-underline-offset: 6px; text-decoration-color: var(--accent); text-decoration-thickness: 1px; } .ds-link:hover, .ds-link:focus-visible { color: var(--ink); text-decoration-line: underline; } .ds-link[aria-current='page'] { color: var(--ink); text-decoration-line: underline; text-decoration-thickness: 2px; } .ds-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Tabs",
+      "kind": "chip",
+      "refersTo": "text-tabs",
+      "description": "Category filters as text with counts; never chips or pills.",
+      "html": "<ul class=\"ds-tabs\"><li><a aria-current=\"page\" href=\"#\"><span class=\"ds-tab\">All</span> <span class=\"ds-n\">10</span></a></li><li><a href=\"#\"><span class=\"ds-tab\">Engineering</span> <span class=\"ds-n\">7</span></a></li><li><a href=\"#\"><span class=\"ds-tab\">Hackathons</span> <span class=\"ds-n\">3</span></a></li></ul>",
+      "css": ".ds-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); margin: 0; padding: 0; list-style: none; } .ds-tabs a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 28px; font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); text-decoration: none; } .ds-tab { text-underline-offset: 6px; text-decoration-color: transparent; text-decoration-thickness: 2px; } .ds-tabs a:hover, .ds-tabs a:focus-visible { color: var(--ink); } .ds-tabs a:hover .ds-tab, .ds-tabs a:focus-visible .ds-tab { text-decoration-line: underline; text-decoration-thickness: 1px; text-decoration-color: var(--accent); } .ds-tabs a[aria-current='page'] { color: var(--ink); } .ds-tabs a[aria-current='page'] .ds-tab { text-decoration-line: underline; text-decoration-thickness: 2px; text-decoration-color: var(--accent); } .ds-n { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink-3); }"
+    },
+    {
+      "name": "Label Rows",
+      "kind": "custom",
+      "refersTo": "label-rows",
+      "description": "Label and value rows between hairlines: Selected work, post facts, About ledgers.",
+      "html": "<dl class=\"ds-rows\"><div class=\"ds-row\"><dt>Hackathon</dt><dd><a class=\"ds-inline\" href=\"#\">HealthForce</a>, first place with a team of three</dd></div><div class=\"ds-row\"><dt>Homelab</dt><dd><a class=\"ds-inline\" href=\"#\">The K3s cluster</a> behind this site</dd></div></dl>",
+      "css": ".ds-rows { margin: 0; max-width: 32rem; } .ds-row { display: grid; grid-template-columns: var(--label-col) minmax(0, 1fr); gap: var(--space-6); align-items: baseline; padding-block: var(--space-3); border-top: 1px solid var(--border); } .ds-row:last-child { border-bottom: 1px solid var(--border); } .ds-rows dt { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-3); } .ds-rows dd { margin: 0; font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink); } .ds-inline { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.18em; } .ds-inline:hover { color: var(--accent); text-decoration-thickness: 2px; } .ds-inline:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ledger Row",
+      "kind": "custom",
+      "refersTo": "ledger-row",
+      "description": "A dated entry on listing pages and Continue reading; the title underlines on hover.",
+      "html": "<ul class=\"ds-ledger\"><li class=\"ds-lrow\"><a class=\"ds-llink\" href=\"#\"><span class=\"ds-date\">Oct 30, 2026</span><span class=\"ds-body\"><span class=\"ds-title\">A post title in the headline face</span><span class=\"ds-sum\">A one or two line summary in Charis, quiet ink, cut at a word.</span><span class=\"ds-meta\">Engineering, 7 min</span></span></a></li></ul>",
+      "css": ".ds-ledger { margin: 0; padding: 0; list-style: none; } .ds-lrow { border-top: 1px solid var(--border); } .ds-lrow:last-child { border-bottom: 1px solid var(--border); } .ds-llink { display: grid; grid-template-columns: var(--label-col) minmax(0, 1fr); gap: var(--space-1) var(--space-6); align-items: baseline; padding-block: var(--space-4); color: var(--ink); text-decoration: none; } .ds-date, .ds-meta { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); } .ds-body { display: grid; gap: var(--space-1); } .ds-title { font: 700 var(--fs-h2)/var(--lh-h2) var(--font-head); max-width: var(--measure); text-wrap: balance; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.18em; } .ds-sum { font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink-2); max-width: var(--measure-small); } .ds-llink:hover .ds-title, .ds-llink:focus-visible .ds-title { text-decoration-line: underline; } .ds-llink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-llink:visited .ds-title { color: var(--ink-2); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "An archive card on home: media above a hairline, title, meta and a clamped summary.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-media\"></div><div class=\"ds-cbody\"><h3 class=\"ds-ctitle\"><a class=\"ds-clink\" href=\"#\">A card title in the subhead face</a></h3><p class=\"ds-cmeta\">Engineering, Oct 30, 2026, 7 min</p><p class=\"ds-csum\">A summary in Charis, quiet ink, clamped to three lines on wide screens.</p></div></article>",
+      "css": ".ds-card { position: relative; display: flex; flex-direction: column; max-width: 360px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); } .ds-media { aspect-ratio: 16 / 9; background: var(--sunken); border-bottom: 1px solid var(--border); border-radius: var(--r-lg) var(--r-lg) 0 0; } .ds-cbody { padding: var(--space-4) var(--space-5) var(--space-5); } .ds-ctitle { margin: 0; font: 700 var(--fs-h3)/var(--lh-h3) var(--font-head); color: var(--ink); text-wrap: balance; } .ds-clink { color: inherit; text-decoration: none; text-decoration-color: var(--accent); text-underline-offset: 0.18em; } .ds-clink::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-lg); } .ds-clink:hover { text-decoration: underline; } .ds-clink:focus-visible { outline: none; } .ds-clink:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-cmeta { margin: var(--space-2) 0 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); } .ds-csum { margin: var(--space-3) 0 0; font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink-2); }"
+    },
+    {
+      "name": "Contents Gauge",
+      "kind": "custom",
+      "refersTo": "contents-gauge",
+      "description": "The signature: the post contents on a hairline track with one accent mark at the current section.",
+      "html": "<nav class=\"ds-gauge\" aria-label=\"Contents\"><p class=\"ds-ghead\">Contents</p><div class=\"ds-track\"><span class=\"ds-mark\" aria-hidden=\"true\"></span><ol><li><a data-state=\"past\" href=\"#\">Why it started</a></li><li><a data-state=\"current\" aria-current=\"true\" href=\"#\">The thing I built</a></li><li><a data-state=\"ahead\" href=\"#\">Where it is now</a></li></ol></div></nav>",
+      "css": ".ds-gauge { width: 13rem; } .ds-ghead { margin: 0 0 var(--space-2); font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); } .ds-track { position: relative; margin-left: 1px; border-left: 1px solid var(--border); } .ds-track ol { margin: 0; padding: 0; list-style: none; } .ds-track a { display: block; padding: 5px 0 5px var(--space-3); font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); text-decoration: none; } .ds-track a[data-state='past'] { color: var(--ink); } .ds-track a[data-state='current'] { color: var(--ink); font-weight: 600; } .ds-track a[data-state='ahead'] { color: var(--ink-3); } .ds-track a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.18em; } .ds-track a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-mark { position: absolute; left: -2px; top: 32px; width: 2px; height: 32px; background: var(--accent); transition: top 150ms cubic-bezier(0.2, 0.8, 0.2, 1); } @media (prefers-reduced-motion: reduce) { .ds-mark { transition: none; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Issued Drawing Set",
+    "overview": "**Creative North Star: \"The Issued Drawing Set\"**\n\nRegister reads like an engineering drawing set that has been issued for checking. Every page hangs from one invariant axis, the register column, where dates, labels, facts and the contents gauge live. Posts open with their facts in the margin before the first sentence. Figures and code sit on flat plates. Ledgers of entries replace feeds. The result is a quiet, conventional engineering publication: dense with checkable facts, generous with reading space, and free of decoration.\n\nColour is almost entirely ink on cool paper. Navy ink in three steps carries rank; one cobalt marks only what is linked, current or focused. Depth is one step: a white surface on the paper ground, hairlines between rows, and a single soft shadow kept for things that float over the page. Type is ranked by weight and ink before size, from a closed scale. A slab serif carries everything a reader reads; a condensed sans from the lettering tradition of engineering drawings carries titles; a plain sans carries labels and controls; mono appears only inside code.\n\nMotion is nearly absent. The one moving instrument is the contents gauge mark beside a post, and the one transition is the recording poster carried from the home page into its post. Both stop under reduced motion. The world rejects the generated blog kit: a slogan hero with a status pill and a button pair, stat cards, uppercase mono kickers, hashtag chips, and badges laid over pictures.",
+    "keyCharacteristics": [
+      "Cool drafting paper ground, navy ink in three ranks, one cobalt for state only.",
+      "One left register column (13rem) on every page except home, from 1160px.",
+      "Label and value rows divided by 1px hairlines, never boxed tables of chips.",
+      "Flat sunken plates for figures, code, callouts and playgrounds.",
+      "Three radii only (3px, 6px, 10px); no pills.",
+      "Shadow only on floating layers.",
+      "Closed type scale; sentence case everywhere; tabular numbers on dates and counts.",
+      "Light and dark themes are one token set written as `light-dark()` pairs."
+    ],
+    "rules": [
+      {
+        "name": "The State Only Rule",
+        "body": "The accent marks what is linked, current or focused, and nothing else. Never use it as a fill, a background tint, a heading colour or decoration. The Subscribe button is the one filled use on the site.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink Rank Rule",
+        "body": "Rank text by the three inks before reaching for a new size: `ink` for what matters, `ink-2` for what supports it, `ink-3` for labels and dates.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Source Rule",
+        "body": "Every colour, including the code highlighting theme, resolves to a token in `tokens.css`. No stylesheet or template carries a raw hex or rgb value.",
+        "section": "colors"
+      },
+      {
+        "name": "The Closed Scale Rule",
+        "body": "The sizes above are the only font sizes. No stylesheet sets a raw `font-size` except `inherit` and the 0.88em inline code inside prose.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "No uppercase labels, no letter spacing, no kickers or eyebrows above titles. A label is the label font at 15px in `ink-3`, in sentence case.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mono Stays In Code Rule",
+        "body": "Commit Mono appears only in `code`, `pre`, `kbd` and `samp`. Code comments are not italic.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Count Rule",
+        "body": "Dates, counts, meta lines and tables use `font-variant-numeric: tabular-nums`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Fold Rule",
+        "body": "On small screens the facts reflow under the standfirst (two per row from 480px, label beside value under 480px) and the contents fold into one disclosure. Nothing in the register column disappears.",
+        "section": "layout"
+      },
+      {
+        "name": "The No Shadow In The Flow Rule",
+        "body": "Nothing in the page flow carries a shadow: not cards, not boxes, not buttons, not images. If it scrolls with the page, it is flat.",
+        "section": "elevation"
+      },
+      {
+        "name": "The One Step Rule",
+        "body": "There is one step of elevation. Never stack a surface on a surface to make a third level; use a hairline or a sunken plate instead.",
+        "section": "elevation"
+      },
+      {
+        "name": "The No Pill Rule",
+        "body": "No fully rounded shapes. Astryx's full radius maps to the medium radius, so even island controls stay squared.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** take every value from `tokens.css`: colour, size, radius and space.",
+      "**Do** hang dates, labels and facts on the register column (13rem from 1160px) or the 6.5rem label column.",
+      "**Do** separate rows with 1px `border` hairlines and put figures and code on `sunken` plates.",
+      "**Do** rank text by ink (`ink`, `ink-2`, `ink-3`) and weight (400, 600, 700) before size.",
+      "**Do** keep the accent to links, the current item, focus rings, the Subscribe fill, the progress line and code keywords.",
+      "**Do** give every control a 44px target on touch and a 2px cobalt focus ring offset 2px.",
+      "**Do** check both themes; every colour token is a light and dark pair."
+    ],
+    "donts": [
+      "**Don't** add a slogan hero with a status pill and a button pair, stat cards, hashtag chips, or badges laid over pictures.",
+      "**Don't** set uppercase labels, letter spacing, or kickers and eyebrows above titles.",
+      "**Don't** put a shadow on anything in the page flow.",
+      "**Don't** use any radius besides 3px, 6px and 10px, and never a pill.",
+      "**Don't** use the accent as a fill or tint except the Subscribe button and the search match tint.",
+      "**Don't** add a font size, a font weight (500 is not loaded) or a raw hex value outside the tokens.",
+      "**Don't** animate anything besides the contents gauge mark and the recording poster transition.",
+      "**Don't** use mono outside code."
+    ]
+  }
+}

@@ -2,7 +2,7 @@
 version: 1
 slug: "src-layouts-base-astro"
 primary_target: "src/layouts/Base.astro"
-related_targets: ["src/pages/index.astro","src/pages/post/[slug].astro","src/pages/tag/[tag].astro","src/components/CategoryPage.astro","src/pages/about.astro","src/pages/404.astro","src/styles/site.css"]
+related_targets: ["src/pages/index.astro","src/pages/post/[slug].astro","src/pages/tag/[tag].astro","src/components/CategoryPage.astro","src/pages/about.astro","src/pages/404.astro","src/styles/tokens.css"]
 ---
 
 # Surface brief: blog (home, post, listing, about, 404)
