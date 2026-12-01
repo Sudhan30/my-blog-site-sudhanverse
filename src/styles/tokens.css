@@ -1,1 +1,95 @@
-/* Register tokens. Filled in by the redesign foundation step. */
+/* Register tokens: the one source of colour, type, shape and space.
+   Colour is a light-dark() pair; the mode comes from html[data-theme] through the
+   color-scheme the Astryx theme sets (see the inline theme script in Base.astro).
+   Tokens sit on :root and on [data-astryx-theme] so island wrappers resolve them too. */
+
+:root,
+[data-astryx-theme] {
+  /* Colour */
+  --ground: light-dark(#f8fafd, #1a1f29);
+  --surface: light-dark(#ffffff, #232934);
+  --sunken: light-dark(#edf2f6, #121720);
+  --border: light-dark(#d3dae1, #363d4a);
+  --border-control: light-dark(#7f8a96, #6b7587);
+  --ink: light-dark(#182233, #e2e9f0);
+  --ink-2: light-dark(#454d5d, #b8c2cc);
+  --ink-3: light-dark(#616977, #9ba6b2);
+  --accent: light-dark(#0158b2, #87baff);
+  --accent-hover: light-dark(#00458f, #aed0ff);
+  --on-accent: light-dark(#ffffff, #1a1f29);
+  --selection: light-dark(#b6d4ff, #2d5a94);
+  --mark: light-dark(#fae8a2, #675a29);
+  --warn: light-dark(#af2b25, #fda296);
+  --ok: light-dark(#106c3e, #88d1a2);
+
+  /* Shape and depth. Shadow exists for floating layers only. */
+  --r-sm: 3px;
+  --r: 6px;
+  --r-lg: 10px;
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.18);
+
+  /* Type families */
+  --font-text: 'Charis SIL', Charter, 'Bitstream Charter', 'Iowan Old Style', Georgia, 'Tiro Tamil', serif;
+  --font-ui: 'Sofia Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-head: 'Sofia Sans Semi Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Sofia Sans Condensed', 'Sofia Sans Semi Condensed', 'Arial Narrow', sans-serif;
+  --font-code: 'Commit Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Type scale: the only font sizes. Each size has a companion line height. */
+  --fs-display: clamp(2.5rem, 1.6rem + 3.2vw, 3.75rem);
+  --lh-display: 1;
+  --fs-title: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem);
+  --lh-title: 1.12;
+  --fs-h2: 1.75rem;
+  --lh-h2: 1.18;
+  --fs-h3: 1.3125rem;
+  --lh-h3: 1.2;
+  --fs-lead: 1.375rem;
+  --lh-lead: 1.42;
+  --fs-body: clamp(1.09375rem, 1.02rem + 0.3vw, 1.15625rem);
+  --lh-body: 1.6;
+  --fs-small: 1rem;
+  --lh-small: 1.5;
+  --fs-meta: 0.9375rem;
+  --lh-meta: 1.5;
+  --fs-caption: 0.875rem;
+  --lh-caption: 1.45;
+  --fs-code: 0.90625rem;
+  --lh-code: 1.55;
+
+  /* Space: 4px base, named by quarter px (--space-4 is 16px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-14: 56px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  /* Layout */
+  --measure: 36.5rem;
+  --wide: 51.25rem;
+  --register: 13rem;
+  --register-gap: 3.5rem;
+  --content-width: 1132px;
+  --gutter: 24px;
+  --container: calc(var(--content-width) + 2 * var(--gutter));
+  --band-gap: 64px;
+  --card-gap: 24px;
+  --label-col: 6.5rem;
+}
+
+@media (max-width: 639px) {
+  :root,
+  [data-astryx-theme] {
+    --fs-h2: 1.5rem;
+    --fs-lead: 1.1875rem;
+    --fs-code: 0.84375rem;
+    --gutter: 20px;
+    --band-gap: 48px;
+  }
+}

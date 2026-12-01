@@ -48,10 +48,3 @@
 @media (max-width: 639px) {
   .comment-text { margin-left: 0; }
 }
-
-/* Kept last on purpose: this rule originally came after every other rule in site.css and
-   it overrides the padding of `.page` (a container too) on phones. Moving it earlier would
-   change pixels. The container rewrite in base.css replaces it. */
-@media (max-width: 639px) {
-  .container { padding: 0 16px; }
-}

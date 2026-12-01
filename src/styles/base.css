@@ -1,38 +1,190 @@
-html { scroll-padding-top: 84px; }
+/* Register base: reset, page defaults, the three link roles, focus, buttons, the Astryx
+   overrides. Written from scratch on tokens.css. Old rules a page still needs live at the
+   bottom of legacy-tokens.css. */
+
+/* Tamil fallback, hand written so it downloads only on pages with Tamil text. */
+@font-face {
+  font-family: 'Tiro Tamil';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 88%;
+  src: url('@fontsource/tiro-tamil/files/tiro-tamil-tamil-400-normal.woff2') format('woff2');
+  unicode-range: U+0B80-0BFF;
+}
+
+/* Same layer as the Astryx theme's element rules, higher specificity, so paragraphs and
+   headings inherit from their container instead of taking Astryx's body size and face.
+   It still loses to every Astryx component class and every site rule. Never write an
+   unlayered element reset: it breaks Astryx dialog titles. */
+@layer reset {
+  p, h1, h2, h3, h4, h5, h6, small { font: inherit; color: inherit; }
+}
+
+html {
+  scroll-padding-top: 84px;
+  accent-color: var(--accent);
+  caret-color: var(--accent);
+  scrollbar-color: var(--border-control) transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  line-height: 1.5;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+img, video { max-width: 100%; height: auto; }
+[hidden] { display: none !important; }
+.icon { flex: none; vertical-align: -0.125em; }
+
+::selection { background: var(--selection); color: var(--ink); }
+::placeholder { color: var(--ink-3); opacity: 1; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
-body {
-  margin: 0;
-  background: var(--color-background-body);
-  color: var(--color-text-primary);
-  font-family: var(--font-family-body);
-  font-size: 16px;
-  line-height: 1.65;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+/* Links: three roles. Every link carries one of these classes. */
+.link-inline,
+.link-action {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
 }
+.link-action { font-family: var(--font-ui); font-weight: 600; }
+.link-inline:hover, .link-action:hover { color: var(--accent); text-decoration-thickness: 2px; }
 
-a { color: inherit; text-decoration: none; }
-img, video { max-width: 100%; height: auto; }
-[hidden] { display: none !important; }
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
+.link-list { color: inherit; text-decoration: none; text-underline-offset: 0.18em; text-decoration-color: var(--accent); text-decoration-thickness: 1px; }
+.link-list:hover, .link-list:focus-visible { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; }
 
-.container { width: 100%; max-width: var(--container); margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
-.icon { flex: none; vertical-align: -0.125em; }
+/* Read state, ledgers only, no storage. The title element inside a ledger link carries
+   .ledger-title; a visited entry drops it to the secondary ink. */
+.ledger a:visited,
+.ledger a:visited .ledger-title { color: var(--ink-2); }
 
 .skip-link {
   position: absolute; left: 16px; top: -48px; z-index: 100;
-  padding: 8px 14px; border-radius: 8px;
-  background: var(--color-text-primary); color: var(--color-background-body);
+  padding: 8px 14px; border-radius: var(--r);
+  background: var(--ink); color: var(--ground);
 }
 .skip-link:focus { top: 12px; }
+
+.container {
+  width: 100%; max-width: var(--container); margin-inline: auto;
+  padding-inline: var(--gutter); box-sizing: border-box;
+}
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+/* Buttons. 40px high, 44px on touch. Primary exists once per page: Subscribe. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  box-sizing: border-box; min-height: 40px; padding: 0 16px;
+  border: 1px solid transparent; border-radius: var(--r);
+  font: 600 var(--fs-meta)/1 var(--font-ui);
+  cursor: pointer; text-decoration: none;
+}
+.btn:disabled, .btn[aria-disabled='true'] { cursor: not-allowed; }
+@media (pointer: coarse) {
+  .btn { min-height: 44px; }
+}
+
+.btn-secondary { background: var(--surface); border-color: var(--border-control); color: var(--ink); }
+.btn-secondary:hover { border-color: var(--ink); }
+.btn-secondary:active { background: var(--sunken); }
+.btn-secondary:disabled, .btn-secondary[aria-disabled='true'] {
+  background: var(--surface); border-color: var(--border); color: var(--ink-3);
+}
+
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn-primary:hover, .btn-primary:active { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-primary:disabled, .btn-primary[aria-disabled='true'] {
+  background: var(--surface); border-color: var(--border); color: var(--ink-3);
+}
+
+.btn-text { background: none; border-color: transparent; color: var(--ink); padding-inline: 4px; }
+.btn-text:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+.btn-text:active { background: var(--sunken); }
+.btn-text:disabled, .btn-text[aria-disabled='true'] { color: var(--ink-3); background: none; }
 
 /* View transitions */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
   .feature-poster, .recording-link img { view-transition-name: recording-poster; }
   ::view-transition-group(recording-poster) { animation-duration: 180ms; }
+}
+
+/* Astryx overrides. Token overrides only; Astryx stays unforked. */
+[data-astryx-theme] {
+  --font-family-body: var(--font-ui);
+  --font-family-heading: var(--font-head);
+  --font-family-code: var(--font-code);
+  --font-weight-medium: 600;
+
+  --radius-element: 6px;
+  --radius-container: 6px;
+  --radius-page: 6px;
+  --radius-inner: 3px;
+  --radius-full: 6px;
+
+  --size-element-sm: 32px;
+  --size-element-md: 40px;
+  --size-element-lg: 40px;
+  --text-body-size: 0.9375rem;
+  --text-body-leading: 1.5;
+  --text-label-size: 0.9375rem;
+
+  --color-background-body: var(--ground);
+  --color-background-card: var(--surface);
+  --color-background-popover: var(--surface);
+  --color-background-surface: var(--surface);
+  --color-background-muted: var(--sunken);
+  --color-text-primary: var(--ink);
+  --color-text-secondary: var(--ink-2);
+  --color-text-disabled: var(--ink-3);
+  --color-text-error: var(--warn);
+  --color-text-success: var(--ok);
+  --color-error: var(--warn);
+  --color-success: var(--ok);
+  --color-border: var(--border);
+  --color-border-emphasized: var(--border-control);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-text-accent: var(--accent);
+  --color-icon-accent: var(--accent);
+  --color-accent-muted: var(--sunken);
+
+  --focus-outline-color: var(--accent);
+  --focus-outline-width: 2px;
+  --focus-outline-offset: 2px;
+
+  --shadow-low: var(--shadow-float);
+  --shadow-med: var(--shadow-float);
+  --shadow-high: var(--shadow-float);
+}
+
+@media (pointer: coarse) {
+  [data-astryx-theme] {
+    --size-element-sm: 44px;
+    --size-element-md: 44px;
+    --size-element-lg: 44px;
+    --text-body-size: 1rem;
+    --text-label-size: 1rem;
+  }
 }

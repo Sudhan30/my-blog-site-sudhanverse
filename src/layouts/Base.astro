@@ -2,6 +2,17 @@
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import '@astryxdesign/theme-neutral/theme.css';
+import '@fontsource/charis-sil/400.css';
+import '@fontsource/charis-sil/400-italic.css';
+import '@fontsource/charis-sil/700.css';
+import '@fontsource/sofia-sans/400.css';
+import '@fontsource/sofia-sans/600.css';
+import '@fontsource/sofia-sans-semi-condensed/700.css';
+import '@fontsource/sofia-sans-condensed/700.css';
+import '@fontsource/commit-mono/400.css';
+import charisUrl from '@fontsource/charis-sil/files/charis-sil-latin-400-normal.woff2?url';
+import displayUrl from '@fontsource/sofia-sans-condensed/files/sofia-sans-condensed-latin-700-normal.woff2?url';
+import headUrl from '@fontsource/sofia-sans-semi-condensed/files/sofia-sans-semi-condensed-latin-700-normal.woff2?url';
 import '../styles/tokens.css';
 import '../styles/legacy-tokens.css';
 import '../styles/base.css';
@@ -114,9 +125,9 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
     <meta name="twitter:description" content={description} />
     {ogImage && <meta name="twitter:image" content={ogImage} />}
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="preload" as="font" type="font/woff2" href={charisUrl} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={displayUrl} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={headUrl} crossorigin />
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
