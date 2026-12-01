@@ -10,10 +10,16 @@ test('renderMarkdown keeps its return shape', async () => {
   expect(out.headings).toEqual([{id: 'title', label: 'Title', level: 2}]);
 });
 
-test('one captioned figure is not numbered', async () => {
+test('one captioned figure is numbered Fig. 1', async () => {
   const html = await render('![A single diagram](/assets/images/a.png)');
+  expect(html).toContain('<figure class="prose-figure" id="fig-1"><img');
+  expect(html).toContain('<figcaption><a class="link-inline" href="#fig-1">Fig. 1.</a> A single diagram</figcaption>');
+  expect(html).not.toContain('fig-2');
+});
+
+test('a figure without a caption is not numbered', async () => {
+  const html = await render('![](/assets/images/a.png)');
   expect(html).toContain('<figure class="prose-figure"><img');
-  expect(html).toContain('<figcaption>A single diagram</figcaption>');
   expect(html).not.toContain('id="fig-');
   expect(html).not.toContain('Fig. ');
 });
@@ -30,7 +36,9 @@ test('two captioned figures are numbered with ids and caption links; uncaptioned
 
 test('code blocks are never numbered as figures', async () => {
   const html = await render('![One](/a.png)\n\n```sql\nselect 1;\n```');
-  expect(html).not.toContain('id="fig-');
+  expect(html).toContain('id="fig-1"');
+  expect(html).not.toContain('fig-2');
+  expect(html).not.toContain('<figure class="code-block" id=');
 });
 
 test('svg images get is-diagram; raster images do not', async () => {
@@ -175,25 +183,30 @@ test('contents shows with three sections and is absent with fewer', async () => 
   expect(pages['/post/two'].html).not.toContain('id="article-contents"');
 });
 
-test('key facts: a key with one value runs in a sentence', async () => {
+test('key facts: a key with one value is a stacked label row, value capitalised', async () => {
   const page = await renderPage([{slug: 'kf1', highlights: ['Works offline: speech models run on the phone']}], '/post/kf1');
   expect(page.html).toContain('>Key facts</h2>');
-  expect(page.html).toContain('<p class="keyfacts-run"><strong class="keyfacts-key">Works offline:</strong> speech models run on the phone</p>');
+  expect(page.html).toContain('label-rows-stacked');
+  expect(page.html).toContain('<dt>Works offline</dt>');
+  expect(page.html).toContain('<span class="label-line">Speech models run on the phone</span>');
+  expect(page.html).not.toContain('keyfacts-run');
   expect((await renderPage([{slug: 'nokf'}], '/post/nokf')).html).not.toContain('Key facts');
 });
 
-test('key facts: a key with several values keeps the key on its own line', async () => {
-  const page = await renderPage([{slug: 'kf2', highlights: ['Stack: Ollama · Postgres']}], '/post/kf2');
-  expect(page.html).toContain('<strong class="keyfacts-key keyfacts-key-block">Stack</strong>');
-  expect(page.html).toContain('<span class="keyfacts-line">Ollama</span>');
-  expect(page.html).toContain('<span class="keyfacts-line">Postgres</span>');
-  expect(page.html).not.toContain('keyfacts-run"><strong');
+test('key facts: a key with several values prints each value on its own line', async () => {
+  const page = await renderPage([{slug: 'kf2', highlights: ['Stack: ollama · postgres']}], '/post/kf2');
+  expect(page.html).toContain('<dt>Stack</dt>');
+  expect(page.html).toContain('<span class="label-line">Ollama</span>');
+  expect(page.html).toContain('<span class="label-line">Postgres</span>');
 });
 
-test('key facts: a keyless item is a plain sentence', async () => {
-  const page = await renderPage([{slug: 'kf3', highlights: ['A plain sentence without a key']}], '/post/kf3');
-  expect(page.html).toContain('<p class="keyfacts-run">A plain sentence without a key</p>');
-  expect(page.html).not.toContain('keyfacts-key');
+test('key facts: keyless items follow the rows as one plain list', async () => {
+  const page = await renderPage([{slug: 'kf3', highlights: ['Lead: one', 'a plain sentence without a key']}], '/post/kf3');
+  expect(page.html).toContain('<ul class="keyfacts-list"><li>A plain sentence without a key</li></ul>');
+  expect(page.html.indexOf('<dt>Lead</dt>')).toBeLessThan(page.html.indexOf('keyfacts-list'));
+  const only = await renderPage([{slug: 'kf4', highlights: ['Just a sentence']}], '/post/kf4');
+  expect(only.html).toContain('<li>Just a sentence</li>');
+  expect(only.html).not.toContain('keyfacts-rows');
 });
 
 test('the standfirst goes through smartPunctuation', async () => {

@@ -57,11 +57,11 @@ All tokens live in `src/styles/tokens.css` on `:root` and `[data-astryx-theme]`,
 | `--accent-hover` | `#00458f` | `#aed0ff` | |
 | `--on-accent` | `#ffffff` | `#1a1f29` | label on the filled button |
 | `--selection` | `#b6d4ff` | `#2d5a94` | text selection |
-| `--mark` | `#fae8a2` | `#675a29` | search match highlight only |
+| `--mark` | `color-mix(in srgb, var(--accent) 18%, var(--surface))` | the same expression | a tint of the accent; search match highlight only |
 | `--warn` | `#af2b25` | `#fda296` | errors, the caution title |
 | `--ok` | `#106c3e` | `#88d1a2` | success, strings in code |
 
-**Accent rules.** The accent appears only on: link underlines (and the link text on hover), the current item (nav, text tabs, the contents mark, the active search result), focus rings, the Subscribe button, the reading progress line, keywords in code. Nothing else.
+**Accent rules.** The accent appears only on: link underlines (and the link text on hover), the current item (nav, text tabs, the contents mark, the active search result), focus rings, the Subscribe button, the reading progress line, keywords in code, the search match tint. Nothing else.
 
 ### 3.2 Shape and depth
 
@@ -278,7 +278,7 @@ Rebuild the playgrounds' look in `labs.css` and `server/templates/interactive-wi
 * Inline code: `--sunken`, 3px radius.
 * Code blocks: `--sunken`, 1px border, 6px radius, padding 16px by 20px. Delete the window dots. The head shows the language as a quiet word in `--font-ui` `--ink-3` (the text stays as emitted; a test pins `SQL`) and a "Copy" text button that reads "Copied" for two seconds. Shiki keeps dual themes (tests pin `--shiki-light` and `--shiki-dark`) with two small custom theme objects whose colours are token references: text `var(--ink)`, comments `var(--ink-3)`, keywords `var(--accent)`, strings `var(--ok)`, the rest `var(--ink)` or `var(--ink-2)`.
 * Tables: `--font-ui` at `--fs-meta`, tabular numerals, no outer box, 1px row rules, the header row in 600 with an ink rule below. Cells wrap at spaces only (`overflow-wrap: normal; word-break: normal`), never `nowrap`, with a column minimum of 9rem; the wrapper scrolls sideways and is emitted as `<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways">`.
-* Figures: every image figure is a plate (`--sunken`, 1px border, 6px radius, 16px padding; 8px under 640px) with a left aligned caption in `--font-ui` `--ink-3` at `--fs-caption`. When a post has two or more captioned figures, `markdown.ts` numbers them: each gets `id="fig-N"` and its caption starts with a link "Fig. N." in ink 600. Posts with fewer are not numbered; the cover never is.
+* Figures: every image figure is a plate (`--sunken`, 1px border, 6px radius, 16px padding; 8px under 640px) with a left aligned caption in `--font-ui` `--ink-3` at `--fs-caption`. `markdown.ts` numbers every captioned figure from the first one: each gets `id="fig-N"` and its caption starts with a link "Fig. N." in ink 600. A figure without a caption is not numbered; the cover never is.
 * Diagrams: any `.svg` figure or cover gets the class `is-diagram`. In the light theme it renders as a light drawing: `html[data-theme="light"] img.is-diagram { filter: invert(1) hue-rotate(180deg) saturate(.55); }`. No filter in the dark theme. The same rule applies inside the zoom dialog. Check each diagram once in both themes.
 * Zoom: click to zoom stays. The dialog body scrolls in both directions and shows diagrams at `max(100%, 1100px)` wide; "Close image" stays fixed and is 44px.
 * Transcript: `details.transcript` is a disclosure with hairlines above and below, the summary in `--font-ui` 600, timestamps in `--font-ui` with tabular numerals.
@@ -467,3 +467,6 @@ Each is 16 by 9, 2400px wide at most, screens with a 1px border and 28px corner 
 * The footer is one column under 480px, two from 480 to 899px (the colophon across both) and three from 900px.
 * The tag page decodes the raw address segment once (Astro decodes a percent sign twice): /tag/%2561ndroid is a 404 and /tag/c%2B%2B resolves a tag named c++.
 * The hackathons table summary wraps to at most two lines.
+* Every captioned figure is numbered, from the first one.
+* Key facts use the stacked label rows (a lead is the label, each value line prints on its own line with its first letter in upper case); items without a lead follow as one plain list. This replaces the run in a sentence.
+* The search match tint is a mix of the accent, not a second hue. Ledger titles are capped at the reading measure on every page.
