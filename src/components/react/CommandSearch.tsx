@@ -1,171 +1,205 @@
-import {useEffect, useMemo, useRef, useState, type KeyboardEvent} from 'react';
-import {Dialog} from '@astryxdesign/core/Dialog';
-import {Shell} from './Shell';
+import {useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent} from 'react';
+import {displayText} from '../../lib/punctuation';
+import {
+  highlightParts,
+  isApplePlatform,
+  resultsAnnouncement,
+  searchResults,
+  searchTerms,
+  type SearchEntry,
+} from './search';
 
-export interface SearchEntry {
-  slug: string;
-  title: string;
-  excerpt: string;
-  category: string;
-  date: string;
-  readTime: number;
-  tags: string[];
-}
+export type {SearchEntry};
 
-const QUICK_LINKS = [
-  {href: '/#latest', title: 'All writing', meta: 'Archive'},
-  {href: '/category/engineering', title: 'Engineering deep dives', meta: 'Category'},
-  {href: '/category/hackathons', title: 'Hackathon builds & demos', meta: 'Category'},
-  {href: '/rss.xml', title: 'RSS feed', meta: 'Syndication'},
-  {href: 'https://sudharsana.dev', title: 'Interactive portfolio', meta: 'sudharsana.dev'},
-];
+const SearchIcon = ({size}: {size: number}) => (
+  <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <circle cx="11" cy="11" r="8" />
+    <path d="m21 21-4.3-4.3" />
+  </svg>
+);
 
+/**
+ * Search trigger and dialog. One frame: the dialog is anchored 12vh from the top so it
+ * never jumps as results change. Any element with data-open-search opens it; such an
+ * element ships with the hidden attribute and is revealed here once scripts run.
+ */
 export default function CommandSearch({items}: {items: SearchEntry[]}) {
-  const [open, setOpen] = useState<boolean | null>(null);
+  // The dialog mounts on first use. `open` drives showModal and close.
+  const [mounted, setMounted] = useState(false);
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  // The server render says "Ctrl K"; Apple platforms switch to the Command key after hydration.
+  const [apple, setApple] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listId = `${useId()}-results`;
+  const optionId = (index: number) => `${listId}-option-${index}`;
+
+  const show = () => {
+    setMounted(true);
+    setOpen(true);
+  };
 
   useEffect(() => {
+    setApple(isApplePlatform());
+    // Reveal every opener that ships hidden; it does nothing without this script.
+    document.querySelectorAll('[data-open-search]').forEach(el => el.removeAttribute('hidden'));
+
+    const onClick = (event: globalThis.MouseEvent) => {
+      const target = event.target as Element | null;
+      if (target?.closest('[data-open-search]')) {
+        event.preventDefault();
+        show();
+      }
+    };
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
+        setMounted(true);
         setOpen(prev => !prev);
       }
     };
+    document.addEventListener('click', onClick);
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('click', onClick);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
   useEffect(() => {
-    if (open) {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
       setActiveIndex(0);
-      requestAnimationFrame(() => inputRef.current?.focus());
-    } else if (open === false) {
-      setQuery('');
+      dialog.showModal();
+      inputRef.current?.focus();
+    } else if (!open && dialog.open) {
+      dialog.close();
     }
-  }, [open]);
+  }, [open, mounted]);
 
-  const results = useMemo(() => {
-    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!terms.length) {
-      return items.slice(0, 6).map(item => ({
-        href: `/post/${item.slug}`,
-        title: item.title,
-        meta: `${item.category} · ${item.readTime} min`,
-        sub: item.excerpt,
-      }));
-    }
-    const postMatches = items
-      .filter(item => {
-        const haystack = [item.title, item.excerpt, item.category, ...item.tags].join(' ').toLowerCase();
-        return terms.every(term => haystack.includes(term));
-      })
-      .map(item => ({
-        href: `/post/${item.slug}`,
-        title: item.title,
-        meta: `${item.category} · ${item.readTime} min`,
-        sub: item.excerpt,
-      }));
-    const linkMatches = QUICK_LINKS.filter(link => {
-      const haystack = `${link.title} ${link.meta}`.toLowerCase();
-      return terms.every(term => haystack.includes(term));
-    }).map(link => ({href: link.href, title: link.title, meta: link.meta, sub: ''}));
-    return [...postMatches, ...linkMatches];
-  }, [items, query]);
+  const results = useMemo(() => searchResults(items, query), [items, query]);
+  const terms = useMemo(() => searchTerms(query), [query]);
+  const active = results.length ? Math.min(activeIndex, results.length - 1) : -1;
 
-  const boundedIndex = results.length ? Math.min(activeIndex, results.length - 1) : -1;
+  useEffect(() => {
+    if (open && active >= 0) document.getElementById(optionId(active))?.scrollIntoView({block: 'nearest'});
+  }, [active, open]);
+
+  const close = () => setOpen(false);
 
   const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (!results.length) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      if (results.length) setActiveIndex(i => (i + 1) % results.length);
+      setActiveIndex((active + 1) % results.length);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      if (results.length) setActiveIndex(i => (i - 1 + results.length) % results.length);
-    } else if (event.key === 'Enter' && boundedIndex >= 0) {
+      setActiveIndex((active - 1 + results.length) % results.length);
+    } else if (event.key === 'Home' && event.ctrlKey) {
       event.preventDefault();
-      const chosen = results[boundedIndex];
-      setOpen(false);
-      if (chosen.href.startsWith('http')) {
-        window.open(chosen.href, '_blank', 'noopener');
-      } else {
-        window.location.assign(chosen.href);
-      }
+      setActiveIndex(0);
+    } else if (event.key === 'End' && event.ctrlKey) {
+      event.preventDefault();
+      setActiveIndex(results.length - 1);
+    } else if (event.key === 'Enter' && active >= 0) {
+      event.preventDefault();
+      document.getElementById(optionId(active))?.click();
     }
   };
 
+  // A click on the backdrop lands on the dialog element itself.
+  const onDialogClick = (event: MouseEvent<HTMLDialogElement>) => {
+    if (event.target === event.currentTarget) close();
+  };
+
+  const hint = apple ? '⌘K' : 'Ctrl K';
+
   return (
-    <Shell>
-      <button
-        type="button"
-        className="cmd-trigger"
-        onClick={() => setOpen(true)}
-        title="Search articles (⌘K)"
-      >
-        <svg className="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.3-4.3" />
-        </svg>
+    <>
+      <button type="button" className="cmd-trigger" onClick={show} title="Search" aria-haspopup="dialog">
+        <SearchIcon size={16} />
         <span className="cmd-trigger-label">Search</span>
-        <kbd className="kbd-hint" aria-hidden="true">⌘K</kbd>
+        <kbd className="kbd-hint" aria-hidden="true">{hint}</kbd>
       </button>
 
-      {open !== null && (
-        <Dialog isOpen={open} onOpenChange={setOpen} purpose="form" width={580}>
-          <div className="cmd-palette">
-            <div className="cmd-input-row">
-              <svg className="icon cmd-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.3-4.3" />
-              </svg>
-              <input
-                ref={inputRef}
-                type="search"
-                className="cmd-input"
-                placeholder="Search engineering posts, architectures, topics…"
-                aria-label="Search engineering posts"
-                value={query}
-                onChange={e => {
-                  setQuery(e.target.value);
-                  setActiveIndex(0);
-                }}
-                onKeyDown={onInputKeyDown}
-              />
-              <kbd className="kbd-hint">Esc</kbd>
-            </div>
-
-            <div className="cmd-list" role="listbox" aria-label="Search results">
-              {results.length === 0 ? (
-                <p className="cmd-empty">No matching articles. Try terms like <code>k3s</code>, <code>sql</code>, <code>snowflake</code>, or <code>android</code>.</p>
-              ) : (
-                results.map((item, idx) => (
-                  <a
-                    key={item.href}
-                    href={item.href}
-                    role="option"
-                    aria-selected={idx === boundedIndex}
-                    className={`cmd-item${idx === boundedIndex ? ' is-active' : ''}`}
-                    onMouseEnter={() => setActiveIndex(idx)}
-                    onClick={() => setOpen(false)}
-                  >
-                    <div className="cmd-item-head">
-                      <span className="cmd-item-title">{item.title}</span>
-                      <span className="cmd-item-meta">{item.meta}</span>
-                    </div>
-                    {item.sub && <p className="cmd-item-sub">{item.sub}</p>}
-                  </a>
-                ))
-              )}
-            </div>
-
-            <div className="cmd-footer">
-              <span><kbd className="kbd-hint">↑</kbd> <kbd className="kbd-hint">↓</kbd> navigate</span>
-              <span><kbd className="kbd-hint">↵</kbd> open</span>
-            </div>
+      {mounted && (
+        <dialog
+          ref={dialogRef}
+          className="cmd-dialog"
+          aria-label="Search"
+          onClose={() => {
+            setOpen(false);
+            setQuery('');
+          }}
+          onClick={onDialogClick}
+        >
+          <div className="cmd-input-row">
+            <span className="cmd-search-icon"><SearchIcon size={18} /></span>
+            <input
+              ref={inputRef}
+              type="text"
+              className="cmd-input"
+              role="combobox"
+              aria-label="Search posts"
+              aria-expanded={results.length > 0}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={active >= 0 ? optionId(active) : undefined}
+              placeholder="Search posts"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              enterKeyHint="go"
+              value={query}
+              onChange={event => {
+                setQuery(event.target.value);
+                setActiveIndex(0);
+              }}
+              onKeyDown={onInputKeyDown}
+            />
+            <button type="button" className="btn btn-text cmd-close" onClick={close}>Close</button>
           </div>
-        </Dialog>
+
+          <div id={listId} className="cmd-list" role="listbox" aria-label="Search results">
+            {results.map((item, index) => (
+              <a
+                key={item.key}
+                id={optionId(index)}
+                href={item.href}
+                role="option"
+                aria-selected={index === active}
+                className={`cmd-item${index === active ? ' is-active' : ''}`}
+                tabIndex={-1}
+                {...(item.external ? {target: '_blank', rel: 'noopener noreferrer'} : {})}
+                onMouseMove={() => index !== active && setActiveIndex(index)}
+                onClick={close}
+              >
+                <span className="cmd-item-title">
+                  {highlightParts(displayText(item.title), terms.map(displayText).concat(terms)).map((part, i) =>
+                    part.hit ? <mark key={i} className="cmd-mark">{part.text}</mark> : <span key={i}>{part.text}</span>,
+                  )}
+                </span>
+                <span className="cmd-item-meta">
+                  {item.meta}
+                  {item.external && <span className="visually-hidden">, opens in a new tab</span>}
+                </span>
+              </a>
+            ))}
+          </div>
+          {results.length === 0 && <p className="cmd-empty">No posts match.</p>}
+
+          <p className="visually-hidden" role="status">{resultsAnnouncement(results.length, query)}</p>
+
+          <p className="cmd-hints">
+            <span><kbd className="kbd-hint">Up</kbd> <kbd className="kbd-hint">Down</kbd> to move</span>
+            <span><kbd className="kbd-hint">Enter</kbd> to open</span>
+            <span><kbd className="kbd-hint">Esc</kbd> to close</span>
+          </p>
+        </dialog>
       )}
-    </Shell>
+    </>
   );
 }
