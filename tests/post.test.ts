@@ -63,6 +63,16 @@ test('a quote around emphasis still pairs up', async () => {
   expect(html).toContain('“a <em>b</em>” end');
 });
 
+test('an opening quote before emphasis and a closing quote after code stay correct', async () => {
+  const html = await render('such as "_not 20_" and "`x`" end');
+  expect(html).toContain('such as \u201C<em>not 20</em>\u201D and \u201C<code>x</code>\u201D end');
+});
+
+test('a whole quoted phrase inside emphasis opens and closes, and an ellipsis after emphasis works', async () => {
+  const html = await render('(such as *"not 20"* and *wait*... ok)');
+  expect(html).toContain('(such as <em>\u201Cnot 20\u201D</em> and <em>wait</em>\u2026 ok)');
+});
+
 test('code spans and fenced blocks are unchanged', async () => {
   const html = await render('Use `say("hi")...` now.\n\n```js\nconst a = "x"; // it\'s...\n```');
   expect(html).toContain('<code>say(&quot;hi&quot;)...</code>');

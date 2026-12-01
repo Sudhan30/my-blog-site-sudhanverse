@@ -156,38 +156,65 @@ function normalizeLang(raw?: string): { lang: string; label: string } {
 
 // Typographic quotes and ellipses go through a marked walkTokens hook that only touches
 // inline text tokens. Code spans, raw HTML, images and escapes are never changed, and
-// marked keeps escaping text itself (we never mark text as already escaped). Inline
-// tokens of one block are joined first so a quote around an emphasis still pairs up.
-const LEAF_GAP = "\u01C3";
-const OTHER_GAP = "\u01C2";
+// marked keeps escaping text itself (we never mark text as already escaped).
+// Inline tokens of one block are joined so a quote around an emphasis still pairs up. A
+// code span, raw HTML or an image counts as a word (the marker below), so a quote beside
+// it picks the right direction. The smart text is then cut back into the original tokens
+// by walking both strings together: smartypants only swaps one quote character for
+// another and turns "..." into one ellipsis character.
+const OTHER = "QZXO";
 const decodeQuotes = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
 function smoothInline(tokens: Tokens.Generic[] | undefined): void {
     if (!tokens || tokens.length === 0) return;
     const leaves: Tokens.Generic[] = [];
     const parts: string[] = [];
+    const owner: (Tokens.Generic | null)[] = [];
     const gather = (list: Tokens.Generic[]) => {
         for (const t of list) {
             if (t.type === "text" && !t.tokens) {
                 leaves.push(t);
                 parts.push(decodeQuotes(t.text));
+                owner.push(t);
             } else if (t.tokens && ["em", "strong", "link", "del", "text"].includes(t.type)) {
                 gather(t.tokens as Tokens.Generic[]);
             } else {
-                parts.push(OTHER_GAP);
+                parts.push(OTHER);
+                owner.push(null);
             }
         }
     };
     gather(tokens);
     if (leaves.length === 0) return;
-    const joined = parts.join(LEAF_GAP);
-    if (/[\u01C2\u01C3]/.test(parts.map((p) => (p === OTHER_GAP ? "" : p)).join(""))) return;
-    const out = smartPunctuation(joined).split(LEAF_GAP);
-    if (out.length !== parts.length) return;
-    let leaf = 0;
+    if (parts.some((part, index) => owner[index] && part.includes("QZX"))) return;
+    const joined = parts.join("");
+    const smart = smartPunctuation(joined);
+    if (smart === joined) return;
+    // Map each original offset to its offset in the smart text.
+    const mapped: number[] = new Array(joined.length + 1);
+    let i = 0;
+    let j = 0;
+    while (i < joined.length) {
+        mapped[i] = j;
+        if (joined[i] === smart[j]) { i++; j++; continue; }
+        if (smart[j] === "\u2026") {
+            const dots = /^(\.\.\.|\. \. \.)/.exec(joined.slice(i));
+            if (!dots) return;
+            for (let k = 1; k < dots[0].length; k++) mapped[i + k] = j + 1;
+            i += dots[0].length;
+            j += 1;
+            continue;
+        }
+        if (/["']/.test(joined[i])) { i++; j++; continue; }
+        return;
+    }
+    mapped[joined.length] = j;
+    if (j !== smart.length) return;
+    let offset = 0;
     parts.forEach((part, index) => {
-        if (part === OTHER_GAP) return;
-        leaves[leaf++].text = out[index];
+        const leaf = owner[index];
+        if (leaf) leaf.text = smart.slice(mapped[offset], mapped[offset + part.length]);
+        offset += part.length;
     });
 }
 
