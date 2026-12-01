@@ -249,27 +249,64 @@ const IMG_RUN = /<p>\s*((?:<img [^>]*>\s*(?:<br\s*\/?>\s*)?)+)<\/p>/g;
 const altOf = (img: string) => /\balt="([^"]*)"/.exec(img)?.[1] ?? "";
 
 // Tamil runs get their own language so screen readers and the font fallback pick it up.
-// Only text is wrapped. A tag is matched as a whole, with quoted attribute values kept
-// intact (a ">" inside an attribute does not end the tag), and comments, script and style
-// bodies are skipped too.
-const HTML_CHUNK = /(<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\2\s*>|<\/?[A-Za-z][^\s/>]*(?:"[^"]*"|'[^']*'|[^>"'])*>)/gi;
-function wrapTamil(html: string): string {
+// Only text is wrapped. A linear scan walks the tags: a tag is skipped as a whole, with quoted
+// attribute values kept intact (a ">" inside an attribute does not end the tag), and comments,
+// script and style bodies are skipped too. A tag, comment or script that never ends leaves the
+// rest of the input as written. No backtracking regex is involved, so hostile input stays fast.
+const SCRIPT_CLOSE = /<\/script/gi;
+const STYLE_CLOSE = /<\/style/gi;
+export function wrapTamil(html: string): string {
+    if (!/[\u0B80-\u0BFF]/.test(html)) return html;
     const wrap = (text: string) => text.replace(/[\u0B80-\u0BFF]+/g, '<span lang="ta">$&</span>');
     let out = "";
-    let last = 0;
-    for (const match of html.matchAll(HTML_CHUNK)) {
-        out += wrap(html.slice(last, match.index)) + match[0];
-        last = match.index + match[0].length;
+    let text = 0;
+    let i = html.indexOf("<");
+    while (i !== -1) {
+        let end = -1;
+        if (html.startsWith("<!--", i)) {
+            const close = html.indexOf("-->", i + 4);
+            end = close === -1 ? -1 : close + 3;
+        } else if (/^<(script|style)\b/i.test(html.slice(i, i + 8))) {
+            // A case insensitive regex, not toLowerCase: lowercasing can change the string length.
+            const closer = /^<script/i.test(html.slice(i, i + 7)) ? SCRIPT_CLOSE : STYLE_CLOSE;
+            closer.lastIndex = i;
+            const close = closer.exec(html);
+            const gt = close ? html.indexOf(">", close.index) : -1;
+            end = gt === -1 ? -1 : gt + 1;
+        } else if (/^<\/?[A-Za-z]/.test(html.slice(i, i + 3))) {
+            let quote = "";
+            for (let j = i + 1; j < html.length; j++) {
+                const c = html[j];
+                if (quote) {
+                    if (c === quote) quote = "";
+                } else if (c === '"' || c === "'") quote = c;
+                else if (c === ">") {
+                    end = j + 1;
+                    break;
+                }
+            }
+        } else {
+            i = html.indexOf("<", i + 1);
+            continue;
+        }
+        // Unterminated tag, comment or script: the text before it is still text, the rest stays as written.
+        if (end === -1) return out + wrap(html.slice(text, i)) + html.slice(i);
+        out += wrap(html.slice(text, i)) + html.slice(i, end);
+        text = end;
+        i = html.indexOf("<", end);
     }
-    return out + wrap(html.slice(last));
+    return out + wrap(html.slice(text));
 }
 
 // A link keeps its href only when it is relative or uses https, http or mailto. Any other
 // scheme (javascript:, data:, a scheme hidden behind an entity) renders as plain text.
-// Backslashes, control characters, spaces and a leading // are refused as well: browsers
-// read them as another slash or another host.
+// Refused as well: backslashes, control characters and spaces anywhere, a leading //, and a
+// root relative path (starting with /) that has an & before its first ? or #. Such an & can
+// be a character reference for a slash, backslash or tab, which a browser reads as another
+// host. A query string or fragment may still contain &.
 function safeHref(href: string | null | undefined): boolean {
     if (!href || /[\\\x00-\x20]/.test(href) || href.startsWith("//")) return false;
+    if (href.startsWith("/") && href.split(/[?#]/, 1)[0].includes("&")) return false;
     return /^(?:[/#]|\.\.?\/|https?:|mailto:)/i.test(href);
 }
 

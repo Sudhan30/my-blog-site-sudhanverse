@@ -1,6 +1,6 @@
 import {expect, test} from 'bun:test';
 import {readFileSync} from 'node:fs';
-import {renderMarkdown} from '../server/lib/markdown';
+import {renderMarkdown, wrapTamil} from '../server/lib/markdown';
 import {renderPages, renderRealPages} from './helpers';
 
 const render = async (md: string) => (await renderMarkdown(md)).html;
@@ -436,6 +436,38 @@ test('Tamil is wrapped in text only, never inside a tag or an attribute value', 
   expect(html).toContain('<!-- தமிழ் -->');
   expect(html).toContain('Plain <span lang="ta">தமிழ்</span> text.');
   expect(html).not.toMatch(/="[^"]*<span lang="ta">/);
+});
+
+test('wrapTamil: a run of unfinished tags does not stop a later tag from being skipped whole', () => {
+  const html = wrapTamil(`${'<a'.repeat(2048)}<b title='தமிழ்'>x</b> தமிழ்`);
+  expect(html).toContain("<b title='தமிழ்'>x</b> <span lang=\"ta\">தமிழ்</span>");
+  expect(html).not.toMatch(/title='[^']*<span/);
+});
+
+test('wrapTamil: an unclosed tag, comment or script leaves the rest as written and does not throw', () => {
+  expect(wrapTamil('தமிழ் then <a title="தமிழ்')).toBe('<span lang="ta">தமிழ்</span> then <a title="தமிழ்');
+  expect(wrapTamil('<p>தமிழ்</p> <!-- தமிழ்')).toBe('<p><span lang="ta">தமிழ்</span></p> <!-- தமிழ்');
+  expect(wrapTamil('<script>தமிழ்')).toBe('<script>தமிழ்');
+  expect(wrapTamil('<STYLE>a{}</STYLE>தமிழ்<Script>தமிழ்</SCRIPT >தமிழ்')).toBe('<STYLE>a{}</STYLE><span lang="ta">தமிழ்</span><Script>தமிழ்</SCRIPT ><span lang="ta">தமிழ்</span>');
+  expect(wrapTamil('1 < 2 தமிழ்')).toBe('1 < 2 <span lang="ta">தமிழ்</span>');
+});
+
+test('wrapTamil: hostile input of 200 KB finishes well under half a second', () => {
+  for (const unit of ['<a b', '<!-', '<script ', '<a "', "<a '"]) {
+    const started = performance.now();
+    wrapTamil(`${unit.repeat(Math.ceil(200_000 / unit.length))}தமிழ்`);
+    expect(performance.now() - started, unit).toBeLessThan(500);
+  }
+});
+
+test('root relative links with a character reference in the path render as plain text', async () => {
+  for (const href of ['/&#47;evil.example', '/&#x2F;evil.example', '/&#92;evil.example', '/&Tab;/evil.example', '/&NewLine;/evil.example']) {
+    const html = await render(`[k](${href})`);
+    expect(html, href).not.toContain('href');
+    expect(html, href).toContain('k');
+  }
+  const kept = await render('[k](/a/b?x=1&y=2#z)');
+  expect(kept).toContain('<a class="link-inline" href="/a/b?x=1&y=2#z">');
 });
 
 test('the ten real posts keep their Tamil wrapping and every figure caption', async () => {
