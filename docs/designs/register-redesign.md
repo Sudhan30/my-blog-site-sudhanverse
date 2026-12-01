@@ -464,3 +464,6 @@ Each is 16 by 9, 2400px wide at most, screens with a 1px border and 28px corner 
 * Tab counts follow a search.
 * One Cloudflare row covers the page counter and the bot check.
 * Category alias addresses redirect to the canonical address.
+* The footer is one column under 480px, two from 480 to 899px (the colophon across both) and three from 900px.
+* The tag page decodes the raw address segment once (Astro decodes a percent sign twice): /tag/%2561ndroid is a 404 and /tag/c%2B%2B resolves a tag named c++.
+* The hackathons table summary wraps to at most two lines.
