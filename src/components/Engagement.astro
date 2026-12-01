@@ -1,11 +1,14 @@
 ---
-import Icon from './Icon.astro';
+// Live counts on a card. site.ts fills the numbers and unhides each stat above zero.
+// Without stats the whole element stays hidden, so cached HTML never shows a zero.
 import type {Stats} from '../lib/site';
 interface Props { slug: string; stats?: Stats }
 const {slug, stats} = Astro.props;
-const s = stats?.[slug] || {likes: 0, comments: 0};
+const entry = stats?.[slug];
+const likes = entry?.likes ?? 0;
+const comments = entry?.comments ?? 0;
 ---
-<span class="card-engagement" data-engagement-slug={slug} hidden={!stats?.[slug]}>
-  <span class="eng-stat" title="Likes"><Icon name="thumbs-up" size={13} /> <span class="eng-likes">{s.likes}</span></span>
-  <span class="eng-stat" title="Comments"><Icon name="message-square" size={13} /> <span class="eng-comments">{s.comments}</span></span>
-</span>
+<p class="card-engagement" data-engagement-slug={slug} hidden={!entry || (likes === 0 && comments === 0)}>
+  <span class="eng-stat" hidden={likes === 0}>Applause <span class="eng-likes">{likes}</span></span>
+  <span class="eng-stat" hidden={comments === 0}>Comments <span class="eng-comments">{comments}</span></span>
+</p>
