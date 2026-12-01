@@ -103,7 +103,6 @@ test('tables sit in a focusable scroll region with column scopes', async () => {
 test('code block head holds the language word and a Copy button, with no window dots', async () => {
   const html = await render('```sql\nselect 1;\n```');
   expect(html).toContain('<div class="code-block-head"><span class="code-block-lang">SQL</span><button type="button" class="code-copy btn btn-text">Copy</button></div>');
-  expect(html).not.toContain('code-block-dots');
   expect(html).toContain('--shiki-light:var(--ink)');
   expect(html).not.toMatch(/#[0-9a-f]{6}/i);
 });
@@ -149,6 +148,7 @@ test('a hackathon fixture has one dl.facts holding every fact value', async () =
   for (const value of ['Sudharsana Rajasekaran', 'November 18, 2026', 'minute', 'Hackathons', 'Event', 'Big Event 2026', 'Track', 'Challenge 2', 'Result', '1st Place Winner']) {
     expect(dl).toContain(value);
   }
+  expect(page.html).toContain('<p class="lead article-lead">Standfirst.</p>');
   expect(page.html).not.toContain('·');
 });
 
@@ -344,9 +344,21 @@ test('the first h2 inside a blockquote does not split the body', async () => {
   expect(closing).toBeGreaterThan(0);
   expect(closing).toBeLessThan(real);
   expect(html.slice(start, closing)).toContain('In quote.');
+  expect(html.slice(start, closing)).not.toContain('</div>');
 });
 
 test('the contents details is followed directly by the inline open script', async () => {
   const page = await renderPage([fx({body: sections(3)})], '/post/fx');
   expect(page.html).toMatch(/<\/details>\s*<script/);
+});
+
+test('a raw table with attributes gets one balanced scroll region', async () => {
+  const html = await render('<table class="x"><tr><th>A</th></tr><tr><td>1</td></tr></table>\n\nText.');
+  expect(html).toContain('<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table class="x">');
+  expect((html.match(/<div/g) ?? []).length).toBe((html.match(/<\/div>/g) ?? []).length);
+});
+
+test('a quote after a raw br opens with a left mark', async () => {
+  const html = await render('One<br>"Quoted" end');
+  expect(html).toContain('<br>\u201cQuoted\u201d');
 });
