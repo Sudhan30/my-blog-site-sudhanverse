@@ -20,78 +20,71 @@ if (!process.argv[2]) {
 
 mkdirSync(out, { recursive: true });
 
-const W = 2400;
-const H = 1350; // exactly 16 by 9
 const MAX_BYTES = 600 * 1024;
 const PLATE = '#edf2f6';
 const LINE = '#d3dae1';
 const INK = '#454d5d';
-const SCREEN_RATIO = 1080 / 2340;
 
 const font = readFileSync(join(root, 'node_modules/@fontsource/sofia-sans/files/sofia-sans-latin-600-normal.woff2')).toString('base64');
 const data = (name) => `data:image/png;base64,${readFileSync(join(src, name)).toString('base64')}`;
 
-const css = `
+const css = (W, H) => `
 @font-face { font-family: 'Sofia Sans'; font-weight: 600; src: url(data:font/woff2;base64,${font}) format('woff2'); }
 * { box-sizing: border-box; margin: 0; }
 html, body { width: ${W}px; height: ${H}px; background: ${PLATE}; overflow: hidden; }
-.tile { border: 1px solid ${LINE}; border-radius: 28px; overflow: hidden; }
-.tile img { display: block; width: 100%; height: 100%; }
-.cap { font: 600 38px/1 'Sofia Sans', sans-serif; color: ${INK}; text-align: center; }
+.tile { position: absolute; overflow: hidden; }
+.tile img { display: block; max-width: none; }
+/* The border sits on top of the image so the image keeps its exact size. */
+.tile::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: 2px solid ${LINE}; border-radius: inherit; pointer-events: none; }
+.tile.cut::after { bottom: -200px; border-bottom: none; border-radius: 40px 40px 0 0; }
+.cap { position: absolute; font: 600 34px/34px 'Sofia Sans', sans-serif; color: ${INK}; text-align: center; white-space: nowrap; }
 `;
 
-// Phone screens side by side, even gaps, centred on the plate.
-function screensHtml(files, screenH, gap) {
-  const w = Math.round(screenH * SCREEN_RATIO);
-  const total = files.length * w + (files.length - 1) * gap;
-  const left = Math.round((W - total) / 2);
-  const top = Math.round((H - screenH) / 2);
+// Story cover: tall screens, top aligned, running off the bottom edge.
+function coverJob() {
+  const W = 2400, H = 1350, w = 704, gap = 72, top = 96;
+  const files = ['home-light.png', 'share-audio-sheet-light.png', 'note-detail-light.png'];
+  const left = (W - (3 * w + 2 * gap)) / 2;
   const tiles = files.map((f, i) =>
-    `<div class="tile" style="position:absolute;left:${left + i * (w + gap)}px;top:${top}px;width:${w}px;height:${screenH}px"><img src="${data(f)}" alt=""></div>`).join('');
-  return `<style>${css}</style>${tiles}`;
+    `<div class="tile cut" style="left:${left + i * (w + gap)}px;top:${top}px;width:${w}px;height:${H - top}px;border-radius:40px 40px 0 0"><img src="${data(f)}" alt="" style="width:${w}px"></div>`).join('');
+  return { file: 'story-cover-2026-12.png', W, H, html: `<style>${css(W, H)}</style>${tiles}` };
 }
 
-// Floating mic pills: crop the pill with even padding, two columns, name under each.
-const PILL = { x: 128, y: 1346, w: 824, h: 248 }; // source pixels: the 744 by 168 pill at 168,1386 plus 40px on every side
-const states = [
-  ['recording', 'Recording'],
-  ['transcribing', 'Transcribing'],
-  ['polishing', 'Polishing'],
-  ['done', 'Done'],
-  ['error', 'Error'],
-];
-function micHtml() {
-  const scale = 1.0;
-  const tw = Math.round(PILL.w * scale) + 2; // + the two 1px borders, so the padding stays even
-  const th = Math.round(PILL.h * scale) + 2;
-  const capH = 38;
-  const capGap = 26;
-  const colGap = 100;
-  const rowGap = 64;
-  const cellH = th + capGap + capH;
-  const gridH = 3 * cellH + 2 * rowGap;
-  const top = Math.round((H - gridH) / 2);
-  const left = Math.round((W - (2 * tw + colGap)) / 2);
+// App screens: four full screens, vertically centred.
+function screensJob() {
+  const W = 2400, H = 1350, w = 528, h = 1144, gap = 64;
+  const files = ['home-light.png', 'first-run-choice-light.png', 'notes-light.png', 'notes-dark.png'];
+  const left = (W - (4 * w + 3 * gap)) / 2;
+  const top = (H - h) / 2;
+  const tiles = files.map((f, i) =>
+    `<div class="tile" style="left:${left + i * (w + gap)}px;top:${top}px;width:${w}px;height:${h}px;border-radius:32px"><img src="${data(f)}" alt="" style="width:${w}px;height:${h}px"></div>`).join('');
+  return { file: 'app-screens-2026-12.png', W, H, html: `<style>${css(W, H)}</style>${tiles}` };
+}
+
+// Floating mic pills at source size: the 744 by 168 pill at 168,1386 plus 40px on every side.
+function micJob() {
+  const W = 1920, H = 1080;
+  const PILL = { x: 128, y: 1346, w: 824, h: 248 };
+  const states = [['recording', 'Recording'], ['transcribing', 'Transcribing'], ['polishing', 'Polishing'], ['done', 'Done'], ['error', 'Error']];
+  const colGap = 56, capGap = 16, capH = 34;
+  const cellH = PILL.h + capGap + capH;
+  const free = H - 3 * cellH; // split into top margin, two gaps, bottom margin (equal top and bottom)
+  const m = Math.floor(free / 4); // 46: margins and gaps (46 or 47) read as one even rhythm
+  const gapRow = free - 2 * m; // total of the two gaps
+  const gaps = [Math.ceil(gapRow / 2), Math.floor(gapRow / 2)];
+  const rowTop = [m, m + cellH + gaps[0], m + 2 * cellH + gaps[0] + gaps[1]];
+  const left = (W - (2 * PILL.w + colGap)) / 2;
   const cells = states.map(([key, label], i) => {
-    const row = Math.floor(i / 2);
-    const col = i % 2;
-    // The last row holds one item: centre it.
-    const x = i === 4 ? Math.round((W - tw) / 2) : left + col * (tw + colGap);
-    const y = top + row * (cellH + rowGap);
-    const iw = 1080 * scale;
-    const ih = 2340 * scale;
-    return `<div style="position:absolute;left:${x}px;top:${y}px;width:${tw}px">
-      <div class="tile" style="width:${tw}px;height:${th}px;position:relative"><img src="${data(`floating-mic-${key}-light.png`)}" alt="" style="position:absolute;max-width:none;width:${iw}px;height:${ih}px;left:${-PILL.x * scale}px;top:${-PILL.y * scale}px"></div>
-      <div class="cap" style="margin-top:${capGap}px">${label}</div></div>`;
+    const row = Math.floor(i / 2), col = i % 2;
+    const x = i === 4 ? (W - PILL.w) / 2 : left + col * (PILL.w + colGap);
+    const y = rowTop[row];
+    return `<div class="tile" style="left:${x}px;top:${y}px;width:${PILL.w}px;height:${PILL.h}px;border-radius:28px"><img src="${data(`floating-mic-${key}-light.png`)}" alt="" style="position:absolute;width:1080px;height:2340px;left:${-PILL.x}px;top:${-PILL.y}px"></div>
+      <div class="cap" style="left:${x}px;top:${y + PILL.h + capGap}px;width:${PILL.w}px">${label}</div>`;
   }).join('');
-  return `<style>${css}</style>${cells}`;
+  return { file: 'floating-mic-2026-12.png', W, H, html: `<style>${css(W, H)}</style>${cells}` };
 }
 
-const jobs = [
-  { file: 'app-screens-2026-12.png', html: screensHtml(['home-light.png', 'first-run-choice-light.png', 'notes-light.png', 'notes-dark.png'], 990, 72) },
-  { file: 'floating-mic-2026-12.png', html: micHtml() },
-  { file: 'story-cover-2026-12.png', html: screensHtml(['home-light.png', 'share-audio-sheet-light.png', 'note-detail-light.png'], 1050, 100) },
-];
+const jobs = [screensJob(), micJob(), coverJob()];
 
 const tmp = mkdtempSync(join(tmpdir(), 'bs-composites-'));
 const browser = await chromium.launch({
@@ -100,7 +93,7 @@ const browser = await chromium.launch({
 });
 try {
   for (const job of jobs) {
-    const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+    const page = await browser.newPage({ viewport: { width: job.W, height: job.H }, deviceScaleFactor: 1 });
     await page.setContent(`<!doctype html><html><body>${job.html}</body></html>`);
     await page.evaluate(() => document.fonts.ready);
     const raw = join(tmp, 'raw.png');
@@ -109,7 +102,7 @@ try {
     const target = join(out, job.file);
     // Shrink the pixel width in steps, then quantise, until the file fits.
     let done = false;
-    for (const width of [2400, 2160, 1920, 1760, 1600]) {
+    for (const width of [job.W, Math.round(job.W * 0.9), Math.round(job.W * 0.8)]) {
       const height = (width * 9) / 16;
       execFileSync('convert', [raw, '-resize', `${width}x${height}!`, '-strip', join(tmp, 'sized.png')]);
       execFileSync('pngquant', ['256', '--nofs', '--speed', '1', '--force', '--output', target, join(tmp, 'sized.png')]);
