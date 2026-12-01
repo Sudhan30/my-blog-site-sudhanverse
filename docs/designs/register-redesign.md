@@ -453,3 +453,14 @@ Each is 16 by 9, 2400px wide at most, screens with a 1px border and 28px corner 
 * The hackathons phone rows and the table summary rules stay as built.
 * The footer colophon paragraph is omitted on About, which prints the full colophon in its body.
 * The reader id is created only on a like or a comment.
+* Ledger titles are 28px from 640px and 21px below; brief rows are 21px at every width.
+* The hackathons table shows from 1024px; below that the page uses ledger rows.
+* A tag page has no breadcrumb.
+* Key facts with one value line print as a run in a sentence.
+* Under 480px each fact is one row with the label beside the value.
+* The contents list is open in the HTML and closed by script under 1160px.
+* The BabbleScribe pictures have a transparent ground, so the page paints the plate.
+* Pages without a raster cover share a default picture card (`/og-2026-12.png`).
+* Tab counts follow a search.
+* One Cloudflare row covers the page counter and the bot check.
+* Category alias addresses redirect to the canonical address.

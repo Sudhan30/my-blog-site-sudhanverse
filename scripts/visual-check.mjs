@@ -3,7 +3,7 @@
 //
 // Usage: bun scripts/visual-check.mjs [baseUrl] [--only <group>]
 //   baseUrl  defaults to http://127.0.0.1:3000 (a built site, for example `bun server.mjs`)
-//   --only   one of: prose overflow mono axe playgrounds focus tokens edges meta islands
+//   --only   one of: prose overflow mono axe playgrounds focus tokens edges meta shell islands
 //   CHROME   path to a Chromium binary (default: the ms-playwright chromium-1248 build)
 //
 // It prints one PASS or FAIL line per check and exits non zero when any check fails.
@@ -512,6 +512,36 @@ async function groupMeta() {
   }
 }
 
+// ---------- shell ----------
+
+async function groupShell() {
+  // The visible toggle is the header one from 960px and the menu one below; each reports the dark theme with aria-pressed.
+  for (const [width, id, open] of [[1440, 'theme-toggle', false], [390, 'theme-toggle-menu', true]]) {
+    for (const theme of ['light', 'dark']) {
+      const r = await withPage('/', {width, theme}, async p => {
+        if (open) await p.click('#mobile-menu-btn');
+        const button = p.locator('#' + id);
+        const state = () => button.getAttribute('aria-pressed');
+        const name = await button.getAttribute('aria-label');
+        const start = await state();
+        await button.click();
+        const afterOne = await state();
+        const attr = await p.evaluate(() => document.documentElement.getAttribute('data-theme'));
+        await button.click();
+        const afterTwo = await state();
+        return {name, start, afterOne, attr, afterTwo};
+      });
+      const dark = theme === 'dark';
+      record(
+        'shell',
+        `#${id} at ${width}px in ${theme}: named "Dark theme", aria-pressed matches the theme and flips on each click`,
+        r.name === 'Dark theme' && r.start === String(dark) && r.afterOne === String(!dark) && r.attr === (dark ? 'light' : 'dark') && r.afterTwo === String(dark),
+        JSON.stringify(r),
+      );
+    }
+  }
+}
+
 // ---------- 10. islands ----------
 
 async function groupIslands() {
@@ -593,7 +623,8 @@ async function searchChecks(p) {
       const input = document.querySelector('dialog.cmd-dialog[open] input');
       const id = input.getAttribute('aria-activedescendant');
       const options = [...document.querySelectorAll('dialog.cmd-dialog[open] [role=option]')];
-      const status = document.querySelector('dialog.cmd-dialog[open] [role=status]')?.textContent.trim() || '';
+      // The Astryx dialog adds its own empty live region, so read the one the search prints.
+      const status = document.querySelector('dialog.cmd-dialog[open] p[role=status]')?.textContent.trim() || '';
       return {id, exists: !!id && !!document.getElementById(id) && options.some(o => o.id === id), count: options.length, status};
     });
     const named = r.count === 0 ? /no posts match/i.test(r.status) : new RegExp(`\\b${r.count}\\b`).test(r.status);
@@ -614,6 +645,7 @@ const groups = {
   tokens: groupTokens,
   edges: groupEdges,
   meta: groupMeta,
+  shell: groupShell,
   islands: groupIslands,
 };
 
