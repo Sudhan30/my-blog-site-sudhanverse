@@ -1,7 +1,13 @@
 ---
+// One card on the home archive: picture, title (the one link, stretched over the card),
+// meta line, three line excerpt, "Demo video" when the post has one, then the counts.
 import Engagement from './Engagement.astro';
+import MetaLine from './MetaLine.astro';
 import {CATEGORY_META} from '../../server/lib/posts';
-import {fmtFull, readingTime, type PostSummary, type Stats} from '../lib/site';
+import type {PostSummary, Stats} from '../lib/site';
+import {dateIso, dateShort, readingTime} from '../lib/format';
+import {isResultBadge} from '../lib/facts';
+import {displayText} from '../lib/punctuation';
 
 interface Props {
   post: PostSummary;
@@ -14,42 +20,24 @@ const {post, stats, anchor, level = 2} = Astro.props;
 const Heading = level === 2 ? 'h2' : 'h3';
 const cover = post.poster || post.cover;
 const isDiagram = Boolean(cover && cover.endsWith('.svg'));
-const isWinner = Boolean(post.badge && /winner|1st/i.test(post.badge));
-const visibleTags = post.tags.slice(0, 3);
+const meta = [
+  isResultBadge(post.badge) && {text: post.badge as string, strong: true},
+  CATEGORY_META[post.category]?.name,
+  {text: dateShort(post.date), datetime: dateIso(post.date)},
+  readingTime(post),
+];
 ---
-<li class="bento-card" id={anchor}>
-  <a href={`/post/${post.slug}`} class="bento-card-link">
-    {cover && (
-      <div class={`bento-media${isDiagram ? ' is-diagram' : ''}`}>
-        <img src={cover} alt="" width="640" height="360" loading="lazy" />
-        <div class="bento-media-badges">
-          {post.badge && (
-            <span class={`media-badge${isWinner ? ' is-winner' : ''}`}>{post.badge}</span>
-          )}
-          {post.video && (
-            <span class="media-badge is-video">▶ Demo</span>
-          )}
-        </div>
-      </div>
-    )}
-    <div class="bento-body">
-      <div class="bento-meta">
-        <span class={`cat-pill cat-${post.category}`}>{CATEGORY_META[post.category].shortLabel}</span>
-        <span class="bento-date">
-          <time datetime={post.date}>{fmtFull(post.date)}</time> · {readingTime(post)} min
-        </span>
-      </div>
-      <Heading class="bento-title">{post.title}</Heading>
-      <p class="bento-excerpt">{post.excerpt}</p>
-      <div class="bento-foot">
-        {visibleTags.length > 0 && (
-          <ul class="chips" aria-label="Topics">
-            {visibleTags.map(tag => <li>#{tag}</li>)}
-          </ul>
-        )}
-        <Engagement slug={post.slug} stats={stats} />
-        <span class="bento-arrow" aria-hidden="true">→</span>
-      </div>
+<li class="card" id={anchor}>
+  {cover && (
+    <div class:list={['card-media', isDiagram && 'is-contained']}>
+      <img class:list={[isDiagram && 'is-diagram']} src={cover} alt="" width="640" height="360" loading="lazy" />
     </div>
-  </a>
+  )}
+  <div class="card-body">
+    <Heading class="title-sub card-heading"><a class="link-list card-link" href={`/post/${post.slug}`}>{displayText(post.title)}</a></Heading>
+    <MetaLine class="card-facts" parts={meta} />
+    {post.excerpt && <p class="text-small card-summary">{displayText(post.excerpt)}</p>}
+    {post.video && <p class="card-demo">Demo video</p>}
+    <Engagement slug={post.slug} stats={stats} />
+  </div>
 </li>
