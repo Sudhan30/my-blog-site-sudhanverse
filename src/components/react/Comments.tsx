@@ -4,7 +4,7 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {Shell} from './Shell';
 import {TextButton} from './TextButton';
-import {getClientId, peekClientId, peekDisplayName, previousNames, rememberName, resolveDisplayName, saveDisplayName, storage, timeAgo} from './client';
+import {getClientId, peekClientId, peekDisplayName, previousNames, rememberName, resolveDisplayName, saveDisplayName, timeAgo} from './client';
 import {setCommentCount} from './engagement';
 import {EMPTY_COMMENT, EMPTY_LINE, LOAD_ERROR, NAME_HINT, PER_PAGE, SORTS, SUMMARY_TITLE, pageLabel, postError, showThreadControls, summaryMeta, type PostError, type Sort} from './thread';
 
