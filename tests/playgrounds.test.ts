@@ -203,7 +203,7 @@ describe('playground truth and first paint', () => {
 
   test('the text to SQL speed line is the post line, in the markup and the script', () => {
     const html = widget('text-to-sql-agent');
-    const line = 'Replaced a five step SSH, kubectl exec and psql ritual with one question, answered in about 4 to 6 seconds on the home GPU.';
+    const line = 'Replaced a five step SSH, kubectl exec and psql ritual with one question, answered in about 4 to 6 seconds on my own hardware.';
     expect(html.split(line).length - 1).toBe(2);
     expect(html).not.toMatch(/2-second|100% on local|5-step/);
   });

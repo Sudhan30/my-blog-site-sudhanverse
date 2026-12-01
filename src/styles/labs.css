@@ -59,6 +59,7 @@
 
 .lab-panel { margin-top: var(--space-4); }
 /* Hide the inactive panel before the script runs, so a slow load never flashes it */
+@media (scripting: none) { .interactive-lab .lab-tabs, .interactive-lab .lab-choices, .interactive-lab .lab-check { display: none; } }
 @media (scripting: enabled) { .interactive-lab .lab-panel:not(.active) { display: none; } }
 
 /* Scenario choices: secondary buttons, the selected one ink with a 2px accent underline */

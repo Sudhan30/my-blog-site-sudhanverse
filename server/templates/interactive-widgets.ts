@@ -521,7 +521,7 @@ function renderTextToSqlWidget(): string {
           <div class="lab-col">
             <h3 class="lab-col-title" id="sql-step2-title">2. Gemma conversational synthesis</h3>
             <p class="lab-output" id="sql-answer-out">“Your blog received 12 comments today.”</p>
-            <p class="lab-reason" id="sql-answer-why">Replaced a five step SSH, kubectl exec and psql ritual with one question, answered in about 4 to 6 seconds on the home GPU.</p>
+            <p class="lab-reason" id="sql-answer-why">Replaced a five step SSH, kubectl exec and psql ritual with one question, answered in about 4 to 6 seconds on my own hardware.</p>
           </div>
         </div>
       </div>
@@ -537,7 +537,7 @@ function renderTextToSqlWidget(): string {
               qWhy: 'Boundary check: the validator allows only SELECT or WITH, blocks forbidden keywords, adds LIMIT 100 when a query has none, and runs as the read-only Postgres user readonly_agent. Connections time out after 5 seconds.',
               s2Title: '2. Gemma conversational synthesis',
               aOut: '“Your blog received 12 comments today.”',
-              aWhy: 'Replaced a five step SSH, kubectl exec and psql ritual with one question, answered in about 4 to 6 seconds on the home GPU.'
+              aWhy: 'Replaced a five step SSH, kubectl exec and psql ritual with one question, answered in about 4 to 6 seconds on my own hardware.'
             },
             {
               qOut: 'Blocked by the SQL boundary: the query is not a SELECT, and DROP is a forbidden keyword. It never reaches the database.',
