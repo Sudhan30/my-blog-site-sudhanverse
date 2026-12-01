@@ -1,5 +1,5 @@
 import {expect, test} from 'bun:test';
-import {renderPage, renderPages, type FixturePost} from './helpers';
+import {renderPage, renderPages, renderRealPages, type FixturePost} from './helpers';
 
 const hostile = encodeURIComponent('"><script>alert(1)</script>');
 
@@ -75,17 +75,18 @@ test('rows are grouped by year, newest first', async () => {
   expect(html.indexOf('/post/three')).toBeLessThan(html.indexOf('/post/two'));
 });
 
-test('the hackathons table has a caption, six scoped headers, the Result rule and named demo links', async () => {
+test('the hackathons table has a caption, five scoped headers, the Entry rule and named demo links', async () => {
   const {html} = await renderPage(hacks, '/category/hackathons');
   expect(html).toContain('<caption class="visually-hidden">Hackathon builds</caption>');
-  for (const name of ['Date', 'Event', 'Build', 'Track or entry', 'Result', 'Demo']) expect(html).toContain(`<th scope="col">${name}</th>`);
+  for (const name of ['Date', 'Event', 'Build', 'Entry', 'Demo']) expect(html).toContain(`<th scope="col">${name}</th>`);
+  expect(html.match(/<th scope="col">/g)!.length).toBe(5);
+  expect(html).not.toContain('Track or entry');
+  expect(html).not.toContain('>Result<');
   const rows = html.match(/<tbody>[\s\S]*?<\/tbody>/)![0].split('<tr>').slice(1);
   const win = rows.find(row => row.includes('/post/win'))!;
   const track = rows.find(row => row.includes('/post/track'))!;
-  expect(win).toContain('<td class="hack-result"><span class="hack-line">1st Place Winner</span></td>');
-  expect(track).toContain('<td class="hack-result"></td>');
-  expect(track).toContain('Million Token Track');
-  expect(track).toContain('Track 1: Tokens');
+  expect(win).toContain('<td><span class="hack-line hack-result">1st Place Winner</span><span class="hack-line">Main stage</span></td>');
+  expect(track).toContain('<td><span class="hack-line">Track 1: Tokens</span><span class="hack-line">Million Token Track</span></td>');
   expect(html).toContain('aria-label="Watch the HealthForce demo"');
   expect(html).not.toContain('·');
   const list = html.slice(html.indexOf('<ul class="ledger hack-list">'));
@@ -260,4 +261,17 @@ test('404 lists at most five posts, newest first', async () => {
   expect(slugs).toEqual(['p6', 'p5', 'p4', 'p3', 'p2']);
   expect(page.html).toContain('<section class="missing-newest register-offset"');
   expect(page.html).toContain('<ul class="ledger">');
+});
+
+test('the three real posts have these Entry cells', async () => {
+  const html = (await renderRealPages(['/category/hackathons']))['/category/hackathons'].html;
+  const rows = html.match(/<tbody>[\s\S]*?<\/tbody>/)![0].split('<tr>').slice(1);
+  const entry = (slug: string) => {
+    const row = rows.find(r => r.includes(`/post/${slug}"`))!;
+    const cells = [...row.matchAll(/<td>([\s\S]*?)<\/td>/g)].map(m => m[1]);
+    return [...cells[1].matchAll(/<span class="hack-line[^"]*">([^<]*)<\/span>/g)].map(m => m[1]);
+  };
+  expect(entry('healthforce-snowflake-anthropic-hackathon')).toEqual(['1st Place Winner']);
+  expect(entry('hearth-housing-navigator-hackathon')).toEqual(['Challenge 02: Housing Stability and Eviction Prevention', 'Squad 7', 'BigQuery Vector Search']);
+  expect(entry('recall-storm-gemini-hackathon')).toEqual(['Track 1: Million Token Engineering']);
 });

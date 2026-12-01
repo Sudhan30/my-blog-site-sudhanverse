@@ -22,7 +22,7 @@
 .hack-meta a { white-space: nowrap; }
 .hack-build-link { display: block; }
 
-/* The six column table needs 1024px; below that the ledger rows show. Only one is displayed. */
+/* The five column table needs 1024px; below that the ledger rows show. Only one is displayed. */
 @media (min-width: 1024px) {
   .hack-table-wrap { display: block; }
   .hack-list { display: none; }
@@ -47,8 +47,8 @@
 .hack-result { font-weight: 600; }
 .hack-line { display: block; }
 .hack-line + .hack-line { margin-top: var(--space-1); }
-.hack-table tbody th { min-width: 12rem; width: 36%; }
-.hack-table td:nth-child(5) { min-width: 5.5rem; }
+.hack-table tbody th { min-width: 12rem; width: 40%; }
+.hack-table td:nth-child(4) { min-width: 14rem; }
 .hack-table .hack-build-title { display: block; font: 700 var(--fs-h3)/var(--lh-h3) var(--font-head); max-width: none; text-wrap: balance; }
 .hack-list .ledger-title { display: block; text-wrap: balance; }
 .hack-summary {
@@ -64,10 +64,10 @@
   .hack-table { table-layout: fixed; }
   .hack-table thead th:nth-child(1) { width: 7rem; }
   .hack-table thead th:nth-child(2) { width: calc(var(--register) + var(--register-gap) - 7rem); }
-  .hack-table thead th:nth-child(4) { width: 21.2%; }
-  .hack-table thead th:nth-child(5) { width: 12%; }
-  .hack-table thead th:nth-child(6) { width: 3rem; }
+  .hack-table thead th:nth-child(4) { width: 30%; }
+  .hack-table thead th:nth-child(5) { width: 3rem; }
   .hack-table thead th:nth-child(3) { width: auto; }
+  .hack-table td:nth-child(4) { min-width: 0; }
   .hack-table tbody th { width: auto; min-width: 0; }
 }
 /* The ledger class dims visited links; only titles dim. */
