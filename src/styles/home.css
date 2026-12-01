@@ -22,10 +22,12 @@
 /* A Sofia Sans link on a Charis line must not raise the line box: keep every line on the 24px pitch. */
 .hero-box .link-action.in-text, .archive-results .link-action.in-text { line-height: 1; }
 .hero-box-title.has-rule { border-bottom: 1px solid var(--border); }
+.hero-box .label-row dd { text-wrap: balance; }
 .hero-box-foot { margin: var(--space-4) 0 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); }
 
 @media (max-width: 1024px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+  .hero-box { padding: var(--space-8); }
 }
 @media (max-width: 639px) {
   .hero-box { padding: var(--space-5); }
@@ -40,7 +42,8 @@
 }
 .feature-copy { min-width: 0; max-width: var(--measure); }
 .feature-title { margin: 0; font: 700 var(--fs-title)/var(--lh-title) var(--font-head); color: var(--ink); text-wrap: balance; }
-.feature-meta { margin-top: var(--space-3); }
+.feature-meta { margin-top: var(--space-3); text-wrap: balance; }
+.feature-meta > :nth-child(-n+3) { white-space: nowrap; }
 .feature-excerpt { margin-top: var(--space-3); }
 .feature-highlights {
   margin: var(--space-5) 0 0; padding: var(--space-3) 0 0 1.25em; border-top: 1px solid var(--border);

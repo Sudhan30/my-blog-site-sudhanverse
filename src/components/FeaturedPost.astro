@@ -22,24 +22,24 @@ const meta = [
 ---
 <section class="feature-story" aria-labelledby="feature-title">
   <div class="feature-box">
-  <div class="feature-copy">
-    <h2 class="feature-title" id="feature-title"><a class="link-list" href={url}>{displayText(post.title)}</a></h2>
-    <MetaLine class="feature-meta" parts={meta} />
-    {post.excerpt && <p class="text-small feature-excerpt">{displayText(post.excerpt)}</p>}
-    {highlights.length > 0 && (
-      <ul class="feature-highlights">
-        {highlights.map(item => <li>{displayText(splitLines(item).join(', '))}</li>)}
-      </ul>
-    )}
-    <div class="feature-actions">
-      <a class="link-action" href={url}>Read the post</a>
-      {post.video && <a class="link-action" href={url + '#recording'}>Watch the demo</a>}
+    <div class="feature-copy">
+      <h2 class="feature-title" id="feature-title"><a class="link-list" href={url}>{displayText(post.title)}</a></h2>
+      <MetaLine class="feature-meta" parts={meta} />
+      {post.excerpt && <p class="text-small feature-excerpt">{displayText(post.excerpt)}</p>}
+      {highlights.length > 0 && (
+        <ul class="feature-highlights">
+          {highlights.map(item => <li>{displayText(splitLines(item).join(', '))}</li>)}
+        </ul>
+      )}
+      <div class="feature-actions">
+        <a class="link-action" href={url}>Read the post</a>
+        {post.video && <a class="link-action" href={url + '#recording'}>Watch the demo</a>}
+      </div>
     </div>
-  </div>
-  {cover && (
-    <a class:list={['feature-media', isDiagram && 'is-contained']} href={url} tabindex="-1" aria-hidden="true">
-      <img class:list={['feature-poster', isDiagram && 'is-diagram']} src={cover} alt="" width="1280" height="720" fetchpriority="high" />
-    </a>
-  )}
+    {cover && (
+      <a class:list={['feature-media', isDiagram && 'is-contained']} href={url} tabindex="-1" aria-hidden="true">
+        <img class:list={['feature-poster', isDiagram && 'is-diagram']} src={cover} alt="" width="1280" height="720" fetchpriority="high" />
+      </a>
+    )}
   </div>
 </section>
