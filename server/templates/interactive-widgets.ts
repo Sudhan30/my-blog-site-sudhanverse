@@ -1,13 +1,3 @@
-import type { Post } from "../lib/posts";
-
-/**
- * The open source release banner is retired. The export stays so the old
- * post page still compiles; it renders nothing.
- */
-export function renderPostInteractiveBanner(_post: Post): string {
-  return "";
-}
-
 /**
  * Returns "" or one root element, section.interactive-lab, for the posts that
  * have a playground. The post page places it between two prose fragments.
@@ -40,7 +30,7 @@ function renderBabbleScribeWidget(): string {
       </div>
 
       <div class="lab-panel active" role="tabpanel" id="bf-panel-correction" aria-labelledby="bf-tab-correction" data-bf-panel="correction">
-        <p class="lab-note">Tap a real dictation below to watch how BabbleScribe’s updated cleanup instructions and shape-aware negation guardrail handle mid sentence corrections without losing true negations.</p>
+        <p class="lab-note">Each case runs through the cleanup instructions and the guard that keeps your meaning.</p>
 
         <div class="lab-choices lab-choices-pairs" role="group" aria-label="Dictation test cases">
           <button type="button" class="btn btn-secondary lab-choice active" aria-pressed="true" data-bf-case="0">
@@ -69,22 +59,22 @@ function renderBabbleScribeWidget(): string {
 
           <div class="lab-compare">
             <div class="lab-col">
-              <h3 class="lab-col-title">Before v0.15.0 (11/21 applied)</h3>
+              <h3 class="lab-col-title">Old instructions and old guard (11 of 21 applied)</h3>
               <p class="lab-output" id="bf-old-output">“Hey, can we schedule a meeting in 20 minutes? No, no. 10 minutes.”</p>
-              <p class="lab-reason" id="bf-old-reason"><span class="lab-verdict lab-fail">Why it failed:</span> Conflicting prompt clauses said “never remove words” and “preserve every number”, so cautious models kept both 20 and 10.</p>
+              <p class="lab-reason" id="bf-old-reason"><span class="lab-verdict lab-fail">Why it failed:</span> Contradictory prompt rules: one clause applied spoken corrections while stronger clauses forbade removing words or changing numbers, so careful models kept both numbers.</p>
             </div>
 
             <div class="lab-col">
-              <h3 class="lab-col-title">Faithful cleanup with guardrail (62/63)</h3>
+              <h3 class="lab-col-title">New instructions and new guard (62 of 63 applied)</h3>
               <p class="lab-output" id="bf-new-output">“Hey, can we schedule a meeting in 10 minutes?”</p>
-              <p class="lab-reason" id="bf-new-reason"><span class="lab-verdict lab-pass">Guardrail pass:</span> Recognizes spoken repair (“No, no. 10 minutes”), drops superseded number 20, and verifies no invented numbers or dropped negations.</p>
+              <p class="lab-reason" id="bf-new-reason"><span class="lab-verdict lab-pass">Guardrail pass:</span> Recognizes spoken repair (“No, no. 10 minutes”), drops superseded 20, and verifies no invented numbers or dropped negations.</p>
             </div>
           </div>
         </div>
       </div>
 
       <div class="lab-panel" role="tabpanel" id="bf-panel-routing" aria-labelledby="bf-tab-routing" data-bf-panel="routing">
-        <p class="lab-note">Simulate network conditions or turn on the hardware-enforced privacy switch, <strong>“Phone and my server only”</strong>, to see how BabbleScribe routes your voice across providers.</p>
+        <p class="lab-note">Simulate network conditions or turn on the <strong>“Phone and my server only”</strong> switch to see where your voice goes. The order is the post’s example: home server first, then a cloud key, then the phone.</p>
 
         <div class="lab-controls">
           <div class="lab-choices" role="group" aria-label="Network simulation">
@@ -102,7 +92,7 @@ function renderBabbleScribeWidget(): string {
           <li class="lab-node active-route" data-node="server">
             <h3 class="lab-col-title"><span class="lab-node-step">Priority 1:</span> Home GPU server</h3>
             <p class="lab-node-state" id="bf-badge-server">Active handler</p>
-            <p class="lab-reason">Whisper large-v3, a tuned speech model and local Gemma cleanup over a verified LAN or Tailscale IP.</p>
+            <p class="lab-reason">Whisper large-v3, a language-tuned model and a small Gemma cleanup on your own server, reached over a verified LAN or Tailscale address.</p>
           </li>
 
           <li class="lab-node" data-node="cloud">
@@ -114,12 +104,12 @@ function renderBabbleScribeWidget(): string {
           <li class="lab-node" data-node="phone">
             <h3 class="lab-col-title"><span class="lab-node-step">Priority 3:</span> On-phone model</h3>
             <p class="lab-node-state" id="bf-badge-phone">Offline ready</p>
-            <p class="lab-reason">Local Whisper, Parakeet or Moonshine (about 100 MB). Runs 100% offline on Android ARM64.</p>
+            <p class="lab-reason">Whisper, Parakeet or Moonshine (about 100 MB, one time download). Your audio never leaves the device.</p>
           </li>
         </ol>
 
         <p class="lab-trace" id="bf-route-status" role="status" aria-live="polite">
-          <strong>Route trace:</strong> Audio streamed to <strong>Home GPU server</strong> (verified private LAN or Tailscale IP). Transcribed and polished locally. Saved to encrypted on-device history.
+          <strong>Route trace:</strong> Audio streamed to <strong>Home GPU server</strong> (verified private LAN or Tailscale address). Transcribed on the server, and cleaned up if you turned polishing on. Saved to encrypted on-device history.
         </p>
       </div>
 
@@ -197,7 +187,7 @@ function renderBabbleScribeWidget(): string {
               raw: '“Hey, can we schedule a meeting in 20 minutes? No, no. 10 minutes.”',
               oldOut: '“Hey, can we schedule a meeting in 20 minutes? No, no. 10 minutes.”',
               oldTag: 'Why it failed:', oldKind: 'fail',
-              oldWhy: 'Conflicting prompt clauses said “never remove words” and “preserve every number”, so cautious models kept both 20 and 10.',
+              oldWhy: 'Contradictory prompt rules: one clause applied spoken corrections while stronger clauses forbade removing words or changing numbers, so careful models kept both numbers.',
               newOut: '“Hey, can we schedule a meeting in 10 minutes?”',
               newTag: 'Guardrail pass:', newKind: 'pass',
               newWhy: 'Recognizes spoken repair (“No, no. 10 minutes”), drops superseded 20, and verifies no invented numbers or dropped negations.'
@@ -214,20 +204,20 @@ function renderBabbleScribeWidget(): string {
             {
               raw: '“நாளைக்கு காலைல 9 மணிக்கு, இல்ல 10 மணிக்கு call பண்ணு.”',
               oldOut: '“நாளைக்கு காலைல 9 மணிக்கு, இல்ல 10 மணிக்கு call பண்ணு.”',
-              oldTag: 'Why it failed:', oldKind: 'fail',
-              oldWhy: 'Tamil correction marker (“இல்ல” / illa) was treated as a literal negation and kept alongside both timestamps.',
+              oldTag: 'Test set:', oldKind: '',
+              oldWhy: 'Tamil examples using “இல்ல” (roughly “no”) are among the 21 test dictations where a correction should be applied. The old setup applied 11 of the 21.',
               newOut: '“நாளைக்கு காலைல 10 மணிக்கு call பண்ணு.”',
               newTag: 'Guardrail pass:', newKind: 'pass',
-              newWhy: 'Recognizes Tamil self-correction marker (“இல்ல 10 மணிக்கு”) and cleanly outputs the corrected 10 AM time.'
+              newWhy: 'Recognizes the Tamil correction marker (“இல்ல 10 மணிக்கு”) and keeps only the corrected time.'
             },
             {
               raw: '“Not 20, but 10 people came to the review, and there is no problem.”',
-              oldOut: '“Not 20, but 10 people came to the review, and there is no problem.” (17/17 kept)',
+              oldOut: '“Not 20, but 10 people came to the review, and there is no problem.” (17 of 17 kept)',
               oldTag: 'Look-alike test:', oldKind: '',
               oldWhy: 'Contrastive phrasing (“Not 20, but 10”) is not a spoken slip. Both numbers and the negation must survive untouched.',
-              newOut: '“Not 20, but 10 people came to the review, and there is no problem.” (51/51 kept)',
+              newOut: '“Not 20, but 10 people came to the review, and there is no problem.” (51 of 51 kept over 3 runs)',
               newTag: 'Guardrail pass:', newKind: 'pass',
-              newWhy: 'Preserves both numbers in contrastive statements and strictly blocks any model output that drops “not” or “no problem”.'
+              newWhy: 'Keeps both numbers in a contrastive statement. The check rejects output that drops “not” or turns “no problem” into “a problem”.'
             }
           ];
 
@@ -283,7 +273,7 @@ function renderBabbleScribeWidget(): string {
                 badgeCloud.textContent = 'Standby fallback';
               }
               badgePhone.textContent = 'Offline ready';
-              statusEl.innerHTML = '<strong>Route trace:</strong> Audio streamed to <strong>Home GPU server</strong> (verified private LAN or Tailscale IP). Transcribed and polished locally. Saved to encrypted on-device history.';
+              statusEl.innerHTML = '<strong>Route trace:</strong> Audio streamed to <strong>Home GPU server</strong> (verified private LAN or Tailscale address). Transcribed on the server, and cleaned up if you turned polishing on. Saved to encrypted on-device history.';
             } else if (simState === 'server-busy') {
               nodeServer.classList.add('skipped-route');
               badgeServer.textContent = 'Busy or unreachable';
@@ -292,12 +282,12 @@ function renderBabbleScribeWidget(): string {
                 badgeCloud.textContent = 'Blocked (privacy switch)';
                 nodePhone.classList.add('active-route');
                 badgePhone.textContent = 'Active fallback';
-                statusEl.innerHTML = '<strong>Route trace:</strong> Home GPU server unreachable. Cloud skipped because <strong>“Phone and my server only”</strong> is on. Handed off to <strong>On-phone model</strong> (zero bytes left the device).';
+                statusEl.innerHTML = '<strong>Route trace:</strong> Home GPU server unreachable. Cloud skipped because <strong>“Phone and my server only”</strong> is on. Handed off to <strong>On-phone model</strong> (your audio never left the device).';
               } else {
                 nodeCloud.classList.add('active-route');
                 badgeCloud.textContent = 'Active fallback';
                 badgePhone.textContent = 'Standby fallback';
-                statusEl.innerHTML = '<strong>Route trace:</strong> Home GPU server busy. Automatically failed over to <strong>BYO cloud key</strong>. Notified user in 1 line which provider handled the dictation.';
+                statusEl.innerHTML = '<strong>Route trace:</strong> Home GPU server busy. Automatically failed over to <strong>BYO cloud key</strong>. Showed one short line saying which provider handled the dictation.';
               }
             } else if (simState === 'offline') {
               nodeServer.classList.add('skipped-route');
@@ -305,8 +295,8 @@ function renderBabbleScribeWidget(): string {
               nodePhone.classList.add('active-route');
               badgeServer.textContent = 'Offline';
               badgeCloud.textContent = privateOnly ? 'Blocked (privacy switch)' : 'Offline';
-              badgePhone.textContent = 'Active (100% offline)';
-              statusEl.innerHTML = '<strong>Route trace:</strong> Network offline. <strong>On-phone model</strong> (Whisper or Parakeet) transcribes locally on Android ARM64. Encrypted in SQLCipher and Keystore.';
+              badgePhone.textContent = 'Active (offline)';
+              statusEl.innerHTML = '<strong>Route trace:</strong> Network offline. <strong>On-phone model</strong> transcribes locally. History stays encrypted on the device and keys stay in the Android Keystore.';
             }
           }
 
@@ -333,7 +323,7 @@ function renderHealthForceWidget(): string {
   return `
     <section class="interactive-lab" id="healthforce-lab" aria-labelledby="healthforce-lab-title">
       <h2 class="title-sub lab-title" id="healthforce-lab-title">Try a three-role ER patient handoff on one Snowflake Cortex Agent</h2>
-      <p class="lab-lead">Click through the three clinical roles to see how a single Snowflake Cortex Agent tracks the same trauma patient across 1.42M synthetic records while enforcing role-specific RBAC masking.</p>
+      <p class="lab-lead">Click through the three clinical roles to see how one Snowflake Cortex Agent serves the same patient, picked from 1.42M synthetic patients, with masking enforced in the data layer.</p>
 
       <div class="lab-choices" role="group" aria-label="Clinical roles">
         <button type="button" class="btn btn-secondary lab-choice active" aria-pressed="true" data-hf-role="0">
@@ -353,15 +343,15 @@ function renderHealthForceWidget(): string {
       <div class="lab-stage" id="hf-stage">
         <div class="lab-compare">
           <div class="lab-col">
-            <h3 class="lab-col-title" id="hf-role-title">Paramedic voice input (Unit 42)</h3>
+            <h3 class="lab-col-title" id="hf-role-title">Paramedic voice input (ambulance rig)</h3>
             <p class="lab-output" id="hf-voice-input">“Unconscious male, mid-40s, wallet ID says Marcus Vance, BP 82/50, laceration left flank, ETA 4 minutes.”</p>
-            <p class="lab-reason" id="hf-rbac-note">Snowflake governance: Paramedic role sees allergies, blood type and active meds; SSN and billing fields are masked by Snowflake masking policy.</p>
+            <p class="lab-reason" id="hf-rbac-note">Snowflake governance: columns tagged PII or PHI are masked by policy, and the app’s role sees only the curated gold layer.</p>
           </div>
 
           <div class="lab-col">
-            <h3 class="lab-col-title">Cortex Agent resolution (1.42M Synthea records)</h3>
-            <p class="lab-output" id="hf-agent-output">Matched patient 884912 (Marcus Vance). Blood type: AB+. Alert: penicillin allergy. Pre-staged trauma bay 2.</p>
-            <p class="lab-reason" id="hf-agent-detail">Cortex Search and the SQL tool resolved patient identity in &lt;1.2s and shared live session state with the incoming ER team.</p>
+            <h3 class="lab-col-title">Cortex Agent resolution (1.42M synthetic patients)</h3>
+            <p class="lab-output" id="hf-agent-output">Most likely patient 884912 (Marcus Vance); confirm identity. Blood type on file: AB+. Alert: penicillin allergy.</p>
+            <p class="lab-reason" id="hf-agent-detail">The identify patient tool narrowed 1.42M synthetic patients step by step, and the whole care team shares the one conversation.</p>
           </div>
         </div>
       </div>
@@ -374,23 +364,23 @@ function renderHealthForceWidget(): string {
             {
               title: 'Paramedic voice input (ambulance rig)',
               voice: '“Unconscious male, mid-40s, wallet ID says Marcus Vance, BP 82/50, laceration left flank, ETA 4 minutes.”',
-              rbac: 'Snowflake governance: Paramedic role sees allergies, blood type and active meds; SSN and billing fields are dynamically masked.',
-              out: 'Matched patient 884912 (Marcus Vance). Blood type: AB+. Alert: penicillin allergy. Pre-staged trauma bay 2.',
-              detail: 'Cortex Search and the SQL tool resolved patient identity across 1.42M synthetic records and opened the shared clinical handoff thread.'
+              rbac: 'Snowflake governance: columns tagged PII or PHI are masked by policy, and the app’s role sees only the curated gold layer.',
+              out: 'Most likely patient 884912 (Marcus Vance); confirm identity. Blood type on file: AB+. Alert: penicillin allergy.',
+              detail: 'The identify patient tool narrowed 1.42M synthetic patients step by step, and the whole care team shares the one conversation.'
             },
             {
               title: 'ER attending physician (trauma bay arrival)',
               voice: '“He’s here. Pull off the gauze and hang blood.”',
-              rbac: 'Zero-repetition handoff: The doctor never says the patient’s name or blood group. The agent binds to the active trauma bay 2 context.',
-              out: 'Verified order prepared: 2 units AB+ packed RBC. Stat type and crossmatch. Contradiction check: clear.',
-              detail: 'The Cortex Agent pulls AB+ from the matched Synthea chart and translates “hang blood” into a structured, type-specific transfusion order.'
+              rbac: 'Implicit order: the doctor never says the blood group. The agent already holds the matched patient from the shared conversation.',
+              out: 'Order drafted: 2 units packed red cells, AB+, type-specific, warmed. A fresh type and screen is sent too, because a blood type on file is history, not a crossmatch. O-negative is the stopgap if the patient crashes before confirmation.',
+              detail: 'The agent reads the blood type from the matched chart, turns “hang blood” into a type-specific order, and says where the blood type came from.'
             },
             {
               title: 'Trauma nurse (bedside administration)',
               voice: '“Confirming unit serial AB-4092 at bedside. Any medication conflicts before we start infusion?”',
-              rbac: 'Closed-loop verification: The nurse sees exact unit compatibility, dosage checklist, and allergy blocks in real time.',
-              out: 'Infusion verified: AB+ compatible. Ceftriaxone flagged (penicillin cross-reactivity warning), switched to aztreonam.',
-              detail: 'All three roles operated on one shared patient state in Snowflake without a single manual chart re-lookup.'
+              rbac: 'Nurse view: a ready list of what to prepare, drug safety and access.',
+              out: 'Ready list: confirm the unit, send a fresh type and screen, and check drug safety against the penicillin allergy on file.',
+              detail: 'All three roles work from the one shared conversation with the one agent.'
             }
           ];
           const btns = lab.querySelectorAll('[data-hf-role]');
@@ -419,7 +409,7 @@ function renderRecallStormWidget(): string {
   return `
     <section class="interactive-lab" id="recall-lab" aria-labelledby="recall-lab-title">
       <h2 class="title-sub lab-title" id="recall-lab-title">Why consistent isn’t correct: 646,825 tokens against the domain verifier</h2>
-      <p class="lab-lead">Switch between the raw 911-file generation and the deterministic verifier passes to see what long-context models get right, and where silent arithmetic and domain drift hides.</p>
+      <p class="lab-lead">Switch between the passes to see what one long generation got right across 911 files, and what only a deterministic verifier found.</p>
 
       <div class="lab-choices" role="group" aria-label="Verification stages">
         <button type="button" class="btn btn-secondary lab-choice active" aria-pressed="true" data-rs-stage="0">
@@ -428,25 +418,25 @@ function renderRecallStormWidget(): string {
         </button>
         <button type="button" class="btn btn-secondary lab-choice" aria-pressed="false" data-rs-stage="1">
           <span class="lab-choice-name">Pass 2: domain verifier</span>
-          <span class="lab-choice-sample">21,459 constraint failures found</span>
+          <span class="lab-choice-sample">21,459 plan violations found</span>
         </button>
         <button type="button" class="btn btn-secondary lab-choice" aria-pressed="false" data-rs-stage="2">
-          <span class="lab-choice-name">Pass 3: closed-loop fix</span>
-          <span class="lab-choice-sample">Verified AB 418 overnight pull</span>
+          <span class="lab-choice-name">Pass 3: repair loop</span>
+          <span class="lab-choice-sample">21,284 scheduling mistakes to 0</span>
         </button>
       </div>
 
       <div class="lab-stage" id="rs-stage">
         <div class="lab-compare">
           <div class="lab-col">
-            <h3 class="lab-col-title" id="rs-left-title">Cross-file structural integrity: 100%</h3>
-            <p class="lab-output" id="rs-left-out">911 files generated in one continuous run. Every import, schema key, and store ID cross-reference resolved cleanly.</p>
-            <p class="lab-reason" id="rs-left-why">Long-context strength: Gemini kept naming conventions, JSON schemas, and TypeScript interfaces coherent across 646K tokens.</p>
+            <h3 class="lab-col-title" id="rs-left-title">Cross-file links: 6,581 of 6,581 resolve</h3>
+            <p class="lab-output" id="rs-left-out">911 files in one continued generation, written across 10 continuation hops. The links resolve after a 1 line fix, with 0 argument mismatches across 4,881 calls.</p>
+            <p class="lab-reason" id="rs-left-why">Names, imports and signatures lined up across 911 files. The longest passing link is a test at token 641,687 calling a function at token 89,603.</p>
           </div>
           <div class="lab-col">
-            <h3 class="lab-col-title" id="rs-right-title">Verifier audit: hidden domain drift</h3>
-            <p class="lab-output" id="rs-right-out">21,459 domain and arithmetic violations detected across shift capacities, hidden E127/erythrosine aliases, and quarantine bin limits.</p>
-            <p class="lab-reason" id="rs-right-why">Takeaway: Long-context generation gives you architectural coherence, but deterministic verifiers are mandatory for physical and regulatory constraints.</p>
+            <h3 class="lab-col-title" id="rs-right-title">Verifier audit: 21,459 mistakes in the plan</h3>
+            <p class="lab-output" id="rs-right-out">21,459 mistakes in the plan the generation produced, mostly people booked at two shelves at once or scheduled outside their shift.</p>
+            <p class="lab-reason" id="rs-right-why">Takeaway: million token context gave cross-file coherence. It did not give domain correctness, and a deterministic verifier is what shows the gap.</p>
           </div>
         </div>
       </div>
@@ -457,28 +447,28 @@ function renderRecallStormWidget(): string {
           if (!lab) return;
           const stages = [
             {
-              lTitle: 'Cross-file structural integrity: 100%',
-              lOut: '911 files generated in one continuous run. Every import, schema key, and store ID cross-reference resolved cleanly.',
-              lWhy: 'Long-context strength: Gemini kept naming conventions, JSON schemas, and TypeScript interfaces coherent across 646K tokens.',
-              rTitle: 'Verifier audit: hidden domain drift',
-              rOut: '21,459 domain and arithmetic violations detected across shift capacities, hidden E127/erythrosine aliases, and quarantine bin limits.',
-              rWhy: 'Takeaway: Long-context generation gives you architectural coherence, but deterministic verifiers are mandatory for regulatory compliance.'
+              lTitle: 'Cross-file links: 6,581 of 6,581 resolve',
+              lOut: '911 files in one continued generation, written across 10 continuation hops. The links resolve after a 1 line fix, with 0 argument mismatches across 4,881 calls.',
+              lWhy: 'Names, imports and signatures lined up across 911 files. The longest passing link is a test at token 641,687 calling a function at token 89,603.',
+              rTitle: 'Verifier audit: 21,459 mistakes in the plan',
+              rOut: '21,459 mistakes in the plan the generation produced, mostly people booked at two shelves at once or scheduled outside their shift.',
+              rWhy: 'Takeaway: million token context gave cross-file coherence. It did not give domain correctness, and a deterministic verifier is what shows the gap.'
             },
             {
-              lTitle: 'What the model missed inside valid JSON',
-              lOut: 'Ingredient alias blindness (Red 3 hidden as FD&C Red No. 3, Erythrosine or E127) and overnight clerk minutes exceeding shift length.',
-              lWhy: 'A model optimizing for plausible structure writes plans that look valid to a linter while overflowing physical store labor capacity.',
-              rTitle: 'Deterministic verifier breakdown',
-              rOut: 'Checked every SKU ingredient tree, shelf-pull minute budget, disposal manifest weight, and sign-off dependency graph.',
-              rWhy: 'Every single violation was pinpointed with file, store ID, SKU, and exact constraint delta.'
+              lTitle: 'What the verifier found in the plan',
+              lOut: 'Mostly people booked at two shelves at once or scheduled outside their shift, even though every name, import and signature lined up.',
+              lWhy: 'Coherence is not correctness. They are separate axes, and only a check against real world constraints shows the gap.',
+              rTitle: 'What the plan has to meet',
+              rOut: 'Find every Red No. 3 product, ignore the 483 look-alikes, double book no one, keep everyone inside their shift, and fit the returns on the trucks.',
+              rWhy: 'Half the failures were held out of what the repair agent could see, so unseen stores show whether a fix holds.'
             },
             {
-              lTitle: 'Generator and verifier loop',
-              lOut: 'Feed structured verifier counterexamples back into the compliance engine rather than trusting one-shot prose.',
-              lWhy: 'Pairing million-token context with a fast formal or programmatic checker turns impressive demos into trustworthy engineering.',
-              rTitle: 'Result: audit-grade overnight recall',
-              rOut: 'Zero unpulled Red No. 3 SKUs. Shift labor balanced across overnight crews. Complete chain-of-custody quarantine logs.',
-              rWhy: 'Consistent plus verified is production ready.'
+              lTitle: 'Managed agent as the repair loop',
+              lOut: 'A managed agent works on one failing file at a time, with half the failures held out of what it can see. Everything is re-scored locally.',
+              lWhy: 'Verification is the product. The generation took minutes, and the verifier is what made it trustworthy.',
+              rTitle: 'Result: scheduling mistakes 21,284 to 0',
+              rOut: 'Scheduling mistakes fell from 21,284 to 0, including 10,143 to 0 in stores the agent never saw. Not every job worked: the v2 label matching and baseline rules attempts were not fixed.',
+              rWhy: 'Publish the failures too. An agent that over-corrects is a real failure mode.'
             }
           ];
           const btns = lab.querySelectorAll('[data-rs-stage]');
@@ -513,7 +503,7 @@ function renderTextToSqlWidget(): string {
       <div class="lab-choices" role="group" aria-label="Sample natural language database queries">
         <button type="button" class="btn btn-secondary lab-choice active" aria-pressed="true" data-sql-q="0">
           <span class="lab-choice-name">Blog metrics</span>
-          <span class="lab-choice-sample">“How many comments and likes did we get this week?”</span>
+          <span class="lab-choice-sample">“How many comments did the blog get today?”</span>
         </button>
         <button type="button" class="btn btn-secondary lab-choice" aria-pressed="false" data-sql-q="1">
           <span class="lab-choice-name">Safety guardrail</span>
@@ -525,13 +515,13 @@ function renderTextToSqlWidget(): string {
         <div class="lab-compare">
           <div class="lab-col">
             <h3 class="lab-col-title" id="sql-step1-title">1. Qwen tool-caller and read-only boundary</h3>
-            <p class="lab-output" id="sql-query-out"><code>SELECT COUNT(*) AS likes FROM likes WHERE created_at &gt;= NOW() - INTERVAL '7 days';</code></p>
-            <p class="lab-reason" id="sql-guard-why">Boundary check: AST validator enforces SELECT-only, injects LIMIT 100, and executes under read-only Postgres role (readonly_agent) with 5s timeout.</p>
+            <p class="lab-output" id="sql-query-out"><code>SELECT COUNT(*) FROM comments WHERE created_at::date = CURRENT_DATE</code></p>
+            <p class="lab-reason" id="sql-guard-why">Boundary check: the validator allows only SELECT or WITH, blocks forbidden keywords, adds LIMIT 100 when a query has none, and runs as the read-only Postgres user readonly_agent. Connections time out after 5 seconds.</p>
           </div>
           <div class="lab-col">
             <h3 class="lab-col-title" id="sql-step2-title">2. Gemma conversational synthesis</h3>
-            <p class="lab-output" id="sql-answer-out">“In the last 7 days, your blog received 14 new likes and 6 approved reader comments, led by the BabbleScribe launch post.”</p>
-            <p class="lab-reason" id="sql-answer-why">Replaced a 5-step SSH, kubectl exec, psql ritual with a 2-second natural language answer running 100% on local homelab GPU.</p>
+            <p class="lab-output" id="sql-answer-out">“Your blog received 12 comments today.”</p>
+            <p class="lab-reason" id="sql-answer-why">Replaced a five step SSH, kubectl exec and psql ritual with one question, answered in about 4 to 6 seconds on the home GPU.</p>
           </div>
         </div>
       </div>
@@ -542,20 +532,20 @@ function renderTextToSqlWidget(): string {
           if (!lab) return;
           const items = [
             {
-              qOut: "SELECT COUNT(*) AS likes FROM likes WHERE created_at >= NOW() - INTERVAL '7 days';",
+              qOut: "SELECT COUNT(*) FROM comments WHERE created_at::date = CURRENT_DATE",
               qCode: true,
-              qWhy: 'Boundary check: Validator enforces SELECT-only, injects LIMIT 100, and executes under read-only Postgres role (readonly_agent) with 5s timeout.',
+              qWhy: 'Boundary check: the validator allows only SELECT or WITH, blocks forbidden keywords, adds LIMIT 100 when a query has none, and runs as the read-only Postgres user readonly_agent. Connections time out after 5 seconds.',
               s2Title: '2. Gemma conversational synthesis',
-              aOut: '“In the last 7 days, your blog received 14 new likes and 6 approved reader comments, led by the BabbleScribe launch post.”',
-              aWhy: 'Replaced a 5-step SSH, kubectl exec, psql ritual with a 2-second natural language answer running 100% on local homelab GPU.'
+              aOut: '“Your blog received 12 comments today.”',
+              aWhy: 'Replaced a five step SSH, kubectl exec and psql ritual with one question, answered in about 4 to 6 seconds on the home GPU.'
             },
             {
-              qOut: 'Blocked by the SQL boundary: Mutating keyword ‘DROP’ rejected before database connection.',
+              qOut: 'Blocked by the SQL boundary: the query is not a SELECT, and DROP is a forbidden keyword. It never reaches the database.',
               qCode: false,
-              qWhy: 'Defense in depth: Even if the regex or AST guard were bypassed, the database role ‘readonly_agent’ has zero write or DDL privileges on blog_db.',
+              qWhy: 'Defense in depth: even if the validator missed it, the read-only database user readonly_agent lacks the permissions to run a DROP TABLE.',
               s2Title: '2. Safe refusal response',
               aOut: '“I only have read-only access to query metrics and cannot modify or drop tables.”',
-              aWhy: 'Zero risk of accidental or prompt-injected data loss.'
+              aWhy: 'The worst case is a slow SELECT that times out.'
             }
           ];
           const btns = lab.querySelectorAll('[data-sql-q]');
