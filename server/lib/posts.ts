@@ -44,6 +44,10 @@ export const CATEGORY_META: Record<PostCategory, CategoryMeta> = {
 
 /** The category sentence with the real post count, for the page and its meta description. */
 export function describeCategory(id: PostCategory, count: number): string {
+    if (count === 1) {
+        if (id === "engineering") return "1 build log: apps, AI systems and the infrastructure behind my sites.";
+        if (id === "hackathon") return "1 hackathon build, written up with what worked and what broke.";
+    }
     return CATEGORY_META[id].sentence.replace("{n}", String(count));
 }
 
@@ -89,7 +93,7 @@ function inferCategory(data: Record<string, any>): PostCategory {
 
     const tags: string[] = Array.isArray(data.tags) ? data.tags.map((t: any) => String(t).toLowerCase()) : [];
     if (tags.includes("open-source") || data.repoUrl) return "open-source";
-    if (tags.includes("hackathon") || data.event?.toLowerCase().includes("hackathon")) return "hackathon";
+    if (tags.includes("hackathon") || String(data.event ?? "").toLowerCase().includes("hackathon")) return "hackathon";
     return "engineering";
 }
 
@@ -112,12 +116,12 @@ export async function getAllPosts(): Promise<Post[]> {
             ? data.tags.map(String)
             : typeof data.tags === "string" && data.tags.trim() ? [data.tags.trim()] : [];
         posts.push({
-            slug: data.slug || file.replace(".md", ""),
-            title: data.title || "Untitled",
+            slug: String(data.slug ?? file.replace(".md", "")),
+            title: String(data.title ?? "Untitled"),
             date: date.toISOString(),
             category: inferCategory(data),
             tags,
-            excerpt: data.excerpt || body.slice(0, 160) + "...",
+            excerpt: typeof data.excerpt === "string" && data.excerpt.trim() ? data.excerpt : body.slice(0, 160) + "...",
             content: body,
             readTime: data.readTime,
             cover: data.cover,
@@ -125,13 +129,13 @@ export async function getAllPosts(): Promise<Post[]> {
             poster: data.poster,
             captions: data.captions,
             featured: data.featured === true,
-            badge: data.badge,
-            event: data.event,
+            badge: data.badge == null ? undefined : String(data.badge),
+            event: data.event == null ? undefined : String(data.event),
             repoUrl: data.repoUrl,
             releaseUrl: data.releaseUrl,
             version: data.version,
             license: data.license,
-            highlights: Array.isArray(data.highlights) ? data.highlights : [],
+            highlights: Array.isArray(data.highlights) ? data.highlights.map(String) : [],
             updated: updated && !Number.isNaN(updated.getTime()) ? updated.toISOString() : undefined
         });
     }

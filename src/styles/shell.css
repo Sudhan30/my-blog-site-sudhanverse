@@ -61,7 +61,9 @@ body { display: flex; flex-direction: column; min-height: 100dvh; }
   border: 1px solid transparent; border-radius: var(--r); background: none;
   color: var(--ink-2); cursor: pointer; text-decoration: none;
 }
-.icon-btn:hover { color: var(--ink); border-color: var(--border-control); }
+@media (hover: hover) {
+  .icon-btn:hover { color: var(--ink); border-color: var(--border-control); }
+}
 .icon-btn:active { background: var(--sunken); }
 .sun-icon, html[data-theme='dark'] .moon-icon { display: none; }
 html[data-theme='dark'] .sun-icon { display: block; }
@@ -76,7 +78,10 @@ html[data-theme='dark'] .sun-icon { display: block; }
   border: 1px solid transparent; border-radius: var(--r); background: none;
   font: 600 var(--fs-meta)/1 var(--font-ui); color: var(--ink-2); cursor: pointer;
 }
-.header-actions .cmd-trigger:hover { color: var(--ink); border-color: var(--border-control); }
+@media (hover: hover) {
+  .header-actions .cmd-trigger:hover { color: var(--ink); border-color: var(--border-control); }
+}
+.header-actions .cmd-trigger:active { background: var(--sunken); }
 .header-actions .cmd-trigger .kbd-hint { display: none; }
 .header-actions .cmd-trigger-label {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;

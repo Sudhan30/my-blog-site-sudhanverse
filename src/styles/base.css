@@ -68,6 +68,9 @@ img, video { max-width: 100%; height: auto; }
 .link-action { font-family: var(--font-ui); font-weight: 600; }
 @media (pointer: coarse) {
   .link-action { display: inline-flex; align-items: center; min-height: 44px; }
+  /* Inside a sentence: stay inline so line pitch is unchanged; grow the hit area without layout. */
+  .link-action.in-text { display: inline; min-height: 0; position: relative; }
+  .link-action.in-text::after { content: ''; position: absolute; inset: -13px 0; }
 }
 .link-inline:hover, .link-action:hover { color: var(--accent); text-decoration-thickness: 2px; }
 

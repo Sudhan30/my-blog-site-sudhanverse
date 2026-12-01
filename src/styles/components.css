@@ -10,10 +10,13 @@
 .label-line { display: block; }
 
 .label-rows-side { --label-w: var(--label-col); }
-.label-rows-side.label-rows-register { --label-w: var(--register); }
 .label-rows-side dd { font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink); }
 @media (min-width: 720px) {
   .label-rows-side .label-row { grid-template-columns: var(--label-w) minmax(0, 1fr); gap: var(--space-6); align-items: baseline; }
+}
+/* The register width matches the register grid only where that grid exists (1160px and up). */
+@media (min-width: 1160px) {
+  .label-rows-side.label-rows-register .label-row { grid-template-columns: var(--register) minmax(0, 1fr); column-gap: var(--register-gap); }
 }
 
 .label-rows-stacked dd { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); }
@@ -30,11 +33,12 @@
 .ledger-date { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .ledger-body { display: grid; gap: var(--space-1); min-width: 0; }
 .ledger-title {
-  font: 700 var(--fs-title)/var(--lh-title) var(--font-head); text-wrap: balance;
+  font: 700 var(--fs-title)/var(--lh-title) var(--font-head); text-wrap: balance; max-width: var(--wide);
   text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.18em;
 }
 .ledger-summary {
   font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink-2); text-wrap: pretty;
+  max-width: var(--measure);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
 }
 .ledger-row-brief .ledger-summary { -webkit-line-clamp: 1; }
