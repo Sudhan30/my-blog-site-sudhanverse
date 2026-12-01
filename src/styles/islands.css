@@ -46,7 +46,7 @@
 .cmd-dialog > div { display: flex; flex-direction: column; min-height: 0; max-height: inherit; }
 .cmd-dialog::backdrop,
 .feedback-dialog::backdrop {
-  background: var(--scrim, color-mix(in srgb, var(--sunken) 72%, transparent));
+  background: var(--scrim);
   opacity: 1;
   backdrop-filter: none;
 }
