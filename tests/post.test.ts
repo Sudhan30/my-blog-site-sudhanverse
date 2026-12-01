@@ -401,3 +401,54 @@ test('a quote after a raw br opens with a left mark', async () => {
   const html = await render('One<br>"Quoted" end');
   expect(html).toContain('<br>\u201cQuoted\u201d');
 });
+
+test('links keep an href only for relative, https, http and mailto targets', async () => {
+  const html = await render('[a](javascript:alert(1)) [b](JaVaScRiPt:x) [c](&#106;avascript:x) [d](data:text/html,x) [e](//evil.example) [f](/\\evil.example) [g](vbscript:x)');
+  expect(html).not.toContain('href');
+  for (const word of ['a', 'b', 'c', 'd', 'e', 'f', 'g']) expect(html).toContain(` ${word}`.trimStart());
+  const kept = await render('[d](/ok) [e](#h) [f](./x) [g](../y) [h](https://e.com) [i](http://e.com) [j](mailto:a@b.c) <https://auto.example>');
+  for (const href of ['/ok', '#h', './x', '../y', 'https://e.com', 'http://e.com', 'mailto:a@b.c', 'https://auto.example']) {
+    expect(kept).toContain(`<a class="link-inline" href="${href}">`);
+  }
+});
+
+test('a caption is escaped once, also when the image came from raw HTML', async () => {
+  // Raw HTML alt with a stray "<" and no ">" used to land in the figcaption as markup.
+  const raw = await render('<p><img src="/a.png" alt="x <i onerror=1 y"></p>');
+  expect(raw).toContain('</a> x &lt;i onerror=1 y</figcaption>');
+  expect(raw.slice(raw.indexOf('<figcaption>'))).not.toContain('<i ');
+  // Entities in a raw alt decode once and escape once: nothing doubles, nothing turns into a tag.
+  const entities = await render('<p><img src="/a.png" alt="a &lt;b&gt; &amp;lt; &amp; &copy; it&#39;s"></p>');
+  expect(entities).toContain('</a> a &lt;b&gt; &amp;lt; &amp; © it’s</figcaption>');
+  // An ordinary markdown image is not escaped twice.
+  const plain = await render('![Tom & "Jerry" <b> &amp; more](/a.png)');
+  expect(plain).toContain('</a> Tom &amp; “Jerry” &lt;b&gt; &amp; more</figcaption>');
+  expect(plain).not.toContain('&amp;amp;');
+});
+
+test('Tamil is wrapped in text only, never inside a tag or an attribute value', async () => {
+  const html = await render('<div title="a > b தமிழ்">தமிழ்</div>\n\n<a title="x>தமிழ்" href="/p">தமிழ் link</a>\n\n<!-- தமிழ் -->\n\nPlain தமிழ் text.');
+  expect(html).toContain('<div title="a > b தமிழ்"><span lang="ta">தமிழ்</span></div>');
+  expect(html).toContain('<a title="x>தமிழ்" href="/p"><span lang="ta">தமிழ்</span> link</a>');
+  expect(html).toContain('<!-- தமிழ் -->');
+  expect(html).toContain('Plain <span lang="ta">தமிழ்</span> text.');
+  expect(html).not.toMatch(/="[^"]*<span lang="ta">/);
+});
+
+test('the ten real posts keep their Tamil wrapping and every figure caption', async () => {
+  const {readdir, readFile} = await import('node:fs/promises');
+  const matter = (await import('gray-matter')).default;
+  const files = (await readdir('content/posts')).filter(file => file.endsWith('.md'));
+  expect(files.length).toBe(10);
+  let spans = 0;
+  for (const file of files) {
+    const {content} = matter(await readFile(`content/posts/${file}`, 'utf-8'), {});
+    const html = await render(content);
+    spans += (html.match(/<span lang="ta">/g) ?? []).length;
+    expect(html, file).not.toMatch(/="[^"]*<span lang="ta">/);
+    expect(html, file).not.toContain('&amp;amp;');
+  }
+  expect(spans).toBeGreaterThan(0);
+  const phrase = await render(matter(await readFile('content/posts/babblescribe-private-voice-typing.md', 'utf-8'), {}).content);
+  expect(phrase).toContain('<span lang="ta">');
+});

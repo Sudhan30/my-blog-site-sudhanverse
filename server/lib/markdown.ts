@@ -249,11 +249,46 @@ const IMG_RUN = /<p>\s*((?:<img [^>]*>\s*(?:<br\s*\/?>\s*)?)+)<\/p>/g;
 const altOf = (img: string) => /\balt="([^"]*)"/.exec(img)?.[1] ?? "";
 
 // Tamil runs get their own language so screen readers and the font fallback pick it up.
+// Only text is wrapped. A tag is matched as a whole, with quoted attribute values kept
+// intact (a ">" inside an attribute does not end the tag), and comments, script and style
+// bodies are skipped too.
+const HTML_CHUNK = /(<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\2\s*>|<\/?[A-Za-z][^\s/>]*(?:"[^"]*"|'[^']*'|[^>"'])*>)/gi;
 function wrapTamil(html: string): string {
-    return html
-        .split(/(<[^>]*>)/)
-        .map((part, index) => (index % 2 === 1 ? part : part.replace(/[\u0B80-\u0BFF]+/g, '<span lang="ta">$&</span>')))
-        .join("");
+    const wrap = (text: string) => text.replace(/[\u0B80-\u0BFF]+/g, '<span lang="ta">$&</span>');
+    let out = "";
+    let last = 0;
+    for (const match of html.matchAll(HTML_CHUNK)) {
+        out += wrap(html.slice(last, match.index)) + match[0];
+        last = match.index + match[0].length;
+    }
+    return out + wrap(html.slice(last));
+}
+
+// A link keeps its href only when it is relative or uses https, http or mailto. Any other
+// scheme (javascript:, data:, a scheme hidden behind an entity) renders as plain text.
+// Backslashes, control characters, spaces and a leading // are refused as well: browsers
+// read them as another slash or another host.
+function safeHref(href: string | null | undefined): boolean {
+    if (!href || /[\\\x00-\x20]/.test(href) || href.startsWith("//")) return false;
+    return /^(?:[/#]|\.\.?\/|https?:|mailto:)/i.test(href);
+}
+
+// Alt text goes into a caption as text. It is decoded in one pass (numeric references and the
+// named ones that matter; any other named reference stays as written) and escaped once, so an
+// alt that came from raw HTML cannot add markup and an ordinary one is not escaped twice.
+const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", copy: "\u00a9", hellip: "\u2026", mdash: "\u2014", ndash: "\u2013", times: "\u00d7", rarr: "\u2192", larr: "\u2190", lsquo: "\u2018", rsquo: "\u2019", ldquo: "\u201c", rdquo: "\u201d" };
+const escapeText = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function captionText(alt: string): string {
+    let out = "";
+    let last = 0;
+    for (const m of alt.matchAll(/&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([A-Za-z][A-Za-z0-9]*));/g)) {
+        const code = m[1] ? Number(m[1]) : m[2] ? parseInt(m[2], 16) : null;
+        const char = code !== null ? (code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : "\ufffd") : NAMED[m[3]];
+        out += escapeText(alt.slice(last, m.index));
+        out += char === undefined ? m[0] : escapeText(char);
+        last = m.index + m[0].length;
+    }
+    return out + escapeText(alt.slice(last));
 }
 
 export async function renderMarkdown(content: string): Promise<{ html: string; headings: HeadingItem[] }> {
@@ -276,6 +311,7 @@ export async function renderMarkdown(content: string): Promise<{ html: string; h
     // Every link in a post is an inline link.
     const defaultLink = marked.Renderer.prototype.link;
     renderer.link = function (href: string, title: string | null | undefined, text: string) {
+        if (!safeHref(href)) return text;
         return defaultLink.call(this, href, title, text).replace(/^<a /, '<a class="link-inline" ');
     };
 
@@ -339,7 +375,7 @@ export async function renderMarkdown(content: string): Promise<{ html: string; h
             .map((img) => {
                 const alt = altOf(img);
                 if (!alt) return `<figure class="prose-figure">${img}</figure>`;
-                const caption = smartPunctuation(decodeQuotes(alt));
+                const caption = smartPunctuation(captionText(alt));
                 figure++;
                 return `<figure class="prose-figure" id="fig-${figure}">${img}<figcaption><a class="link-inline" href="#fig-${figure}">Fig. ${figure}.</a> ${caption}</figcaption></figure>`;
             })
