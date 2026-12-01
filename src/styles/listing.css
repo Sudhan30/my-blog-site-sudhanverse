@@ -45,6 +45,7 @@
 .hack-line { display: block; }
 .hack-line + .hack-line { margin-top: var(--space-1); }
 .hack-table td:nth-child(3) { min-width: 12rem; width: 36%; }
+.hack-table td:nth-child(5) { min-width: 5.5rem; }
 .hack-build-title { font: 700 var(--fs-small)/var(--lh-h3) var(--font-head); max-width: none; }
 @media (min-width: 1024px) { .hack-build-title { font-size: var(--fs-h3); } }
 /* The phone rows set the build title at the card title step so four wrapped lines stay readable. */
@@ -61,8 +62,8 @@
   .hack-table { table-layout: fixed; }
   .hack-table th:nth-child(1) { width: 7rem; }
   .hack-table th:nth-child(2) { width: calc(var(--register) + var(--register-gap) - 7rem); }
-  .hack-table th:nth-child(4) { width: 15rem; }
-  .hack-table th:nth-child(5) { width: 8.5rem; }
+  .hack-table th:nth-child(4) { width: 21.2%; }
+  .hack-table th:nth-child(5) { width: 12%; }
   .hack-table th:nth-child(6) { width: 3rem; }
   .hack-table td:nth-child(3) { width: auto; min-width: 0; }
 }
