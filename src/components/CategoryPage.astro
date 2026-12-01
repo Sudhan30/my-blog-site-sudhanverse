@@ -1,32 +1,39 @@
 ---
+// A category as a ledger: head, text tabs, then rows grouped by year. Hackathons also get the results table.
 import Base from '../layouts/Base.astro';
-import Icon from './Icon.astro';
-import PostCard from './PostCard.astro';
-import {ArchiveTrail, ArchiveEmpty} from './react/ArchiveNavigation';
-import {CATEGORY_META, getPostIndex, getPostsByCategory, type PostCategory} from '../../server/lib/posts';
-import {getAllPostStats} from '../../server/routes/api';
-import {CATEGORY_ICON} from '../lib/site';
+import EmptyNote from './EmptyNote.astro';
+import TextTabs from './TextTabs.astro';
+import ListingHead from './listing/ListingHead.astro';
+import YearGroups from './listing/YearGroups.astro';
+import HackathonTable from './listing/HackathonTable.astro';
+import {CATEGORY_META, describeCategory, getPostIndex, getPostsByCategory, type PostCategory} from '../../server/lib/posts';
 interface Props { category: PostCategory }
 const {category} = Astro.props;
-const [posts, index, stats] = await Promise.all([getPostsByCategory(category), getPostIndex(), getAllPostStats()]);
+const [posts, index] = await Promise.all([getPostsByCategory(category), getPostIndex()]);
 const meta = CATEGORY_META[category];
-const pillars = ['open-source', 'hackathon', 'engineering'] as const;
+const sentence = describeCategory(category, posts.length);
+const order: PostCategory[] = ['engineering', 'hackathon', 'open-source'];
+const tabs = [
+  {href: '/#latest', label: 'All', count: index.posts.length},
+  ...order.filter(id => (index.categories[id] || 0) > 0).map(id => ({
+    href: `/category/${CATEGORY_META[id].slug}`,
+    label: CATEGORY_META[id].name,
+    count: index.categories[id],
+    current: id === category,
+  })),
+];
 ---
-<Base title={meta.title} description={meta.description} url={`/category/${meta.slug}`}>
+<Base title={meta.name} description={sentence} url={`/category/${meta.slug}`} noIndex={posts.length === 0}>
   <div class="container page">
-    <header class="page-head">
-      <ArchiveTrail label={meta.label} />
-      <h1 class="page-title">{meta.title}</h1>
-      <p class="page-lede">{meta.description}</p>
-      <nav class="archive-pills" aria-label="Browse by category">
-        <a href="/#latest">All writing <span class="pill-count">{index.posts.length}</span></a>
-        {pillars.map(cat => (
-          <a href={`/category/${CATEGORY_META[cat].slug}`} aria-current={cat === category ? 'page' : undefined}>
-            <Icon name={CATEGORY_ICON[cat]} size={14} /> {CATEGORY_META[cat].label} <span class="pill-count">{index.categories[cat] || 0}</span>
-          </a>
-        ))}
-      </nav>
-    </header>
-    {posts.length ? <ul class="card-grid">{posts.map(post => <PostCard post={post} stats={stats} />)}</ul> : <ArchiveEmpty title="No articles yet" description="Explore the other categories in the writing archive." />}
+    <ListingHead crumbs={[{label: 'Writing', href: '/#latest'}, {label: meta.name}]} title={meta.name} lead={sentence}>
+      <TextTabs label="Browse writing" tabs={tabs} />
+    </ListingHead>
+    <div class="listing-body">
+      {posts.length === 0
+        ? <div class="register-offset"><EmptyNote>Nothing here yet. <a class="link-action in-text" href="/#latest">Browse all writing</a>.</EmptyNote></div>
+        : category === 'hackathon'
+          ? <HackathonTable posts={posts} />
+          : <YearGroups posts={posts} />}
+    </div>
   </div>
 </Base>

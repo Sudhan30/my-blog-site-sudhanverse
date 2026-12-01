@@ -1,25 +1,24 @@
 ---
 import Base from '../../layouts/Base.astro';
-import {ArchiveTrail, ArchiveEmpty} from '../../components/react/ArchiveNavigation';
-import PostRow from '../../components/PostRow.astro';
-import {getPostsByTag} from '../../../server/lib/posts';
-import {getAllPostStats} from '../../../server/routes/api';
+import ListingHead from '../../components/listing/ListingHead.astro';
+import YearGroups from '../../components/listing/YearGroups.astro';
+import {CATEGORY_META, getPostsByTag} from '../../../server/lib/posts';
+import {topicName, topicTitle} from '../../lib/topics';
 
-const tag = decodeURIComponent(Astro.params.tag || '');
-const [posts, stats] = await Promise.all([getPostsByTag(tag), getAllPostStats()]);
+// Use the param as Astro gives it. Never call decodeURIComponent: a lone "%" would throw a 500.
+const tag = Astro.params.tag || '';
+const posts = tag ? await getPostsByTag(tag) : [];
+if (posts.length === 0) return Astro.rewrite('/404');
+const count = posts.length === 1 ? '1 post on this topic.' : `${posts.length} posts on this topic.`;
+const description = `${posts.length === 1 ? '1 post' : `${posts.length} posts`} on ${topicName(tag)}.`;
 ---
-<Base title={`Tag: ${tag}`} description={`Blog posts tagged with ${tag}`} url={`/tag/${encodeURIComponent(tag)}`}>
+<Base title={topicTitle(tag)} description={description} url={`/tag/${encodeURIComponent(tag)}`}>
   <div class="container page">
-    <header class="page-head">
-      <ArchiveTrail label={tag} />
-      <h1 class="page-title">Posts tagged <span class="tag-name">#{tag}</span></h1>
-      <p class="page-lede">{posts.length} post{posts.length === 1 ? '' : 's'}</p>
-    </header>
-    {posts.length > 0 ? (
-      <ul class="post-list">{posts.map(p => <PostRow post={p} stats={stats} />)}</ul>
-    ) : (
-      <ArchiveEmpty title="No posts found for this tag" description="Browse the archive to find another topic." />
-
-    )}
+    <ListingHead crumbs={[{label: 'Writing', href: '/#latest'}, {label: topicTitle(tag)}]} title={topicTitle(tag)} lead={count}>
+      <a class="link-action" href="/#latest">All writing</a>
+    </ListingHead>
+    <div class="listing-body">
+      <YearGroups posts={posts} meta={post => CATEGORY_META[post.category].name} />
+    </div>
   </div>
 </Base>

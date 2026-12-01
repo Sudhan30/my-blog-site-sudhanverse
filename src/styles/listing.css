@@ -1,25 +1,54 @@
-/* Legacy PostRow fallback (for tag pages) */
-.post-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-border); width: 100%; }
-.post-row { border-bottom: 1px solid var(--color-border); }
-.post-row-link { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); gap: 8px 32px; align-items: start; padding: 22px 0; }
-.card-meta { display: flex; flex-direction: column; gap: 4px; font: 500 13px var(--font-family-code); color: var(--muted); }
-.row-category { color: var(--color-accent); font: 600 0.74rem var(--font-family-code); text-transform: uppercase; letter-spacing: 0.04em; }
-.post-row-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.post-row-title-line { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.card-title { margin: 0; font-family: var(--font-family-display); font-size: 1.35rem; line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; }
-.post-row-link:hover .card-title { color: var(--color-accent); }
-.card-excerpt { margin: 0; max-width: 68ch; color: var(--color-text-secondary); font-size: 15px; line-height: 1.6; }
-.post-row-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+/* Listing pages: category, hackathons, tag. Built on the Register tokens.
+   About and the 404 add their rules to this file later. */
 
-/* ---------- Listing & Category Pages ---------- */
-.page { padding-top: 40px; }
-.page-head { margin-bottom: 32px; }
-.page-title { margin: 16px 0 0; font-family: var(--font-family-display); font-size: clamp(2rem, 4.5vw, 2.85rem); line-height: 1.08; letter-spacing: -0.04em; font-weight: 800; }
-.page-lede { margin: 12px 0 0; max-width: 62ch; color: var(--color-text-secondary); font-size: 1.05rem; }
-.tag-name { color: var(--color-accent); }
-.empty { padding: 48px 0; }
+/* ---------- Head ---------- */
+.listing-title { margin-top: var(--space-4); }
+.listing-lead { margin-top: var(--space-4); }
+.listing-extra { margin-top: var(--space-8); }
+.listing-extra:empty { display: none; }
+.listing-body { margin-top: var(--space-12); }
+@media (max-width: 639px) { .listing-body { margin-top: var(--space-8); } }
 
+/* ---------- Year groups ---------- */
+.listing-group + .listing-group { margin-top: var(--space-14); }
+.listing-year { margin-bottom: var(--space-4); font-variant-numeric: tabular-nums; }
 
-@media (max-width: 639px) {
-  .post-row-link { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+/* ---------- Hackathons ---------- */
+.hack-table-wrap { display: none; }
+.hack-list { display: block; }
+.hack-row { display: grid; gap: var(--space-1); padding-block: var(--space-4); }
+.hack-meta { margin-top: var(--space-1); }
+.hack-build-link { display: block; }
+
+@media (min-width: 720px) {
+  .hack-table-wrap { display: block; }
+  .hack-list { display: none; }
 }
+
+.hack-table {
+  width: 100%; border-collapse: collapse; table-layout: auto;
+  font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.hack-table th {
+  padding: 0 var(--space-4) var(--space-3) 0; text-align: left; vertical-align: bottom;
+  font-weight: 600; white-space: nowrap; border-bottom: 1px solid var(--ink);
+}
+.hack-table td {
+  padding: var(--space-4) var(--space-4) var(--space-4) 0; vertical-align: top;
+  border-bottom: 1px solid var(--border); overflow-wrap: normal; word-break: normal;
+}
+.hack-table th:last-child, .hack-table td:last-child { padding-right: 0; }
+.hack-date { white-space: nowrap; color: var(--ink-3); }
+.hack-result { font-weight: 600; white-space: nowrap; }
+.hack-line { display: block; }
+.hack-table td:nth-child(3) { min-width: 15rem; width: 36%; }
+.hack-build-title { font: 700 var(--fs-small)/var(--lh-h3) var(--font-head); max-width: none; }
+@media (min-width: 1024px) { .hack-build-title { font-size: var(--fs-h3); } }
+/* The phone rows set the build title at the card title step so four wrapped lines stay readable. */
+.hack-list .ledger-title { font-size: var(--fs-h3); line-height: var(--lh-h3); }
+.hack-summary {
+  margin-top: var(--space-1);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden;
+}
+.hack-build-link:hover .hack-build-title,
+.hack-build-link:focus-visible .hack-build-title { text-decoration-line: underline; }
