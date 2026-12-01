@@ -140,14 +140,15 @@ test('about holds the exact copy, every ledger link and the privacy rows', async
   expect(html).toContain('Analytics are off unless you allowed them. Turn on JavaScript to change this.');
   expect(html).toContain('Only with your OK. IP addresses are anonymised.');
   expect(html).toContain('Only with your OK. Pages viewed, the referring page, links clicked, scroll depth, time on page, browser and window size, under a random ID stored in this browser.');
-  expect(html).toContain('<dt>Cloudflare Web Analytics</dt>');
+  expect(html).toContain('<dt>Cloudflare</dt>');
+  expect(html).not.toContain('Cloudflare Web Analytics');
   expect(page.html).toContain('I’m Sudharsana Rajasekaran');
   expect(page.html).toContain('<dt>This site’s own log</dt>');
-  expect(html).toContain('A page counter without cookies, added by the network in front of this site. It loads on every visit.');
-  expect(html).toContain('A random ID and the name you choose are kept in this browser.');
-  expect(html).toContain('Set in Charis SIL, Sofia Sans, Sofia Sans Condensed, Sofia Sans Semi Condensed, Commit Mono and Tiro Tamil, all under the SIL Open Font License 1.1.');
+  expect(html).toContain('The network in front of this site adds two things on every visit: a page counter without cookies and a short script that tells browsers from bots.');
+  expect(html).toContain('A random ID and the name you choose are kept in this browser, and sent with a like or a comment.');
+  expect(html).toContain('Set in Charis SIL, Sofia Sans, Sofia Sans Condensed, Sofia Sans Semi Condensed, Commit Mono and Tiro Tamil, all under the SIL Open Font License 1.1. Built with Astro.</p>');
   expect(html).not.toContain('All five');
-  expect(html).toContain('As of December 2026.');
+  expect(html).toContain('As of December 2026, requests come in through a K3s cluster at home');
   expect((html.match(/target="_blank" rel="noopener"/g) || []).length).toBeGreaterThanOrEqual(3);
 });
 
@@ -167,6 +168,69 @@ test('404 for a hostile path is escaped and keeps its pinned strings', async () 
   expect(page.html).toContain('href="/#latest"');
   expect(page.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
   expect(page.html).toContain('data-open-search hidden');
+});
+
+test('404 cuts a 300 character path to 96 characters and an ellipsis', async () => {
+  const page = await renderPage(posts, `/${'a'.repeat(299)}`);
+  const shown = page.html.match(/<code class="missing-path">([^<]*)<\/code>/)![1];
+  expect(shown).toBe(`/${'a'.repeat(95)}\u2026`);
+  expect(Array.from(shown).length).toBe(97);
+  const short = await renderPage(posts, `/${'b'.repeat(95)}`);
+  expect(short.html).toContain(`<code class="missing-path">/${'b'.repeat(95)}</code>`);
+});
+
+test('404 newest posts are brief rows with the category as meta', async () => {
+  const page = await renderPage([{slug: 'a1', title: 'A one', date: '2026-02-01', readTime: 5, excerpt: 'Hidden'}, {slug: 'h1', title: 'H one', category: 'hackathon', date: '2026-01-01'}], '/nope');
+  expect(page.html).toContain('ledger-row ledger-row-brief');
+  expect(page.html).toMatch(/<span class="ledger-meta">Engineering, \d+ min/);
+  expect(page.html).toMatch(/<span class="ledger-meta">Hackathons, \d+ min/);
+});
+
+test('category aliases and other letter case redirect with a 301 to the canonical address', async () => {
+  const paths = ['/category/hackathon', '/category/Engineering', '/category/blog', '/category/OpenSource', '/category/hackathons', '/category/engineering', '/category/nothing'];
+  const pages = await renderPages([...posts, ...hacks], paths);
+  expect(pages['/category/hackathon'].status).toBe(301);
+  expect(pages['/category/hackathon'].headers.location).toBe('/category/hackathons');
+  expect(pages['/category/Engineering'].status).toBe(301);
+  expect(pages['/category/Engineering'].headers.location).toBe('/category/engineering');
+  expect(pages['/category/blog'].headers.location).toBe('/category/engineering');
+  expect(pages['/category/OpenSource'].headers.location).toBe('/category/open-source');
+  expect(pages['/category/hackathons'].status).toBe(200);
+  expect(pages['/category/engineering'].status).toBe(200);
+  expect(pages['/category/nothing'].status).toBe(404);
+});
+
+test('the short category addresses still render', async () => {
+  const pages = await renderPages([...posts, ...hacks], ['/engineering', '/hackathons', '/open-source']);
+  expect(pages['/engineering'].status).toBe(200);
+  expect(pages['/hackathons'].status).toBe(200);
+  expect(pages['/open-source'].status).toBe(200);
+});
+
+test('a double encoded tag is a 404, a plain one is 200', async () => {
+  const pages = await renderPages(posts, ['/tag/android', '/tag/%2561ndroid', '/tag/100%25']);
+  expect(pages['/tag/android'].status).toBe(200);
+  expect(pages['/tag/%2561ndroid'].status).toBe(404);
+  expect(pages['/tag/100%25'].status).toBe(404);
+});
+
+test('a tag page has no breadcrumb, only the title, the sentence and All writing', async () => {
+  const {html} = await renderPage(posts, '/tag/android');
+  const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+  expect(main).not.toContain('aria-label="Breadcrumb"');
+  expect(main).toContain('All writing');
+  const category = await renderPage(posts, '/category/engineering');
+  expect(category.html).toContain('aria-label="Breadcrumb"');
+});
+
+test('the hackathons page has both renderings, a row header and no repeated track badge', async () => {
+  const {html} = await renderPage([...hacks, {slug: 'storm', title: 'Recall Storm: Memory', category: 'hackathon', date: '2026-09-01', event: 'Gemini Hack · Track 1: Million Token Engineering', badge: 'Million Token Track'}], '/category/hackathons');
+  expect(html).toContain('class="ledger hack-table-wrap"');
+  expect(html).toContain('<ul class="ledger hack-list">');
+  expect(html.match(/<th scope="row">/g)!.length).toBe(3);
+  const storm = html.match(/<tr>(?:(?!<\/tr>)[\s\S])*\/post\/storm[\s\S]*?<\/tr>/)![0];
+  expect(storm).toContain('Track 1: Million Token Engineering');
+  expect(storm).not.toContain('Million Token Track');
 });
 
 test('404 echoes the path without a trailing slash and keeps the canonical a valid URL', async () => {

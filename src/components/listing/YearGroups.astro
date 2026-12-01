@@ -20,7 +20,7 @@ for (const post of posts) {
 ---
 {groups.map(group => (
   <section class="listing-group" aria-labelledby={`year-${group.year || 'undated'}`}>
-    <h2 class="title-section listing-year" id={`year-${group.year || 'undated'}`}>{group.year || 'Undated'}</h2>
+    <h2 class="title-sub listing-year" id={`year-${group.year || 'undated'}`}>{group.year || 'Undated'}</h2>
     <ul class="ledger ledger-register">
       {group.rows.map(post => <LedgerRow post={post} dateStyle="day" meta={meta?.(post)} />)}
     </ul>

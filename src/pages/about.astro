@@ -10,6 +10,7 @@ const bio = 'Sudharsana Rajasekaran is a Staff Data Engineer who builds data pla
 // The meta description is the first paragraph without the role clause, so it names no employer, city or years.
 const description = 'Sudharsana Rajasekaran builds data platforms and writes up AI agents, an Android app for private voice typing and a home cluster as first hand build logs.';
 
+const colophonHosting = `As of December 2026, ${HOSTING_NOTE.charAt(0).toLowerCase()}${HOSTING_NOTE.slice(1)}`;
 const hrefOf = (link: AboutLink) => (link.slug ? `/post/${link.slug}` : link.href ?? '#');
 ---
 <Base title="About" description={description} url="/about">
@@ -48,12 +49,12 @@ const hrefOf = (link: AboutLink) => (link.slug ? `/post/${link.slug}` : link.hre
     </section>
 
     <section class="about-section" id="privacy" aria-labelledby="privacy-title">
-      <div class="register-offset"><h2 class="title-section" id="privacy-title">Privacy</h2></div>
+      <h2 class="title-section register-offset" id="privacy-title">Privacy</h2>
       <LabelRows width="register" class="about-privacy">
         <div class="label-row"><dt>Google Analytics</dt><dd><span class="label-line">Only with your OK. IP addresses are anonymised.</span></dd></div>
         <div class="label-row"><dt>{displayText("This site's own log")}</dt><dd><span class="label-line">Only with your OK. Pages viewed, the referring page, links clicked, scroll depth, time on page, browser and window size, under a random ID stored in this browser.</span></dd></div>
-        <div class="label-row"><dt>Cloudflare Web Analytics</dt><dd><span class="label-line">A page counter without cookies, added by the network in front of this site. It loads on every visit.</span></dd></div>
-        <div class="label-row"><dt>Likes and comments</dt><dd><span class="label-line">A random ID and the name you choose are kept in this browser.</span></dd></div>
+        <div class="label-row"><dt>Cloudflare</dt><dd><span class="label-line">The network in front of this site adds two things on every visit: a page counter without cookies and a short script that tells browsers from bots.</span></dd></div>
+        <div class="label-row"><dt>Likes and comments</dt><dd><span class="label-line">A random ID and the name you choose are kept in this browser, and sent with a like or a comment.</span></dd></div>
       </LabelRows>
       <div class="about-consent register-offset">
         <p class="about-body" id="analytics-state" aria-live="polite">Analytics are off unless you allowed them. Turn on JavaScript to change this.</p>
@@ -63,9 +64,8 @@ const hrefOf = (link: AboutLink) => (link.slug ? `/post/${link.slug}` : link.hre
 
     <section class="about-section register-offset" aria-labelledby="colophon-title">
       <h2 class="title-section" id="colophon-title">Colophon</h2>
-      <p class="about-body">Set in Charis SIL, Sofia Sans, Sofia Sans Condensed, Sofia Sans Semi Condensed, Commit Mono and Tiro Tamil, all under the SIL Open Font License 1.1.</p>
-      <p class="about-body">Built with Astro.</p>
-      <p class="about-body">{HOSTING_NOTE} As of December 2026.</p>
+      <p class="about-body">Set in Charis SIL, Sofia Sans, Sofia Sans Condensed, Sofia Sans Semi Condensed, Commit Mono and Tiro Tamil, all under the SIL Open Font License 1.1. Built with Astro.</p>
+      <p class="about-body">{colophonHosting}</p>
     </section>
   </div>
 </Base>

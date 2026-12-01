@@ -1,13 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
 import LedgerRow from '../components/LedgerRow.astro';
-import {getPostIndex} from '../../server/lib/posts';
+import {CATEGORY_META, getPostIndex} from '../../server/lib/posts';
 
 Astro.response.status = 404;
 const raw = Astro.originPathname.length > 1 ? Astro.originPathname.replace(/\/$/, '') : Astro.originPathname;
 // Decode for display only. A bad percent sequence falls back to the raw value, never a 500.
-let shown = raw;
-try { shown = decodeURIComponent(raw); } catch { shown = raw; }
+let decoded = raw;
+try { decoded = decodeURIComponent(raw); } catch { decoded = raw; }
+// A long path is cut at 96 characters so the plate never fills the screen.
+const chars = Array.from(decoded);
+const shown = chars.length > 96 ? `${chars.slice(0, 96).join('')}\u2026` : decoded;
 // The canonical never carries markup characters from the URL.
 const canonicalPath = raw.replace(/%(?![0-9A-Fa-f]{2})/g, '%25').replace(/[^A-Za-z0-9\-._~!$&()*+,;=:@\/%]/gu, c => { try { return encodeURIComponent(c); } catch { return ''; } });
 const newest = (await getPostIndex()).posts.slice(0, 5);
@@ -16,7 +19,8 @@ const newest = (await getPostIndex()).posts.slice(0, 5);
   <div class="container page">
     <div class="register-offset missing-head">
       <h1 class="title-display">Page not found</h1>
-      <p class="lead missing-line">This dependency did not resolve. <code class="missing-path">{shown}</code></p>
+      <p class="lead">This dependency did not resolve.</p>
+      <p class="missing-path-line"><code class="missing-path">{shown}</code></p>
       <div class="missing-actions">
         <button type="button" class="btn btn-secondary" data-open-search hidden>Search</button>
         <a class="link-action" href="/#latest">All writing</a>
@@ -24,9 +28,9 @@ const newest = (await getPostIndex()).posts.slice(0, 5);
     </div>
     {newest.length > 0 && (
       <section class="missing-newest register-offset" aria-labelledby="missing-newest-title">
-        <div class="missing-newest-head"><h2 class="title-section" id="missing-newest-title">Newest posts</h2></div>
+        <h2 class="title-section missing-newest-head" id="missing-newest-title">Newest posts</h2>
         <ul class="ledger">
-          {newest.map(post => <LedgerRow post={post} dateStyle="short" summary={false} />)}
+          {newest.map(post => <LedgerRow post={post} dateStyle="short" summary={false} lines={1} meta={CATEGORY_META[post.category].name} />)}
         </ul>
       </section>
     )}

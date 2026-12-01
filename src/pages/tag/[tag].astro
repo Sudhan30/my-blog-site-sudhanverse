@@ -5,23 +5,20 @@ import YearGroups from '../../components/listing/YearGroups.astro';
 import {CATEGORY_META, getPostsByTag} from '../../../server/lib/posts';
 import {topicName, topicTitle} from '../../lib/topics';
 
-// Use the param as Astro gives it first. The one extra decode below runs inside try and catch: a bare decodeURIComponent on a lone "%" would throw a 500.
-const given = Astro.params.tag || '';
-const safeDecode = (value: string) => { try { return decodeURIComponent(value); } catch { return value; } };
-let tag = given;
-let posts = tag ? await getPostsByTag(tag) : [];
-// Astro leaves %2B, %26 and %2F encoded in params, so a tag such as "c++" needs one more decode.
-if (posts.length === 0 && given) {
-  tag = safeDecode(given);
-  posts = tag === given ? [] : await getPostsByTag(tag);
-}
+// Astro decodes the param more than once and leaves %2B, %26 and %2F encoded, so neither form is the real
+// tag. Decode the raw address segment exactly once: "c%2B%2B" is "c++", and "%2561ndroid" is the text
+// "%61ndroid", which names no tag, so a double encoded address is a 404 and never a duplicate page.
+const rawSegment = new URL(Astro.request.url).pathname.split('/')[2] || '';
+let tag = '';
+try { tag = decodeURIComponent(rawSegment); } catch { tag = ''; }
+const posts = tag ? await getPostsByTag(tag) : [];
 if (posts.length === 0) return Astro.rewrite('/404');
 const count = posts.length === 1 ? '1 post on this topic.' : `${posts.length} posts on this topic.`;
 const description = `${posts.length === 1 ? '1 post' : `${posts.length} posts`} on ${topicName(tag)}.`;
 ---
 <Base title={topicTitle(tag)} description={description} url={`/tag/${encodeURIComponent(tag)}`}>
   <div class="container page">
-    <ListingHead crumbs={[{label: 'Writing', href: '/#latest'}, {label: topicTitle(tag)}]} title={topicTitle(tag)} lead={count}>
+    <ListingHead title={topicTitle(tag)} lead={count}>
       <a class="link-action" href="/#latest">All writing</a>
     </ListingHead>
     <div class="listing-body">
