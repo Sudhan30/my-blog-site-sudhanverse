@@ -1,11 +1,11 @@
 // Build the three BabbleScribe composites from fresh app renders.
 // Usage: bun scripts/make-babblescribe-composites.mjs <source-dir> [out-dir]
 // Needs playwright-core (already a dependency), a Chromium (set CHROME to its
-// path), and the pngquant and optipng programs on PATH.
+// path), and the pngquant, optipng and ImageMagick convert programs on PATH.
 // Run the impeccable embed-prompt command on each output afterwards: this script rewrites the files and drops the provenance text.
 import { chromium } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, statSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, statSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +17,8 @@ if (!process.argv[2]) {
   console.error('usage: bun scripts/make-babblescribe-composites.mjs <source-dir> [out-dir]');
   process.exit(1);
 }
+
+mkdirSync(out, { recursive: true });
 
 const W = 2400;
 const H = 1350; // exactly 16 by 9
@@ -50,7 +52,7 @@ function screensHtml(files, screenH, gap) {
 }
 
 // Floating mic pills: crop the pill with even padding, two columns, name under each.
-const PILL = { x: 128, y: 1346, w: 824, h: 262 }; // source pixels, 40px padding round a 744 by 168 pill
+const PILL = { x: 128, y: 1346, w: 824, h: 248 }; // source pixels: the 744 by 168 pill at 168,1386 plus 40px on every side
 const states = [
   ['recording', 'Recording'],
   ['transcribing', 'Transcribing'],
@@ -60,8 +62,8 @@ const states = [
 ];
 function micHtml() {
   const scale = 1.0;
-  const tw = Math.round(PILL.w * scale);
-  const th = Math.round(PILL.h * scale);
+  const tw = Math.round(PILL.w * scale) + 2; // + the two 1px borders, so the padding stays even
+  const th = Math.round(PILL.h * scale) + 2;
   const capH = 38;
   const capGap = 26;
   const colGap = 100;
@@ -94,7 +96,7 @@ const jobs = [
 const tmp = mkdtempSync(join(tmpdir(), 'bs-composites-'));
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || `${process.env.HOME}/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome`,
-  args: ['--no-sandbox'],
+  args: ['--no-sandbox', '--disable-lcd-text'],
 });
 try {
   for (const job of jobs) {
@@ -110,7 +112,7 @@ try {
     for (const width of [2400, 2160, 1920, 1760, 1600]) {
       const height = (width * 9) / 16;
       execFileSync('convert', [raw, '-resize', `${width}x${height}!`, '-strip', join(tmp, 'sized.png')]);
-      execFileSync('pngquant', ['--quality=70-95', '--speed', '1', '--force', '--output', target, join(tmp, 'sized.png')]);
+      execFileSync('pngquant', ['256', '--nofs', '--speed', '1', '--force', '--output', target, join(tmp, 'sized.png')]);
       execFileSync('optipng', ['-quiet', '-o5', target]);
       const size = statSync(target).size;
       console.log(`${job.file} ${width}x${height} ${size} bytes`);
@@ -122,3 +124,5 @@ try {
   await browser.close();
   rmSync(tmp, { recursive: true, force: true });
 }
+console.log('\nNow record where each file came from. Run for each file:');
+for (const job of jobs) console.log(`  impeccable embed-prompt ${join(out, job.file)} --prompt "<origin text>"`);
