@@ -15,6 +15,7 @@ export default function Feedback() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const id = useId();
   const titleId = `${id}-title`;
@@ -23,7 +24,11 @@ export default function Feedback() {
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // On a pointer device a field is the first stop; on touch it would raise the keyboard.
+      if (window.matchMedia('(pointer: fine)').matches) nameRef.current?.focus();
+    }
     else if (!open && dialog.open) dialog.close();
   }, [open, mounted]);
 
@@ -31,7 +36,10 @@ export default function Feedback() {
     setMounted(true);
     setOpen(true);
   };
-  const close = () => setOpen(false);
+  const close = () => {
+    setOpen(false);
+    setNote(null);
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -81,7 +89,10 @@ export default function Feedback() {
           ref={dialogRef}
           className="feedback-dialog"
           aria-labelledby={titleId}
-          onClose={() => setOpen(false)}
+          onClose={() => {
+            setOpen(false);
+            setNote(null);
+          }}
           onClick={onDialogClick}
         >
           <div className="feedback-head">
@@ -94,6 +105,7 @@ export default function Feedback() {
               <label className="feedback-label" htmlFor={`${id}-name`}>Name <span className="feedback-optional">(optional)</span></label>
               <input
                 id={`${id}-name`}
+                ref={nameRef}
                 className="field feedback-field"
                 type="text"
                 name="name"

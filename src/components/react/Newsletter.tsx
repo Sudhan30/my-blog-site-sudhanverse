@@ -76,6 +76,9 @@ export default function Newsletter({layout = 'stack', label}: Props) {
           </button>
         </div>
       </form>
+      <noscript>
+        <p className="newsletter-nojs text-small">Subscribing needs JavaScript. The <a className="link-inline" href="/rss.xml">RSS feed</a> works without it.</p>
+      </noscript>
       <p id={noteId} className="form-note" role="status" data-state={note?.kind}>{note?.text}</p>
     </div>
   );

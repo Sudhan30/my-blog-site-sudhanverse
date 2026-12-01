@@ -33,7 +33,7 @@ export default function PostActions({slug, likes, comments = 0}: Props) {
           {e.liked ? 'Applauded' : 'Applaud'}
           {e.likes > 0 && <span className="post-actions-count">{e.likes}</span>}
         </button>
-        <button type="button" className="btn btn-text" onClick={copy}>
+        <button type="button" className="btn btn-text post-actions-copy" onClick={copy}>
           {copied ? 'Copied' : 'Copy link'}
         </button>
       </div>
