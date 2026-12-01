@@ -63,12 +63,12 @@ const hasPosts = index.posts.length > 0;
               {selected.map(row => (
                 <div class="label-row">
                   <dt>{row.label}</dt>
-                  <dd><a class="link-action in-text" href={row.href}>{row.name}</a>{row.rest}</dd>
+                  <dd><a class="link-action in-text" href={row.href}>{row.name}</a>{displayText(row.rest)}</dd>
                 </div>
               ))}
             </LabelRows>
           )}
-          <p class="hero-box-foot"><a class="link-action" href="#latest">All {index.posts.length} posts</a></p>
+          <p class="hero-box-foot"><a class="link-action" href="#latest">{index.posts.length === 1 ? '1 post' : `All ${index.posts.length} posts`}</a></p>
         </aside>
       )}
     </section>
@@ -80,7 +80,7 @@ const hasPosts = index.posts.length > 0;
         <h2 class="title-section" id="archive-title">Writing</h2>
         <form class="archive-filter" action="/#latest" method="get" role="search" aria-label="Search writing">
           {active && <input type="hidden" name="category" value={active.id} />}
-          <label class="visually-hidden" for="archive-search">Search titles, topics and summaries</label>
+          <label class="visually-hidden" for="archive-search">Search titles and topics</label>
           <input class="field archive-field" type="search" id="archive-search" name="q" value={query} maxlength="160" placeholder="Search titles and topics" />
           <button class="btn btn-secondary" type="submit">Filter</button>
         </form>
@@ -106,7 +106,7 @@ const hasPosts = index.posts.length > 0;
       </ul>
 
       {posts.length === 0 && (
-        <EmptyNote class="archive-empty">{hasPosts ? 'Nothing matches that search. Try fewer words or another category.' : 'There are no posts yet.'}</EmptyNote>
+        <EmptyNote class="archive-empty">{hasPosts ? 'Try fewer words or another category.' : 'There are no posts yet.'}</EmptyNote>
       )}
     </section>
 
