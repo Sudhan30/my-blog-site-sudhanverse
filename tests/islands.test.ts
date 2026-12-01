@@ -10,6 +10,15 @@ import {
   searchTerms,
   type SearchEntry,
 } from '../src/components/react/search';
+import {
+  EMPTY_LINE,
+  LOAD_ERROR,
+  SUMMARY_TITLE,
+  countLabel,
+  pageLabel,
+  showThreadControls,
+  summaryMeta,
+} from '../src/components/react/thread';
 import {renderRealPages} from './helpers';
 
 const entry = (over: Partial<SearchEntry> & {slug: string}): SearchEntry => ({
@@ -124,4 +133,35 @@ test('the island copy matches the spec', async () => {
     expect(newsletter).toContain(text);
   for (const text of ['Applaud', 'Applauded', 'Copy link', 'Copied', 'Link copied']) expect(actions).toContain(text);
   for (const text of ['Search posts', 'No posts match.', 'data-open-search', "role=\"combobox\"", 'aria-activedescendant', 'role="status"']) expect(search).toContain(text);
+});
+
+test('the count, sort control and summary wait for two comments', () => {
+  expect(showThreadControls(0)).toBe(false);
+  expect(showThreadControls(1)).toBe(false);
+  expect(showThreadControls(2)).toBe(true);
+  expect(countLabel(1)).toBe('');
+  expect(countLabel(3)).toBe('3');
+});
+
+test('the summary meta line uses the short date in UTC', () => {
+  expect(summaryMeta(3, '2026-12-01T03:00:00Z')).toBe('From 3 comments, updated Dec 1, 2026.');
+  expect(summaryMeta(3, '2026-12-01T23:59:00-08:00')).toBe('From 3 comments, updated Dec 2, 2026.');
+  expect(summaryMeta(5, 'not a date')).toBe('From 5 comments.');
+  expect(pageLabel(2, 3)).toBe('Page 2 of 3');
+});
+
+test('the comments copy matches the spec', async () => {
+  expect(SUMMARY_TITLE).toBe('Summary of the comments, written by a local AI model');
+  expect(EMPTY_LINE).toBe('No comments yet. Leave the first one.');
+  expect(LOAD_ERROR).toBe('Comments could not be loaded. Check your connection and reload the page.');
+  const source = await readFile('src/components/react/Comments.tsx', 'utf8');
+  for (const text of ['aria-label="AI summary of the comments"', 'placeholder="Write a comment"', 'Loading comments', 'Post comment', "scrollIntoView({behavior: 'auto'})"])
+    expect(source).toContain(text);
+  expect(source).not.toMatch(/avatar|Icon|astryx/i);
+});
+
+test('a post page ships the comments section id before hydration', async () => {
+  const {html} = (await renderRealPages(['/post/text-to-sql-agent']))['/post/text-to-sql-agent'];
+  expect(html).toContain('id="comments-section"');
+  expect(html).toMatch(/<h2 class="title-section"[^>]*>Comments/);
 });
