@@ -14,7 +14,7 @@ import {renderPostInteractiveWidget} from '../../../server/templates/interactive
 import {PERSON, ROLE, AUTHOR, SITE_URL} from '../../lib/site';
 import {dateLong} from '../../lib/format';
 import {postFacts, splitHighlight} from '../../lib/facts';
-import {displayText} from '../../lib/punctuation';
+import {displayText, smartPunctuation} from '../../lib/punctuation';
 import {topicName} from '../../lib/topics';
 import '../../styles/labs.css';
 
@@ -49,7 +49,7 @@ const rest = splitAt === -1 ? '' : html.slice(splitAt);
 const facts = postFacts(post).map(fact => ({...fact, lines: fact.lines.map(displayText)}));
 const keyFacts = (post.highlights || []).map(item => {
   const {key, lines} = splitHighlight(item);
-  return {key: key ? displayText(key) : null, lines: lines.map(displayText)};
+  return {key: key ? smartPunctuation(key) : null, lines: lines.map(smartPunctuation)};
 }).filter(item => item.lines.length > 0);
 const titleIsLong = post.title.length > 60;
 const jsonLd = {
@@ -81,13 +81,13 @@ const coverIsDiagram = !!post.cover && /\.svg(\?|$)/i.test(post.cover);
       <header class="article-head">
         <Breadcrumb items={[{label: 'Writing', href: '/#latest'}, {label: category.name, href: `/category/${category.slug}`}]} />
         <h1 class:list={['title-display', 'article-title', titleIsLong && 'is-long']}>{displayText(post.title).split(' ').map((word, index) => <>{index > 0 && ' '}{word.length > 1 && word.includes('-') ? <span class="nb">{word}</span> : word}</>)}</h1>
-        <p class="lead article-lead">{displayText(post.excerpt)}</p>
+        <p class="lead article-lead">{smartPunctuation(post.excerpt)}</p>
       </header>
 
       <aside class="register register-side" aria-label="About this post">
         <LabelRows layout="stacked" rows={facts} class="facts" />
         {showContents && (
-          <details id="article-contents" class="contents">
+          <details id="article-contents" class="contents" open>
             <summary class="title-label contents-summary">Contents</summary>
             <div class="contents-track">
               <span class="gauge-mark" aria-hidden="true"></span>
@@ -100,7 +100,7 @@ const coverIsDiagram = !!post.cover && /\.svg(\?|$)/i.test(post.cover);
               </ol>
             </div>
           </details>
-          <script is:inline>document.getElementById('article-contents').open = matchMedia('(min-width: 1160px)').matches;</script>
+          <script is:inline>if (!matchMedia('(min-width: 1160px)').matches) document.getElementById('article-contents').open = false;</script>
         )}
       </aside>
 
@@ -110,8 +110,16 @@ const coverIsDiagram = !!post.cover && /\.svg(\?|$)/i.test(post.cover);
           <ul class="keyfacts-list">
             {keyFacts.map(item => (
               <li class="keyfacts-item">
-                {item.key && <strong class="keyfacts-key">{item.key}</strong>}
-                {item.lines.map(line => <span class="keyfacts-line">{line}</span>)}
+                {item.key && item.lines.length === 1 ? (
+                  <p class="keyfacts-run"><strong class="keyfacts-key">{item.key}:</strong> {item.lines[0]}</p>
+                ) : item.key ? (
+                  <>
+                    <strong class="keyfacts-key keyfacts-key-block">{item.key}</strong>
+                    {item.lines.map(line => <span class="keyfacts-line">{line}</span>)}
+                  </>
+                ) : (
+                  item.lines.map(line => <p class="keyfacts-run">{line}</p>)
+                )}
               </li>
             ))}
           </ul>
@@ -126,7 +134,6 @@ const coverIsDiagram = !!post.cover && /\.svg(\?|$)/i.test(post.cover);
               <span class="media-play"><Icon name="play" size={16} filled />Play the demo</span>
             </a>
           </div>
-          <figcaption class="media-caption"><a class="link-inline" href={post.video}>Open video file</a></figcaption>
         </figure>
       ) : post.cover && !coverInBody ? (
         <figure class="media media-cover">

@@ -102,9 +102,14 @@ test('tables sit in a focusable scroll region with column scopes', async () => {
 
 test('code block head holds the language word and a Copy button, with no window dots', async () => {
   const html = await render('```sql\nselect 1;\n```');
-  expect(html).toContain('<div class="code-block-head"><span class="code-block-lang">SQL</span><button type="button" class="code-copy btn btn-text">Copy</button></div>');
+  expect(html).toContain('<div class="code-block-head"><span class="code-block-lang">SQL</span><button type="button" class="code-copy btn btn-text" hidden>Copy</button></div>');
   expect(html).toContain('--shiki-light:var(--ink)');
   expect(html).not.toMatch(/#[0-9a-f]{6}/i);
+});
+
+test('the copy button is emitted hidden so it does nothing with scripts off', async () => {
+  const html = await render('```sql\nselect 1;\n```');
+  expect(html).toMatch(/<button type="button" class="code-copy btn btn-text" hidden>/);
 });
 
 test('code comments are not italic and keywords use the accent token', async () => {
@@ -170,16 +175,36 @@ test('contents shows with three sections and is absent with fewer', async () => 
   expect(pages['/post/two'].html).not.toContain('id="article-contents"');
 });
 
-test('key facts: key in bold, no key plain, extra lines on their own line', async () => {
-  const page = await renderPage([{
-    slug: 'kf', highlights: ['Stack: Ollama · Postgres', 'A plain sentence without a key'],
-  }], '/post/kf');
+test('key facts: a key with one value runs in a sentence', async () => {
+  const page = await renderPage([{slug: 'kf1', highlights: ['Works offline: speech models run on the phone']}], '/post/kf1');
   expect(page.html).toContain('>Key facts</h2>');
-  expect(page.html).toContain('<strong class="keyfacts-key">Stack</strong>');
+  expect(page.html).toContain('<p class="keyfacts-run"><strong class="keyfacts-key">Works offline:</strong> speech models run on the phone</p>');
+  expect((await renderPage([{slug: 'nokf'}], '/post/nokf')).html).not.toContain('Key facts');
+});
+
+test('key facts: a key with several values keeps the key on its own line', async () => {
+  const page = await renderPage([{slug: 'kf2', highlights: ['Stack: Ollama · Postgres']}], '/post/kf2');
+  expect(page.html).toContain('<strong class="keyfacts-key keyfacts-key-block">Stack</strong>');
   expect(page.html).toContain('<span class="keyfacts-line">Ollama</span>');
   expect(page.html).toContain('<span class="keyfacts-line">Postgres</span>');
-  expect(page.html).toContain('<span class="keyfacts-line">A plain sentence without a key</span>');
-  expect((await renderPage([{slug: 'nokf'}], '/post/nokf')).html).not.toContain('Key facts');
+  expect(page.html).not.toContain('keyfacts-run"><strong');
+});
+
+test('key facts: a keyless item is a plain sentence', async () => {
+  const page = await renderPage([{slug: 'kf3', highlights: ['A plain sentence without a key']}], '/post/kf3');
+  expect(page.html).toContain('<p class="keyfacts-run">A plain sentence without a key</p>');
+  expect(page.html).not.toContain('keyfacts-key');
+});
+
+test('the standfirst goes through smartPunctuation', async () => {
+  const page = await renderPage([{slug: 'sf', excerpt: 'It is "quoted" text.'}], '/post/sf');
+  expect(page.html).toContain('It is \u201cquoted\u201d text.');
+});
+
+test('the contents details is open in the HTML', async () => {
+  const page = await renderPage([fx({body: sections(3)})], '/post/fx');
+  expect(page.html).toMatch(/<details id="article-contents" class="contents"[^>]* open[ >]/);
+  expect(page.html).toMatch(/<\/details>\s*<script[^>]*>[^<]*matches\) [^<]*open = false/);
 });
 
 test('end matter strings, order and links', async () => {
@@ -216,7 +241,7 @@ test('video post: poster link, play control, id and caption link', async () => {
   expect(page.html).toContain('data-play-recording');
   expect(page.html).toContain('data-captions="/assets/video/x.vtt"');
   expect(page.html).toContain('Play the demo');
-  expect(page.html).toContain('>Open video file</a>');
+  expect(page.html).not.toContain('Open video file');
   expect(page.html).toContain('loading="lazy"');
 });
 

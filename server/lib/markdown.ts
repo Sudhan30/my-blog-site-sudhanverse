@@ -271,7 +271,7 @@ export async function renderMarkdown(content: string): Promise<{ html: string; h
             },
             defaultColor: false,
         });
-        return `<figure class="code-block" data-lang="${escapeAttr(lang)}"><div class="code-block-head"><span class="code-block-lang">${escapeAttr(label)}</span><button type="button" class="code-copy btn btn-text">Copy</button></div>${highlighted}</figure>`;
+        return `<figure class="code-block" data-lang="${escapeAttr(lang)}"><div class="code-block-head"><span class="code-block-lang">${escapeAttr(label)}</span><button type="button" class="code-copy btn btn-text" hidden>Copy</button></div>${highlighted}</figure>`;
     };
     // Every link in a post is an inline link.
     const defaultLink = marked.Renderer.prototype.link;

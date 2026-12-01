@@ -24,7 +24,9 @@ if (bar && content) {
   new ResizeObserver(update).observe(content);
 }
 
-// Copy buttons on code blocks. The button is emitted by the markdown pipeline.
+// Copy buttons on code blocks. The markdown pipeline emits them hidden, so they do nothing
+// with scripts off. They show once the click handler is bound.
+content?.querySelectorAll<HTMLButtonElement>('button.code-copy').forEach(btn => { btn.hidden = false; });
 content?.addEventListener('click', async event => {
   const btn = (event.target as Element).closest<HTMLButtonElement>('button.code-copy');
   if (!btn || !content.contains(btn)) return;
@@ -59,7 +61,15 @@ content?.querySelectorAll<HTMLAnchorElement>('.heading-anchor').forEach(anchor =
 const contents = document.querySelector<HTMLDetailsElement>('#article-contents');
 if (contents && content) {
   const wide = matchMedia('(min-width: 1160px)');
-  const setLayout = () => { contents.open = wide.matches; };
+  const summary = contents.querySelector<HTMLElement>('summary');
+  // From 1160px the list always shows: no marker, no collapse, out of the tab order.
+  const setLayout = () => {
+    contents.open = wide.matches;
+    if (summary) {
+      if (wide.matches) summary.tabIndex = -1;
+      else summary.removeAttribute('tabindex');
+    }
+  };
   setLayout();
   wide.addEventListener('change', setLayout);
 
@@ -118,7 +128,11 @@ if (contents && content) {
   requestAnimationFrame(() => mark?.classList.add('is-ready'));
   window.addEventListener('scroll', onScroll, {passive: true});
   window.addEventListener('resize', () => currentSection(true));
-  contents.addEventListener('toggle', () => currentSection(true));
+  contents.addEventListener('toggle', () => {
+    if (wide.matches && !contents.open) contents.open = true;
+    currentSection(true);
+  });
+  summary?.addEventListener('click', event => { if (wide.matches) event.preventDefault(); });
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver(onScroll, {rootMargin: '-72px 0px -60% 0px'});
     sections.forEach(heading => { if (heading) observer.observe(heading); });
