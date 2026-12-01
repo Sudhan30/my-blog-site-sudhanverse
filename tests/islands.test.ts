@@ -203,7 +203,7 @@ test('Applaud shows a count only above zero and starts unpressed', () => {
   expect(zero).toMatch(/class="post-actions"/);
   expect(zero).toContain('post-actions-copy');
   const three = renderToStaticMarkup(createElement(PostActions, {slug: 'a', likes: 3}));
-  expect(three).toMatch(/<span class="btn-word">Applaud<\/span><span class="post-actions-count">3<\/span>/);
+  expect(three).toMatch(/<span class="btn-word">Applaud<\/span> <span class="post-actions-count">3<\/span>/);
   expect(three).toContain('aria-label="Applaud 3"');
 });
 
@@ -354,7 +354,7 @@ test('the comments errors name the problem and the fix and never echo the server
 test('the stylesheet pins the layout rules of the review rounds', async () => {
   const css = await readFile('src/styles/islands.css', 'utf8');
   expect(css).toContain('.post-actions { display: grid; grid-template-columns: max-content;');
-  expect(css).toContain('.post-actions-error { width: 0; min-width: 100%;');
+  expect(css).toContain('.post-actions-error { width: max-content; max-width: calc(100vw - 2 * var(--gutter));');
   expect(css).toContain(".astryx-text-input[data-status='error'], .astryx-text-area[data-status='error'] { border-color: var(--warn); }");
   expect(css).toMatch(/\[aria-pressed='true'\][^}]*text-decoration-thickness: 2px; text-underline-offset: 6px;/);
   // the hover underline sits on the word, never on the count beside it

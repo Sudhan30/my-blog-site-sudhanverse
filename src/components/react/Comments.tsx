@@ -256,6 +256,7 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
                       onClick={() => likeComment(c)}
                     >
                       <span className="btn-word">{word}</span>
+                      {c.like_count ? ' ' : null}
                       {c.like_count ? <span className="comment-like-count">{c.like_count}</span> : null}
                     </TextButton>
                     {reactionError?.id === c.id && <p className="form-note" role="alert" data-state="error">{reactionError.text}</p>}

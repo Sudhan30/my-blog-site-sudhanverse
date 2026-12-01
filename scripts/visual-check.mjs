@@ -611,6 +611,26 @@ async function groupIslands() {
     record('islands', 'zero comments shows "No comments yet. Leave the first one."', r.empty.includes('No comments yet. Leave the first one.'), `empty lines: ${JSON.stringify(r.empty)}`);
     record('islands', 'no like count shows at zero', r.likeCounts.length === 0 && r.applause.length === 0, `counts ${JSON.stringify(r.likeCounts)} buttons ${JSON.stringify(r.applause)}`);
   });
+
+  // axe on a real post with the count buttons showing: 5 likes, and one comment with 2 likes.
+  const counted = [{id: 1, display_name: 'Quiet Heron', content: 'A comment with two likes.', created_at: new Date(Date.now() - 3600e3).toISOString(), like_count: 2, user_liked: false}];
+  for (const theme of ['light', 'dark']) {
+    for (const width of [1440, 390]) {
+      const res = await withPage(postPath, {theme, width, reducedMotion: 'reduce', mock: {likes: 5, comments: counted}}, async p => {
+        await p.locator('#comments-section').scrollIntoViewIfNeeded();
+        await p.waitForTimeout(800);
+        const buttons = await p.evaluate(() => ({
+          applaud: document.querySelector('.post-actions-applaud')?.textContent.trim() ?? '',
+          like: document.querySelector('.comment-like')?.textContent.trim() ?? '',
+        }));
+        await p.addScriptTag({path: axeSource});
+        const r = await p.evaluate(() => window.axe.run(document, {resultTypes: ['violations']}));
+        return {buttons, violations: r.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')};
+      });
+      const shown = res.buttons.applaud === 'Applaud 5' && res.buttons.like === 'Like 2';
+      record('islands', `axe with counts (5 likes, a comment with 2) ${theme} ${width}px`, shown && res.violations.length === 0, `buttons ${JSON.stringify(res.buttons)}, ${res.violations.length} serious or critical${res.violations.map(v => ' ' + v.id).join('')}`);
+    }
+  }
 }
 
 async function searchChecks(p) {

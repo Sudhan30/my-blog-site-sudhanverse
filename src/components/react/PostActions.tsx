@@ -40,6 +40,7 @@ export default function PostActions({slug, likes, comments = 0}: Props) {
             onClick={toggleLike}
           >
             <span className="btn-word">{word}</span>
+            {e.likes > 0 && ' '}
             {e.likes > 0 && <span className="post-actions-count">{e.likes}</span>}
           </TextButton>
           <TextButton label={copied ? 'Copied' : 'Copy link'} className="post-actions-copy" onClick={copy} />

@@ -100,8 +100,7 @@ export default function Feedback() {
           <p className="text-small feedback-lead">Tell me what is unclear, broken or missing on this site.</p>
           <form className="feedback-form" onSubmit={submit} noValidate>
             <TextInput
-              label="Name"
-              isOptional
+              label="Name (optional)"
               htmlName="name"
               autoComplete="name"
               hasAutoFocus={focusName}

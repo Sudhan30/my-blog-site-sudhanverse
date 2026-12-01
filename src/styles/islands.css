@@ -112,7 +112,8 @@
 .text-btn:hover { background: none; color: var(--accent); }
 .text-btn:active { background: var(--sunken); color: var(--ink); }
 .text-btn .btn-word { text-decoration: none; }
-.text-btn .btn-word + * { margin-inline-start: var(--space-2); }
+.text-btn .btn-word + * { margin-inline-start: var(--space-1); }
+.text-btn > span > span { overflow: visible; }
 .text-btn:hover .btn-word { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
 
 /* Secondary: --surface with a --border-control edge, hover edge --ink, pressed --sunken,
@@ -188,8 +189,14 @@
 .post-actions-row { margin-inline: -5px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); }
 .post-actions-copy { min-width: 4.375rem; }
 .post-actions-count, .comment-like-count { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink-2); }
-.post-actions-error { width: 0; min-width: 100%; margin: 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--warn); }
+.post-actions-error { width: max-content; max-width: calc(100vw - 2 * var(--gutter)); margin: 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--warn); }
 .post-actions-error:not(:empty) { margin-top: var(--space-1); }
+/* From 720px the group sits at the right of the meta row. The line is taken out of the flow and
+   aligned to the group's end, so its natural width never widens the group or moves the buttons. */
+@media (min-width: 720px) {
+  .post-actions { position: relative; }
+  .post-actions-error { position: absolute; top: 100%; inset-inline-end: 0; margin-top: var(--space-1); justify-self: end; text-align: end; }
+}
 
 /* ---------- Comments ---------- */
 .comments { margin-block: var(--space-12) 0; }
