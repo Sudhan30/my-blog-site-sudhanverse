@@ -1,5 +1,6 @@
-import { marked } from "marked";
-import { createHighlighter, type Highlighter } from "shiki";
+import { marked, type Tokens } from "marked";
+import { createHighlighter, type Highlighter, type ThemeRegistrationRaw } from "shiki";
+import { smartPunctuation } from "../../src/lib/punctuation";
 
 marked.use({
     gfm: true,
@@ -76,12 +77,33 @@ const LANG_LABELS: Record<string, string> = {
     text: "Plain text",
 };
 
+// Two small themes whose colours are token references. The code palette has one source
+// (tokens.css) and follows the theme even with scripts off. Comments are not italic.
+function codeTheme(name: string, type: "light" | "dark"): ThemeRegistrationRaw {
+    const rule = (scope: string[], foreground: string) => ({ scope, settings: { foreground } });
+    return {
+        name,
+        type,
+        fg: "var(--ink)",
+        bg: "var(--sunken)",
+        settings: [
+            rule(["comment", "punctuation.definition.comment"], "var(--ink-3)"),
+            rule(["keyword", "storage", "storage.type", "storage.modifier", "keyword.control", "keyword.operator.new", "constant.language", "variable.language"], "var(--accent)"),
+            rule(["string", "string.quoted", "punctuation.definition.string", "markup.inserted"], "var(--ok)"),
+            rule(["constant.numeric", "entity.name.function", "entity.name.type", "entity.name.class", "support", "meta.property-name", "entity.name.tag", "variable.parameter"], "var(--ink-2)"),
+            rule(["punctuation", "meta.brace", "keyword.operator"], "var(--ink-2)"),
+        ],
+    };
+}
+const LIGHT_THEME = codeTheme("register-light", "light");
+const DARK_THEME = codeTheme("register-dark", "dark");
+
 let highlighterPromise: Promise<Highlighter> | null = null;
 
 function getHighlighter(): Promise<Highlighter> {
     if (!highlighterPromise) {
         highlighterPromise = createHighlighter({
-            themes: ["github-light", "github-dark-dimmed"],
+            themes: [LIGHT_THEME, DARK_THEME],
             langs: [...SUPPORTED_LANGS],
         });
     }
@@ -132,6 +154,66 @@ function normalizeLang(raw?: string): { lang: string; label: string } {
     return { lang: "text", label: token.length <= 12 ? token.toUpperCase() : "Code" };
 }
 
+// Typographic quotes and ellipses go through a marked walkTokens hook that only touches
+// inline text tokens. Code spans, raw HTML, images and escapes are never changed, and
+// marked keeps escaping text itself (we never mark text as already escaped). Inline
+// tokens of one block are joined first so a quote around an emphasis still pairs up.
+const LEAF_GAP = "\u01C3";
+const OTHER_GAP = "\u01C2";
+const decodeQuotes = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+
+function smoothInline(tokens: Tokens.Generic[] | undefined): void {
+    if (!tokens || tokens.length === 0) return;
+    const leaves: Tokens.Generic[] = [];
+    const parts: string[] = [];
+    const gather = (list: Tokens.Generic[]) => {
+        for (const t of list) {
+            if (t.type === "text" && !t.tokens) {
+                leaves.push(t);
+                parts.push(decodeQuotes(t.text));
+            } else if (t.tokens && ["em", "strong", "link", "del", "text"].includes(t.type)) {
+                gather(t.tokens as Tokens.Generic[]);
+            } else {
+                parts.push(OTHER_GAP);
+            }
+        }
+    };
+    gather(tokens);
+    if (leaves.length === 0) return;
+    const joined = parts.join(LEAF_GAP);
+    if (/[\u01C2\u01C3]/.test(parts.map((p) => (p === OTHER_GAP ? "" : p)).join(""))) return;
+    const out = smartPunctuation(joined).split(LEAF_GAP);
+    if (out.length !== parts.length) return;
+    let leaf = 0;
+    parts.forEach((part, index) => {
+        if (part === OTHER_GAP) return;
+        leaves[leaf++].text = out[index];
+    });
+}
+
+const smartWalk = (token: Tokens.Generic): void => {
+    if (token.type === "paragraph" || token.type === "heading" || (token.type === "text" && token.tokens)) {
+        smoothInline(token.tokens as Tokens.Generic[]);
+    } else if (token.type === "table") {
+        for (const cell of token.header as Tokens.TableCell[]) smoothInline(cell.tokens as Tokens.Generic[]);
+        for (const row of token.rows as Tokens.TableCell[][]) for (const cell of row) smoothInline(cell.tokens as Tokens.Generic[]);
+    }
+};
+
+const LINK_ICON =
+    '<svg class="heading-anchor-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>';
+
+const IMG_RUN = /<p>\s*((?:<img [^>]*>\s*(?:<br\s*\/?>\s*)?)+)<\/p>/g;
+const altOf = (img: string) => /\balt="([^"]*)"/.exec(img)?.[1] ?? "";
+
+// Tamil runs get their own language so screen readers and the font fallback pick it up.
+function wrapTamil(html: string): string {
+    return html
+        .split(/(<[^>]*>)/)
+        .map((part, index) => (index % 2 === 1 ? part : part.replace(/[\u0B80-\u0BFF]+/g, '<span lang="ta">$&</span>')))
+        .join("");
+}
+
 export async function renderMarkdown(content: string): Promise<{ html: string; headings: HeadingItem[] }> {
     const highlighter = await getHighlighter();
     const headings: HeadingItem[] = [];
@@ -142,15 +224,20 @@ export async function renderMarkdown(content: string): Promise<{ html: string; h
         const highlighted = highlighter.codeToHtml(code.replace(/\n$/, ""), {
             lang,
             themes: {
-                light: "github-light",
-                dark: "github-dark-dimmed",
+                light: "register-light",
+                dark: "register-dark",
             },
             defaultColor: false,
         });
-        return `<figure class="code-block" data-lang="${escapeAttr(lang)}"><div class="code-block-head"><span class="code-block-lang">${escapeAttr(label)}</span></div>${highlighted}</figure>`;
+        return `<figure class="code-block" data-lang="${escapeAttr(lang)}"><div class="code-block-head"><span class="code-block-lang">${escapeAttr(label)}</span><button type="button" class="code-copy btn btn-text">Copy</button></div>${highlighted}</figure>`;
+    };
+    // Every link in a post is an inline link.
+    const defaultLink = marked.Renderer.prototype.link;
+    renderer.link = function (href: string, title: string | null | undefined, text: string) {
+        return defaultLink.call(this, href, title, text).replace(/^<a /, '<a class="link-inline" ');
     };
 
-    let html = marked.parse(content, { renderer }) as string;
+    let html = marked.parse(content, { renderer, walkTokens: smartWalk }) as string;
 
     // Transform GitHub-style engineering callouts: > [!NOTE], > [!IMPORTANT], > [!TIP], > [!WARNING], > [!CAUTION]
     html = html.replace(
@@ -176,19 +263,45 @@ export async function renderMarkdown(content: string): Promise<{ html: string; h
         suffixes.set(base, suffix);
         seen.add(id);
         headings.push({ id, label, level });
-        return `<h${level} id="${id}" class="prose-heading">${inner}<a class="heading-anchor" href="#${id}" aria-label="Copy link to ${escapeAttr(label)}">#</a></h${level}>`;
+        return `<h${level} id="${id}" class="prose-heading">${inner}<a class="heading-anchor" href="#${id}" aria-label="Copy link to ${escapeAttr(label)}">${LINK_ICON}</a></h${level}>`;
     });
 
-    // Tables scroll horizontally on narrow screens
-    html = html.replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, "</table></div>");
+    // Tables scroll sideways in a focusable region; header cells say which column they head
+    html = html
+        .replace(/<table>/g, '<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>')
+        .replace(/<\/table>/g, "</table></div>")
+        .replace(/<th(?=[ >])/g, '<th scope="col"');
 
     // Cache-bust local SVG diagrams so CDN and mobile browsers fetch the self-contained colorful SVGs
     html = html.replace(/(src="\/assets\/images\/[^"?]+\.svg)(?:\?[^"]*)?(")/g, "$1?v=2026111901$2");
 
-    // A paragraph holding only an image becomes a figure; the alt text is the caption
-    html = html.replace(/<p>\s*(<img [^>]*?alt="([^"]*)"[^>]*>)\s*<\/p>/g, (_m, img: string, alt: string) =>
-        alt ? `<figure class="prose-figure">${img}<figcaption>${alt}</figcaption></figure>` : `<figure class="prose-figure">${img}</figure>`
+    // An svg is a diagram: Foundation draws it light in the light theme
+    html = html.replace(/<img (?=[^>]*src="[^"]*\.svg(?:\?[^"]*)?")/g, '<img class="is-diagram" ');
+
+    // A paragraph holding only images becomes figure plates. The alt text is the caption.
+    // With two or more captioned figures each gets an id and a numbered caption link.
+    const imagesIn = (run: string) => run.match(/<img [^>]*>/g) ?? [];
+    let captioned = 0;
+    html.replace(IMG_RUN, (_m, run: string) => {
+        for (const img of imagesIn(run)) if (altOf(img)) captioned++;
+        return "";
+    });
+    const numbered = captioned >= 2;
+    let figure = 0;
+    html = html.replace(IMG_RUN, (_m, run: string) =>
+        imagesIn(run)
+            .map((img) => {
+                const alt = altOf(img);
+                if (!alt) return `<figure class="prose-figure">${img}</figure>`;
+                const caption = smartPunctuation(decodeQuotes(alt));
+                if (!numbered) return `<figure class="prose-figure">${img}<figcaption>${caption}</figcaption></figure>`;
+                figure++;
+                return `<figure class="prose-figure" id="fig-${figure}">${img}<figcaption><a class="link-inline" href="#fig-${figure}">Fig. ${figure}.</a> ${caption}</figcaption></figure>`;
+            })
+            .join("")
     );
+
+    html = wrapTamil(html);
 
     return { html, headings };
 }
