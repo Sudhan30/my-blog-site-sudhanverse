@@ -96,13 +96,13 @@ html[data-theme='light'] img.is-diagram { filter: invert(1) hue-rotate(180deg) s
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
 }
 .ledger-row-brief .ledger-summary { -webkit-line-clamp: 1; }
+/* The server already cuts the text at a word; on phones that is the only cut. */
+@media (max-width: 719px) {
+  .ledger-summary, .ledger-row-brief .ledger-summary { display: block; overflow: visible; -webkit-line-clamp: unset; }
+}
 /* Related rows must not outrank their section heading. */
 .ledger-row-brief .ledger-title { font-size: var(--fs-h3); line-height: var(--lh-h3); }
-/* The text is already cut at a word; on phones the clamp allows one more line so it never cuts mid word. */
-@media (max-width: 719px) {
-  .ledger-summary { -webkit-line-clamp: 3; }
-  .ledger-row-brief .ledger-summary { -webkit-line-clamp: 2; }
-}
+
 .ledger-meta { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .ledger-link:focus-visible .ledger-title { text-decoration-line: underline; }
 @media (hover: hover) {
