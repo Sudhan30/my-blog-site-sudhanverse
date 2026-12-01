@@ -1,0 +1,28 @@
+---
+// Posts as ledger rows grouped by year, newest first. The year is an h2 above its group,
+// at the left edge of the register column; the dates sit in that same column from 1160px.
+import LedgerRow from '../LedgerRow.astro';
+import {dateYear} from '../../lib/format';
+interface Row {slug: string; title: string; date: string; excerpt?: string; readTime?: number}
+interface Props {
+  posts: Row[];
+  /** Text before the reading time in each row (for example the category), by slug. */
+  meta?: (post: Row) => string | undefined;
+}
+const {posts, meta} = Astro.props;
+const groups: {year: string; rows: Row[]}[] = [];
+for (const post of posts) {
+  const year = dateYear(post.date);
+  const last = groups[groups.length - 1];
+  if (last && last.year === year) last.rows.push(post);
+  else groups.push({year, rows: [post]});
+}
+---
+{groups.map(group => (
+  <section class="listing-group" aria-labelledby={`year-${group.year || 'undated'}`}>
+    <h2 class="title-section listing-year" id={`year-${group.year || 'undated'}`}>{group.year || 'Undated'}</h2>
+    <ul class="ledger ledger-register">
+      {group.rows.map(post => <LedgerRow post={post} dateStyle="day" meta={meta?.(post)} />)}
+    </ul>
+  </section>
+))}

@@ -1,0 +1,17 @@
+---
+// The head of every listing page: breadcrumb, the page title, one sentence, then whatever
+// the page puts in the slot (text tabs, an action link). From 1160px it sits on the main column.
+import Breadcrumb from '../Breadcrumb.astro';
+interface Props {
+  crumbs: {label: string; href?: string}[];
+  title: string;
+  lead?: string;
+}
+const {crumbs, title, lead} = Astro.props;
+---
+<header class="listing-head register-offset">
+  <Breadcrumb items={crumbs} />
+  <h1 class:list={['title-display', 'listing-title', title.length > 60 && 'is-long']}>{title}</h1>
+  {lead && <p class="lead listing-lead">{lead}</p>}
+  <div class="listing-extra"><slot /></div>
+</header>

@@ -1,11 +1,34 @@
 ---
 import Base from '../layouts/Base.astro';
-import {ArchiveEmpty, ArchiveTrail} from '../components/react/ArchiveNavigation';
+import LedgerRow from '../components/LedgerRow.astro';
+import {getPostIndex} from '../../server/lib/posts';
+
 Astro.response.status = 404;
+const raw = Astro.originPathname.length > 1 ? Astro.originPathname.replace(/\/$/, '') : Astro.originPathname;
+// Decode for display only. A bad percent sequence falls back to the raw value, never a 500.
+let shown = raw;
+try { shown = decodeURIComponent(raw); } catch { shown = raw; }
+// The canonical never carries markup characters from the URL.
+const canonicalPath = raw.replace(/%(?![0-9A-Fa-f]{2})/g, '%25').replace(/[^A-Za-z0-9\-._~!$&()*+,;=:@\/%]/gu, c => { try { return encodeURIComponent(c); } catch { return ''; } });
+const newest = (await getPostIndex()).posts.slice(0, 5);
 ---
-<Base title="Page not found" description="The requested page could not be found." url={Astro.originPathname.replace(/\/$/, '')} noIndex>
+<Base title="Page not found" description="The requested page could not be found." url={canonicalPath} noIndex>
   <div class="container page">
-    <ArchiveTrail label="Page not found" />
-    <ArchiveEmpty title="Page not found" description="This address may have moved. The writing archive lists every published article." page />
+    <div class="register-offset missing-head">
+      <h1 class="title-display">Page not found</h1>
+      <p class="lead missing-line">This dependency did not resolve. <code class="missing-path">{shown}</code></p>
+      <div class="missing-actions">
+        <button type="button" class="btn btn-secondary" data-open-search hidden>Search</button>
+        <a class="link-action" href="/#latest">All writing</a>
+      </div>
+    </div>
+    {newest.length > 0 && (
+      <section class="missing-newest register-offset" aria-labelledby="missing-newest-title">
+        <div class="missing-newest-head"><h2 class="title-section" id="missing-newest-title">Newest posts</h2></div>
+        <ul class="ledger">
+          {newest.map(post => <LedgerRow post={post} dateStyle="short" summary={false} />)}
+        </ul>
+      </section>
+    )}
   </div>
 </Base>
