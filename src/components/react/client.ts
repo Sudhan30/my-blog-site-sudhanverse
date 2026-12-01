@@ -18,6 +18,12 @@ const write = (key: string, value: string) => {
 
 export const storage = {read, write};
 
+/** The stored reader id, or '' when this browser has none. Never creates one: reading a page must not label the reader. */
+export function peekClientId(): string {
+  return read('blog-client-id') || '';
+}
+
+/** The reader id for a write (a like or a comment). Creates and stores one on first use. */
 export function getClientId(): string {
   let id = read('blog-client-id');
   if (!id) {

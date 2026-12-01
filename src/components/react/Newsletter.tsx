@@ -1,5 +1,7 @@
 import {useId, useState, type FormEvent} from 'react';
-import {BusyLabel} from './Busy';
+import {Button} from '@astryxdesign/core/Button';
+import {TextInput} from '@astryxdesign/core/TextInput';
+import {Shell} from './Shell';
 
 type Note = {kind: 'ok' | 'error'; text: string; field?: boolean};
 
@@ -11,21 +13,21 @@ type Props = {
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const BAD_EMAIL = 'Enter an email address, for example you@example.com.';
+const NOT_SENT = 'The sign up did not go through. Check your connection and try again.';
 
 export default function Newsletter({layout = 'stack', label}: Props) {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
-  const id = useId();
-  const fieldId = `${id}-email`;
-  const noteId = `${id}-note`;
+  const noteId = `${useId()}-note`;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
     const address = email.trim();
     if (!EMAIL.test(address)) {
-      setNote({kind: 'error', field: true, text: 'Enter an email address, for example you@example.com.'});
+      setNote({kind: 'error', field: true, text: BAD_EMAIL});
       return;
     }
     setBusy(true);
@@ -40,46 +42,46 @@ export default function Newsletter({layout = 'stack', label}: Props) {
         setNote({kind: 'ok', text: 'Subscribed. You will get an email when the next post is published.'});
         setEmail('');
       } else if (res.status === 400) {
-        setNote({kind: 'error', field: true, text: 'Enter an email address, for example you@example.com.'});
+        setNote({kind: 'error', field: true, text: BAD_EMAIL});
       } else {
-        setNote({kind: 'error', text: 'The sign up did not go through. Check your connection and try again.'});
+        setNote({kind: 'error', text: NOT_SENT});
       }
     } catch {
-      setNote({kind: 'error', text: 'The sign up did not go through. Check your connection and try again.'});
+      setNote({kind: 'error', text: NOT_SENT});
     } finally {
       setBusy(false);
     }
   };
 
+  // A field error rides on the Astryx field (border, message and aria-describedby).
+  // Success and connection notes sit below in a status line.
+  const fieldError = note?.field ? {type: 'error' as const, message: note.text} : undefined;
+  const line = note && !note.field ? note : null;
+
   return (
-    <div className={`newsletter newsletter-${layout}`}>
-      <form className="newsletter-form" onSubmit={submit} noValidate>
-        <label className={label ? 'newsletter-label' : 'visually-hidden'} htmlFor={fieldId}>
-          {label || 'Email address'}
-        </label>
-        <div className="newsletter-controls">
-          <input
-            id={fieldId}
-            className="field newsletter-field"
+    <Shell>
+      <div className={`newsletter newsletter-${layout}`}>
+        <form className="newsletter-form" onSubmit={submit} noValidate>
+          <TextInput
             type="email"
-            name="email"
-            inputMode="email"
-            autoComplete="email"
+            label={label || 'Email address'}
+            isLabelHidden={!label}
             placeholder="you@example.com"
+            htmlName="email"
+            autoComplete="email"
+            inputMode="email"
             value={email}
-            aria-invalid={note?.field || undefined}
-            aria-describedby={noteId}
-            onChange={event => setEmail(event.target.value)}
+            onChange={value => setEmail(value)}
+            status={fieldError}
+            aria-describedby={line ? noteId : undefined}
           />
-          <button type="submit" className="btn btn-primary newsletter-submit" aria-busy={busy || undefined}>
-            <BusyLabel busy={busy}>Subscribe</BusyLabel>
-          </button>
-        </div>
-      </form>
-      <noscript>
-        <p className="newsletter-nojs text-small">Subscribing needs JavaScript. The <a className="link-inline" href="/rss.xml">RSS feed</a> works without it.</p>
-      </noscript>
-      <p id={noteId} className="form-note" role="status" data-state={note?.kind}>{note?.text}</p>
-    </div>
+          <Button type="submit" variant="primary" label="Subscribe" isLoading={busy} className="newsletter-submit" />
+        </form>
+        <noscript>
+          <p className="newsletter-nojs text-small">Subscribing needs JavaScript. The <a className="link-inline" href="/rss.xml">RSS feed</a> works without it.</p>
+        </noscript>
+        <p id={noteId} className="form-note" role="status" data-state={line?.kind}>{line?.text}</p>
+      </div>
+    </Shell>
   );
 }

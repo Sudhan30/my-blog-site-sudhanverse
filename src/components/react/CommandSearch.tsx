@@ -1,5 +1,8 @@
 import {markScrollbar} from './client';
-import {useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent} from 'react';
+import {useEffect, useId, useMemo, useRef, useState, type KeyboardEvent} from 'react';
+import {Dialog} from '@astryxdesign/core/Dialog';
+import {Shell} from './Shell';
+import {TextButton} from './TextButton';
 import {displayText} from '../../lib/punctuation';
 import {
   highlightParts,
@@ -32,12 +35,13 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
   const [activeIndex, setActiveIndex] = useState(0);
   // The server render says "Ctrl K"; Apple platforms switch to the Command key after hydration.
   const [apple, setApple] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = `${useId()}-results`;
   const optionId = (index: number) => `${listId}-option-${index}`;
 
+  // The scrollbar is measured before the dialog opens, so the page keeps its width.
   const show = () => {
+    markScrollbar();
     setMounted(true);
     setOpen(true);
   };
@@ -57,6 +61,7 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
+        markScrollbar();
         setMounted(true);
         setOpen(prev => !prev);
       }
@@ -69,18 +74,11 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
     };
   }, []);
 
+  // Each opening starts at the top of an empty search.
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      setActiveIndex(0);
-      markScrollbar();
-      dialog.showModal();
-      inputRef.current?.focus();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open, mounted]);
+    if (open) setActiveIndex(0);
+    else setQuery('');
+  }, [open]);
 
   const results = useMemo(() => searchResults(items, query), [items, query]);
   const terms = useMemo(() => searchTerms(query), [query]);
@@ -112,15 +110,10 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
     }
   };
 
-  // A click on the backdrop lands on the dialog element itself.
-  const onDialogClick = (event: MouseEvent<HTMLDialogElement>) => {
-    if (event.target === event.currentTarget) close();
-  };
-
   const hint = apple ? '⌘K' : 'Ctrl K';
 
   return (
-    <>
+    <Shell>
       <button type="button" className="cmd-trigger" onClick={show} title="Search" aria-haspopup="dialog">
         <SearchIcon size={16} />
         <span className="cmd-trigger-label">Search</span>
@@ -128,20 +121,22 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
       </button>
 
       {mounted && (
-        <dialog
-          ref={dialogRef}
-          className="cmd-dialog"
+        <Dialog
+          isOpen={open}
+          onOpenChange={setOpen}
+          purpose="info"
+          width={580}
+          maxHeight="calc(100dvh - 12vh - 16px)"
+          position={{top: '12vh'}}
+          padding={0}
           aria-label="Search"
-          onClose={() => {
-            setOpen(false);
-            setQuery('');
-          }}
-          onClick={onDialogClick}
+          className="cmd-dialog"
         >
           <div className="cmd-input-row">
             <span className="cmd-search-icon"><SearchIcon size={18} /></span>
             <input
               ref={inputRef}
+              data-autofocus=""
               type="text"
               className="cmd-input"
               role="combobox"
@@ -162,7 +157,7 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
               }}
               onKeyDown={onInputKeyDown}
             />
-            <button type="button" className="btn btn-text cmd-close" onClick={close}>Close</button>
+            <TextButton label="Close" className="cmd-close" onClick={close} />
           </div>
 
           <div id={listId} className="cmd-list" role="listbox" aria-label="Search results">
@@ -200,8 +195,8 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
             <span><kbd className="kbd-hint">Enter</kbd> to open</span>
             <span><kbd className="kbd-hint">Esc</kbd> to close</span>
           </p>
-        </dialog>
+        </Dialog>
       )}
-    </>
+    </Shell>
   );
 }

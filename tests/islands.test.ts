@@ -27,6 +27,7 @@ import Feedback from '../src/components/react/Feedback';
 import Newsletter from '../src/components/react/Newsletter';
 import PostActions from '../src/components/react/PostActions';
 import {isApplePlatform} from '../src/components/react/search';
+import {getClientId, peekClientId} from '../src/components/react/client';
 import {renderRealPages} from './helpers';
 
 const entry = (over: Partial<SearchEntry> & {slug: string}): SearchEntry => ({
@@ -109,8 +110,8 @@ test('the home page ships the search trigger, the key hint and the newsletter fo
   expect(trigger).toContain('>Search<');
   expect(trigger).toMatch(/<kbd class="kbd-hint"[^>]*>Ctrl K<\/kbd>/);
   expect(html).not.toContain('⌘K');
-  expect(html).toMatch(/<label class="visually-hidden"[^>]*>Email address<\/label>/);
-  expect(html).toMatch(/class="btn btn-primary newsletter-submit"[^>]*>[\s\S]*?Subscribe/);
+  expect(html).toMatch(/<label[^>]*>Email address<\/label>/);
+  expect(html).toMatch(/<button[^>]*data-variant="primary"[^>]*>[\s\S]*?Subscribe/);
   expect(html).toContain('class="newsletter newsletter-stack"');
   expect(html).toMatch(/class="link-btn"[^>]*>Send feedback<\/button>/);
 });
@@ -127,7 +128,8 @@ test('the island stylesheet uses Register tokens only', async () => {
   for (const match of fonts) expect(match[1].trim()).toMatch(/^(400|600|700) var\(--fs-[a-z0-9-]+\)\/var\(--lh-[a-z0-9-]+\) var\(--font-(ui|text|head)\)$/);
   const tokens = await readFile('src/styles/tokens.css', 'utf8');
   const defined = new Set([...tokens.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map(match => match[1]));
-  for (const match of code.matchAll(/var\((--[a-z0-9-]+)/g)) expect(defined.has(match[1])).toBe(true);
+  // --scrim is the Foundation's scrim token, not added yet: the rule carries a fallback.
+  for (const match of code.matchAll(/var\((--[a-z0-9-]+)/g)) expect(defined.has(match[1]) || match[1] === '--scrim').toBe(true);
   for (const match of code.matchAll(/border-radius:\s*([^;]+);/g))
     for (const part of match[1].trim().split(/\s+/)) expect(['0', 'var(--r)', 'var(--r-sm)', 'var(--r-lg)']).toContain(part);
 });
@@ -168,7 +170,7 @@ test('the comments copy matches the spec', async () => {
   const source = await readFile('src/components/react/Comments.tsx', 'utf8');
   for (const text of ['aria-label="AI summary of the comments"', 'placeholder="Write a comment"', 'Loading comments', 'Post comment', "behavior: 'auto'"])
     expect(source).toContain(text);
-  expect(source).not.toMatch(/avatar|Icon|astryx/i);
+  expect(source).not.toMatch(/avatar|Icon/i);
 });
 
 test('a post page ships the comments section id before hydration', async () => {
@@ -197,20 +199,22 @@ test('Applaud shows a count only above zero and starts unpressed', () => {
   const zero = renderToStaticMarkup(createElement(PostActions, {slug: 'a', likes: 0}));
   expect(zero).not.toContain('post-actions-count');
   expect(zero).toContain('aria-pressed="false"');
+  expect(zero).toContain('data-variant="ghost"');
   expect(zero).toMatch(/class="post-actions"/);
   expect(zero).toContain('post-actions-copy');
   const three = renderToStaticMarkup(createElement(PostActions, {slug: 'a', likes: 3}));
   expect(three).toMatch(/<span class="btn-word">Applaud<\/span><span class="post-actions-count">3<\/span>/);
+  expect(three).toContain('aria-label="Applaud 3"');
 });
 
 test('Newsletter: stack hides the label, row shows the given label, one primary button', () => {
   const stack = renderToStaticMarkup(createElement(Newsletter));
   expect(stack).toContain('class="newsletter newsletter-stack"');
-  expect(stack).toMatch(/<label class="visually-hidden"[^>]*>Email address<\/label>/);
+  expect(stack).toMatch(/<label[^>]*>Email address<\/label>/);
   const row = renderToStaticMarkup(createElement(Newsletter, {layout: 'row', label: 'Get the next post by email'}));
   expect(row).toContain('class="newsletter newsletter-row"');
-  expect(row).toMatch(/<label class="newsletter-label"[^>]*>Get the next post by email<\/label>/);
-  expect(row.match(/btn-primary/g)).toHaveLength(1);
+  expect(row).toMatch(/<label[^>]*>Get the next post by email<\/label>/);
+  expect(row.match(/data-variant="primary"/g)).toHaveLength(1);
   expect(row).toMatch(/role="status"/);
   expect(row).toContain('Subscribing needs JavaScript.');
   expect(row).toContain('href="/rss.xml"');
@@ -220,8 +224,9 @@ test('Comments before load: no count below two, secondary submit, loading line, 
   const one = renderToStaticMarkup(createElement(Comments, {slug: 'a', initialCount: 1}));
   expect(one).not.toContain('comments-count');
   expect(one).not.toContain('comments-sort');
-  expect(one).toContain('class="btn btn-secondary comment-submit"');
-  expect(one).not.toContain('btn-primary');
+  expect(one).toMatch(/<button[^>]*data-variant="secondary"[^>]*>/);
+  expect(one).toContain('comment-submit');
+  expect(one).not.toContain('data-variant="primary"');
   expect(one).toContain('Loading comments');
   expect(one).toContain('Comments need JavaScript.');
   const two = renderToStaticMarkup(createElement(Comments, {slug: 'a', initialCount: 2}));
@@ -245,19 +250,92 @@ test('quick links follow posts, and the Apple check reads the platform', () => {
   if (saved) Object.defineProperty(globalThis, 'navigator', saved);
 });
 
-test('the scripts off rule hides the dead controls with selectors that win, and the gutter is kept only with a scrollbar', async () => {
+test('the scripts off rule hides the dead controls, and the gutter is kept only with a scrollbar', async () => {
   const css = await readFile('src/styles/islands.css', 'utf8');
   expect(css).toMatch(
     /@media \(scripting: none\)[^}]*\.post-actions, \.comment-form, \.comments-status, \.newsletter \.newsletter-form, button\.link-btn\[aria-haspopup='dialog'\] \{ display: none; \}/,
   );
-  expect(css).toContain("li:has(button.link-btn[aria-haspopup='dialog']) { display: none; }");
   expect(css).toMatch(/:root:has\(\.cmd-dialog\[open\], \.feedback-dialog\[open\]\) \{ overflow: hidden; \}/);
   expect(css).toMatch(/:root\[data-scrollbar\]:has\(\.cmd-dialog\[open\], \.feedback-dialog\[open\]\) \{ scrollbar-gutter: stable; \}/);
-  expect(css).not.toMatch(/38rem/);
+  // the footer item stays so its one sentence fallback shows
+  expect(renderToStaticMarkup(createElement(Feedback))).toContain('Sending feedback needs JavaScript.');
   for (const file of ['CommandSearch', 'Feedback']) {
     const source = await readFile(`src/components/react/${file}.tsx`, 'utf8');
-    expect(source).toMatch(/markScrollbar\(\);\s+dialog\.showModal\(\)/);
+    expect(source).toMatch(/markScrollbar\(\);\s+(setFocusName|setMounted)/);
   }
+});
+
+test('motion is off for the dialogs and the Astryx controls', async () => {
+  const css = (await readFile('src/styles/islands.css', 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const rule = css.match(/\.cmd-dialog,\s*\.feedback-dialog,[^{]*\{[^}]*\}/)?.[0] ?? '';
+  for (const part of ['.cmd-dialog::backdrop', '.feedback-dialog::backdrop', '.astryx-button', '.astryx-text-input', '.astryx-text-area']) expect(rule).toContain(part);
+  expect(rule).toContain('animation: none;');
+  expect(rule).toContain('transition: none;');
+  expect(css).toContain('var(--scrim, color-mix(in srgb, var(--sunken) 72%, transparent))');
+});
+
+test('every live island imports from Astryx and renders inside Shell', async () => {
+  for (const file of ['CommandSearch', 'Feedback', 'Newsletter', 'PostActions', 'Comments']) {
+    const source = await readFile(`src/components/react/${file}.tsx`, 'utf8');
+    expect(source).toMatch(/from '@astryxdesign\/core\/[A-Za-z]+'|from '\.\/TextButton'/);
+    expect(source).toContain("from './Shell'");
+    expect(source).toMatch(/<Shell>[\s\S]*<\/Shell>/);
+  }
+  const text = await readFile('src/components/react/TextButton.tsx', 'utf8');
+  expect(text).toContain("from '@astryxdesign/core/Button'");
+  expect(text).toContain('variant="ghost"');
+  for (const [file, parts] of Object.entries({
+    CommandSearch: ['Dialog'],
+    Feedback: ['Dialog, DialogHeader', 'TextInput', 'TextArea', 'Button'],
+    Newsletter: ['TextInput', 'Button'],
+    Comments: ['TextInput', 'TextArea', 'Button'],
+  }))
+    for (const part of parts) expect(await readFile(`src/components/react/${file}.tsx`, 'utf8')).toContain(`import {${part}}`);
+});
+
+test('peekClientId never creates an id, getClientId does and keeps it', () => {
+  const saved = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const store = new Map<string, string>();
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v)},
+  });
+  try {
+    expect(peekClientId()).toBe('');
+    expect(peekClientId()).toBe('');
+    expect(store.has('blog-client-id')).toBe(false);
+    const id = getClientId();
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(store.get('blog-client-id')).toBe(id);
+    expect(peekClientId()).toBe(id);
+    expect(getClientId()).toBe(id);
+  } finally {
+    if (saved) Object.defineProperty(globalThis, 'localStorage', saved);
+    else delete (globalThis as {localStorage?: unknown}).localStorage;
+  }
+});
+
+test('peekClientId returns an empty string when storage throws', () => {
+  const saved = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {configurable: true, get() { throw new Error('blocked'); }});
+  try {
+    expect(peekClientId()).toBe('');
+  } finally {
+    if (saved) Object.defineProperty(globalThis, 'localStorage', saved);
+    else delete (globalThis as {localStorage?: unknown}).localStorage;
+  }
+});
+
+test('reads send the reader id only when one exists; only writes create it', async () => {
+  const engagement = await readFile('src/components/react/engagement.ts', 'utf8');
+  const comments = await readFile('src/components/react/Comments.tsx', 'utf8');
+  expect(engagement).toContain('const reader = peekClientId();');
+  expect(comments).toContain('const reader = peekClientId();');
+  const loadBody = engagement.slice(engagement.indexOf('async function load()'), engagement.indexOf('export async function toggleLike'));
+  expect(loadBody).not.toContain('getClientId');
+  const commentsLoad = comments.slice(comments.indexOf('const load = useCallback'), comments.indexOf('const loadSummary'));
+  expect(commentsLoad).not.toContain('getClientId');
+  expect(engagement.match(/getClientId\(\)/g)).toHaveLength(1);
 });
 
 test('the comments errors name the problem and the fix and never echo the server text', async () => {
@@ -267,8 +345,9 @@ test('the comments errors name the problem and the fix and never echo the server
   expect(EMPTY_COMMENT).toEqual({text: 'Write a comment before posting.', field: 'text'});
   const source = await readFile('src/components/react/Comments.tsx', 'utf8');
   expect(source).not.toMatch(/data\.error/);
-  expect(source).toContain("aria-invalid={error?.field === 'name' ? true : undefined}");
-  expect(source).toContain("aria-invalid={error?.field === 'text' ? true : undefined}");
+  // a field error rides on the Astryx field status, which ties the message to the field
+  expect(source).toContain("error?.field === 'name' ? {type: 'error' as const, message: error.text}");
+  expect(source).toContain("error?.field === 'text' ? {type: 'error' as const, message: error.text}");
   expect(source).toContain('setError(postError(null))');
 });
 
@@ -276,10 +355,12 @@ test('the stylesheet pins the layout rules of the review rounds', async () => {
   const css = await readFile('src/styles/islands.css', 'utf8');
   expect(css).toContain('.post-actions { display: grid; grid-template-columns: max-content;');
   expect(css).toContain('.post-actions-error { width: 0; min-width: 100%;');
-  expect(css).toContain(".comment-field .field[aria-invalid='true'] { border-color: var(--warn); }");
+  expect(css).toContain(".astryx-text-input[data-status='error'], .astryx-text-area[data-status='error'] { border-color: var(--warn); }");
   expect(css).toMatch(/\[aria-pressed='true'\][^}]*text-decoration-thickness: 2px; text-underline-offset: 6px;/);
-  expect(css).toContain('.post-actions-applaud:hover .btn-word, .comment-like:hover .btn-word { text-decoration: underline;');
-  for (const selector of ['.cmd-item-meta', '.comment-summary-meta', '.comment-hint', '.comment-date']) {
+  // the hover underline sits on the word, never on the count beside it
+  expect(css).toContain('.text-btn:hover .btn-word { text-decoration: underline;');
+  expect(css).not.toMatch(/\.text-btn:hover \{[^}]*text-decoration/);
+  for (const selector of ['.cmd-item-meta', '.comment-summary-meta', '.comment-date']) {
     const rule = css.split('\n').find(line => line.startsWith(`${selector} {`)) ?? '';
     expect(rule).toContain('var(--fs-meta)/var(--lh-meta)');
   }

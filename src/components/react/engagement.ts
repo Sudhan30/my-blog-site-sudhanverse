@@ -1,7 +1,7 @@
 // One small store per page, shared by the like buttons at the top and bottom of
 // a post and by the comment count, so they never disagree.
 import {useRef, useSyncExternalStore} from 'react';
-import {getClientId, storage} from './client';
+import {getClientId, peekClientId, storage} from './client';
 
 export type Engagement = {likes: number; liked: boolean; comments: number; likeError?: string};
 
@@ -25,7 +25,9 @@ const likesUrl = () => `/api/posts/${encodeURIComponent(slug)}/likes`;
 async function load() {
   set({liked: storage.read(`liked-${slug}`) === 'true'});
   try {
-    const res = await fetch(`${likesUrl()}?clientId=${encodeURIComponent(getClientId())}`);
+    // Reading never creates a reader id: send one only when this browser already has it.
+    const reader = peekClientId();
+    const res = await fetch(reader ? `${likesUrl()}?clientId=${encodeURIComponent(reader)}` : likesUrl());
     if (!res.ok) return;
     const data = await res.json();
     const next: Partial<Engagement> = {likes: typeof data.count === 'number' ? data.count : 0};

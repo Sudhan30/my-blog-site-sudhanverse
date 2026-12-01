@@ -1,4 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
+import {Shell} from './Shell';
+import {TextButton} from './TextButton';
 import {toggleLike, useEngagement} from './engagement';
 
 type Props = {slug: string; likes: number; comments?: number};
@@ -25,20 +27,26 @@ export default function PostActions({slug, likes, comments = 0}: Props) {
   };
 
   const error = e.likeError || (copyFailed ? 'The link was not copied. Copy it from the address bar.' : '');
+  const word = e.liked ? 'Applauded' : 'Applaud';
 
   return (
-    <div className="post-actions">
-      <div className="post-actions-row">
-        <button type="button" className="btn btn-text post-actions-applaud" aria-pressed={e.liked} onClick={toggleLike}>
-          <span className="btn-word">{e.liked ? 'Applauded' : 'Applaud'}</span>
-          {e.likes > 0 && <span className="post-actions-count">{e.likes}</span>}
-        </button>
-        <button type="button" className="btn btn-text post-actions-copy" onClick={copy}>
-          {copied ? 'Copied' : 'Copy link'}
-        </button>
+    <Shell>
+      <div className="post-actions">
+        <div className="post-actions-row">
+          <TextButton
+            label={e.likes > 0 ? `${word} ${e.likes}` : word}
+            className="post-actions-applaud"
+            aria-pressed={e.liked}
+            onClick={toggleLike}
+          >
+            <span className="btn-word">{word}</span>
+            {e.likes > 0 && <span className="post-actions-count">{e.likes}</span>}
+          </TextButton>
+          <TextButton label={copied ? 'Copied' : 'Copy link'} className="post-actions-copy" onClick={copy} />
+        </div>
+        <p className="visually-hidden" role="status">{copied ? 'Link copied' : ''}</p>
+        <p className="post-actions-error" role="status">{error}</p>
       </div>
-      <p className="visually-hidden" role="status">{copied ? 'Link copied' : ''}</p>
-      <p className="post-actions-error" role="status">{error}</p>
-    </div>
+    </Shell>
   );
 }

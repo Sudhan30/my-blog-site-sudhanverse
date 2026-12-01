@@ -1,6 +1,10 @@
 import {useCallback, useEffect, useId, useRef, useState, type FormEvent} from 'react';
-import {BusyLabel} from './Busy';
-import {getClientId, previousNames, rememberName, resolveDisplayName, storage, timeAgo} from './client';
+import {Button} from '@astryxdesign/core/Button';
+import {TextInput} from '@astryxdesign/core/TextInput';
+import {TextArea} from '@astryxdesign/core/TextArea';
+import {Shell} from './Shell';
+import {TextButton} from './TextButton';
+import {getClientId, peekClientId, previousNames, rememberName, resolveDisplayName, storage, timeAgo} from './client';
 import {setCommentCount} from './engagement';
 import {EMPTY_COMMENT, EMPTY_LINE, LOAD_ERROR, PER_PAGE, SORTS, SUMMARY_TITLE, pageLabel, postError, showThreadControls, summaryMeta, type PostError, type Sort} from './thread';
 
@@ -26,6 +30,9 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
   const textRef = useRef<HTMLTextAreaElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const pagerRef = useRef<HTMLElement>(null);
+  const failureRef = useRef<HTMLParagraphElement>(null);
   const id = useId();
 
   const load = useCallback(
@@ -33,7 +40,10 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
       const request = ++requestId.current;
       setListStatus('loading');
       try {
-        const res = await fetch(`${base}/comments?page=${p}&limit=${PER_PAGE}&sort=${s}&clientId=${encodeURIComponent(getClientId())}&_t=${Date.now()}`);
+        // Reading never creates a reader id: send one only when this browser already has it.
+        const reader = peekClientId();
+        const who = reader ? `&clientId=${encodeURIComponent(reader)}` : '';
+        const res = await fetch(`${base}/comments?page=${p}&limit=${PER_PAGE}&sort=${s}${who}&_t=${Date.now()}`);
         const data = await res.json();
         if (!res.ok || !Array.isArray(data.comments)) throw new Error('Comments unavailable');
         if (request !== requestId.current) return false;
@@ -68,6 +78,21 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
       setName(n);
     });
   }, [load, loadSummary]);
+
+  // A failed load must be seen: bring its line into the window (usually it already is).
+  useEffect(() => {
+    if (listStatus === 'error') failureRef.current?.scrollIntoView({behavior: 'auto', block: 'nearest'});
+  }, [listStatus]);
+
+  // When Previous or Next goes disabled under the reader's focus, hand focus to the other
+  // control, or to the heading when both are disabled, so it never falls back to the page.
+  useEffect(() => {
+    const pager = pagerRef.current;
+    const focused = document.activeElement;
+    if (!pager || !focused || !pager.contains(focused) || focused.getAttribute('aria-disabled') !== 'true') return;
+    const other = [...pager.querySelectorAll<HTMLElement>('button')].find(b => b !== focused && b.getAttribute('aria-disabled') !== 'true');
+    (other ?? headingRef.current)?.focus({preventScroll: true});
+  }, [page.page, page.totalPages]);
 
   const changeSort = (value: Sort) => {
     if (value === sort) return;
@@ -148,118 +173,111 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
   const controls = showThreadControls(page.total);
   const empty = listStatus === 'ready' && !comments?.length;
 
+  const nameStatus = error?.field === 'name' ? {type: 'error' as const, message: error.text} : undefined;
+  const textStatus = error?.field === 'text' ? {type: 'error' as const, message: error.text} : undefined;
+  const connectionError = error && !error.field ? error.text : '';
+
   return (
-    <section className="comments" id="comments-section" ref={sectionRef} aria-labelledby={`${id}-title`}>
-      <div className="comments-head">
-        <h2 className="title-section" id={`${id}-title`}>
-          Comments
-          {controls && <span className="comments-count"> ({page.total})</span>}
-        </h2>
-        {controls && (
-          <div className="comments-sort" role="group" aria-label="Sort comments">
-            {SORTS.map(s => (
-              <button key={s.value} type="button" className="btn btn-text comments-sort-option" aria-pressed={sort === s.value} onClick={() => changeSort(s.value)}>
-                {s.label}
-              </button>
-            ))}
-          </div>
+    <Shell>
+      <section className="comments" id="comments-section" ref={sectionRef} aria-labelledby={`${id}-title`}>
+        <div className="comments-head">
+          <h2 className="title-section" id={`${id}-title`} ref={headingRef} tabIndex={-1}>
+            Comments
+            {controls && <span className="comments-count"> ({page.total})</span>}
+          </h2>
+          {controls && (
+            <div className="comments-sort" role="group" aria-label="Sort comments">
+              {SORTS.map(s => (
+                <TextButton key={s.value} label={s.label} className="comments-sort-option" aria-pressed={sort === s.value} onClick={() => changeSort(s.value)} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {controls && summary && (
+          <aside className="comment-summary" aria-label="AI summary of the comments">
+            <h3 className="title-sub">{SUMMARY_TITLE}</h3>
+            <p className="text-small">{summary.summary}</p>
+            <p className="comment-summary-meta">{summaryMeta(summary.commentCount, summary.updatedAt)}</p>
+          </aside>
         )}
-      </div>
 
-      {controls && summary && (
-        <aside className="comment-summary" aria-label="AI summary of the comments">
-          <h3 className="title-sub">{SUMMARY_TITLE}</h3>
-          <p className="text-small">{summary.summary}</p>
-          <p className="comment-summary-meta">{summaryMeta(summary.commentCount, summary.updatedAt)}</p>
-        </aside>
-      )}
+        {empty && <p className="comments-empty text-small">{EMPTY_LINE}</p>}
 
-      {empty && <p className="comments-empty text-small">{EMPTY_LINE}</p>}
-
-      <form className="comment-form" onSubmit={submit} noValidate>
-        <div className="comment-field">
-          <label className="comment-label" htmlFor={`${id}-name`}>Name</label>
-          <input
-            id={`${id}-name`}
+        <form className="comment-form" onSubmit={submit} noValidate>
+          <TextInput
             ref={nameRef}
-            className="field"
-            type="text"
-            name="name"
+            label="Name"
+            description={alias ? `Posting as ${alias}. Change it here if you like.` : undefined}
+            htmlName="name"
             autoComplete="nickname"
-            maxLength={60}
-            aria-invalid={error?.field === 'name' ? true : undefined}
-            aria-describedby={[alias ? `${id}-hint` : '', error?.field === 'name' ? `${id}-note` : ''].filter(Boolean).join(' ') || undefined}
             value={name}
-            onChange={e => setName(e.target.value)}
+            onChange={value => setName(value.slice(0, 60))}
+            status={nameStatus}
           />
-          {alias && <p className="comment-hint" id={`${id}-hint`}>Posting as {alias}. Change it here if you like.</p>}
-        </div>
-        <div className="comment-field">
-          <label className="comment-label" htmlFor={`${id}-text`}>Comment</label>
-          <textarea
-            id={`${id}-text`}
+          <TextArea
             ref={textRef}
-            className="field comment-textarea"
-            name="comment"
+            label="Comment"
+            htmlName="comment"
             rows={4}
-            maxLength={2000}
+            htmlMaxLength={2000}
             placeholder="Write a comment"
-            aria-invalid={error?.field === 'text' ? true : undefined}
-            aria-describedby={error?.field === 'text' ? `${id}-note` : undefined}
             value={text}
-            onChange={e => setText(e.target.value)}
+            onChange={value => setText(value)}
+            status={textStatus}
           />
+          <div className="comment-form-actions">
+            <Button type="submit" variant="secondary" label="Post comment" isLoading={busy} className="comment-submit" />
+            <p className="form-note" role="alert" data-state={connectionError ? 'error' : undefined}>{connectionError}</p>
+          </div>
+        </form>
+
+        <noscript>
+          <p className="comments-nojs text-small">Comments need JavaScript.</p>
+        </noscript>
+
+        <div className="comment-list">
+          {listStatus === 'loading' && !comments && <p className="comments-status text-small" role="status">Loading comments</p>}
+          {comments && comments.length > 0 && (
+            <ol className="comment-items" ref={listRef} aria-busy={listStatus === 'loading' || undefined}>
+              {comments.map(c => {
+                const word = c.user_liked ? 'Liked' : 'Like';
+                return (
+                  <li className="comment" key={c.id}>
+                    <div className="comment-meta">
+                      <span className="comment-author">{shownName(c)}</span>
+                      <time className="comment-date" dateTime={c.created_at}>{timeAgo(c.created_at)}</time>
+                    </div>
+                    <p className="comment-text text-small">{c.content}</p>
+                    <TextButton
+                      label={c.like_count ? `${word} ${c.like_count}` : word}
+                      className="comment-like"
+                      aria-pressed={!!c.user_liked}
+                      onClick={() => likeComment(c)}
+                    >
+                      <span className="btn-word">{word}</span>
+                      {c.like_count ? <span className="comment-like-count">{c.like_count}</span> : null}
+                    </TextButton>
+                    {reactionError?.id === c.id && <p className="form-note" role="alert" data-state="error">{reactionError.text}</p>}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {listStatus === 'error' && (
+            <p className="comments-status text-small" role="alert" data-state="error" ref={failureRef}>{LOAD_ERROR}</p>
+          )}
         </div>
-        <div className="comment-form-actions">
-          <button type="submit" className="btn btn-secondary comment-submit" aria-busy={busy || undefined}>
-            <BusyLabel busy={busy}>Post comment</BusyLabel>
-          </button>
-          <p id={`${id}-note`} className="form-note" role="alert" data-state={error ? 'error' : undefined}>{error?.text}</p>
-        </div>
-      </form>
 
-      <noscript>
-        <p className="comments-nojs text-small">Comments need JavaScript.</p>
-      </noscript>
-
-      <div className="comment-list">
-        {listStatus === 'loading' && !comments && <p className="comments-status text-small" role="status">Loading comments</p>}
-        {comments && comments.length > 0 && (
-          <ol className="comment-items" ref={listRef} aria-busy={listStatus === 'loading' || undefined}>
-            {comments.map(c => (
-              <li className="comment" key={c.id}>
-                <div className="comment-meta">
-                  <span className="comment-author">{shownName(c)}</span>
-                  <time className="comment-date" dateTime={c.created_at}>{timeAgo(c.created_at)}</time>
-                </div>
-                <p className="comment-text text-small">{c.content}</p>
-                <button
-                  type="button"
-                  className="btn btn-text comment-like"
-                  aria-pressed={!!c.user_liked}
-                  onClick={() => likeComment(c)}
-                >
-                  <span className="btn-word">{c.user_liked ? 'Liked' : 'Like'}</span>
-                  {c.like_count ? <span className="comment-like-count">{c.like_count}</span> : null}
-                </button>
-                {reactionError?.id === c.id && <p className="form-note" role="alert" data-state="error">{reactionError.text}</p>}
-              </li>
-            ))}
-          </ol>
+        {page.totalPages > 1 && (
+          <nav className="comment-pages" aria-label="Comment pages" ref={pagerRef}>
+            <Button label="Previous" variant="secondary" isDisabled={page.page <= 1} onClick={() => page.page > 1 && changePage(page.page - 1)} />
+            <span className="comment-pages-label" aria-live="polite">{pageLabel(page.page, page.totalPages)}</span>
+            <Button label="Next" variant="secondary" isDisabled={page.page >= page.totalPages} onClick={() => page.page < page.totalPages && changePage(page.page + 1)} />
+          </nav>
         )}
-        {listStatus === 'error' && (
-          <p className="comments-status text-small" role="alert" data-state="error">{LOAD_ERROR}</p>
-        )}
-      </div>
-
-      {page.totalPages > 1 && (
-        <nav className="comment-pages" aria-label="Comment pages">
-          <button type="button" className="btn btn-secondary" aria-disabled={page.page <= 1 || undefined} onClick={() => page.page > 1 && changePage(page.page - 1)}>Previous</button>
-          <span className="comment-pages-label" aria-live="polite">{pageLabel(page.page, page.totalPages)}</span>
-          <button type="button" className="btn btn-secondary" aria-disabled={page.page >= page.totalPages || undefined} onClick={() => page.page < page.totalPages && changePage(page.page + 1)}>Next</button>
-        </nav>
-      )}
-    </section>
+      </section>
+    </Shell>
   );
 }
 
