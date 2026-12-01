@@ -23,7 +23,6 @@
 .article-head { min-width: 0; }
 .article-title { max-width: var(--wide); margin-top: var(--space-4); }
 .article-title .nb { display: inline-block; max-width: 100%; }
-.article-lead { margin-top: var(--space-6); }
 
 /* ---------- Register column: facts ---------- */
 .register { min-width: 0; margin-top: var(--space-8); }
@@ -35,6 +34,17 @@
   /* Grow the hit area to 44px without moving the rows. */
   .facts a { position: relative; }
   .facts a::after { content: ''; position: absolute; inset: -13px 0; }
+}
+
+/* Under 480px each fact is one row of two columns: the label, then the value beside it. */
+@media (max-width: 479px) {
+  .facts.label-rows .label-row {
+    grid-template-columns: var(--label-col) minmax(0, 1fr);
+    column-gap: var(--space-4);
+    align-items: baseline;
+    padding-block: var(--space-2);
+  }
+  .facts.label-rows .label-row:first-child { padding-top: var(--space-2); }
 }
 
 /* Under 1160px the facts sit under the standfirst, two per line from 480px. */
@@ -75,14 +85,15 @@
   font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui);
   color: var(--ink-2);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 .contents-sub .contents-link { padding-left: var(--space-6); }
 @media (pointer: coarse) {
   .contents-link { display: flex; align-items: center; min-height: 44px; padding-block: 0; }
 }
-/* Links above the current one read --ink-2; below, --ink-3; the current one is ink 600. */
+/* Links above the current one read --ink at 400; below, --ink-3; the current one is ink 600. */
 .contents-link[data-state='ahead'] { color: var(--ink-3); }
-.contents-link[data-state='past'] { color: var(--ink-2); }
+.contents-link[data-state='past'] { color: var(--ink); font-weight: 400; }
 .contents-link[data-state='current'] { color: var(--ink); font-weight: 600; }
 
 /* From 1160px the aside spans the header stack to the end of the body, and the contents
@@ -102,7 +113,9 @@
   }
   /* "Contents" stays in view while the list scrolls under it. */
   .contents { scroll-padding-top: var(--space-14); }
-  .contents-summary { position: sticky; top: 0; z-index: 1; background: var(--ground); }
+  .contents-summary { position: sticky; top: 0; z-index: 1; background: var(--ground); cursor: default; display: block; list-style: none; }
+  .contents-summary::-webkit-details-marker { display: none; }
+  .contents-summary::marker { content: ''; }
   /* A facts column taller than a short body: the spare height goes to the body row. */
   .article { grid-template-rows: auto auto auto 1fr auto; }
 }
@@ -110,9 +123,10 @@
 /* ---------- Key facts ---------- */
 .keyfacts { margin-top: var(--space-8); }
 .keyfacts-list { display: grid; gap: var(--space-4); margin: var(--space-2) 0 0; padding: var(--space-4) 0 0; border-top: 1px solid var(--border); list-style: none; max-width: var(--measure); }
-.keyfacts-line { display: block; font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink-2); overflow-wrap: break-word; }
-.keyfacts-key { display: block; font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); }
-.keyfacts-item:not(:has(.keyfacts-key)) .keyfacts-line { color: var(--ink); }
+.keyfacts-run, .keyfacts-line { margin: 0; font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink); overflow-wrap: break-word; }
+.keyfacts-line { display: block; }
+.keyfacts-key { font-weight: 700; }
+.keyfacts-key-block { display: block; font: 700 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink); }
 
 /* ---------- Media plate ---------- */
 .media { margin: var(--space-8) 0 0; max-width: var(--wide); }
@@ -138,10 +152,6 @@
 }
 .media-poster:hover .media-play { border-color: var(--ink); }
 .media-box > video { display: block; width: 100%; height: 100%; background: var(--sunken); accent-color: var(--accent); }
-.media-caption { margin-top: var(--space-2); font: 400 var(--fs-caption)/var(--lh-caption) var(--font-ui); color: var(--ink-3); }
-@media (pointer: coarse) {
-  .media-caption a { display: inline-flex; align-items: center; min-height: 44px; }
-}
 @media (max-width: 639px) {
   .media-play { left: var(--space-3); bottom: var(--space-3); }
 }
@@ -153,27 +163,28 @@
 /* ---------- End matter ---------- */
 .end { margin-top: var(--space-12); max-width: var(--wide); min-width: 0; }
 .end-meta {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
   gap: var(--space-2) var(--space-6);
   padding-bottom: var(--space-4); border-bottom: 1px solid var(--border);
 }
 .end-published { flex: 1 1 22rem; min-width: 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); }
 .end-author { margin-top: var(--space-8); max-width: var(--measure); }
-.end-author-text { color: var(--ink); }
+.end-author-text { max-width: none; color: var(--ink); }
 .end-author-link { margin-top: var(--space-1); }
-.end-email { margin-top: var(--space-8); }
+.end-email { margin-top: var(--space-16); }
 .end-related { margin-top: var(--space-16); }
 .end-ledger { margin-top: var(--space-4); }
-.end > #comments-section { margin-top: var(--space-16); }
+.end #comments-section { margin-top: var(--space-16); }
 
 /* ---------- Zoom dialog ---------- */
 .zoom-trigger { display: block; max-width: 100%; margin-inline: auto; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .zoom-dialog {
+  box-shadow: var(--shadow-float);
   box-sizing: border-box; width: 96vw; max-width: 96vw; max-height: 94vh; padding: 0;
   border: 0; border-radius: var(--r); background: var(--sunken); color: var(--ink);
   overflow: hidden;
 }
-.zoom-dialog::backdrop { background: rgb(10 14 22 / 0.88); } /* TODO: use a scrim token once Foundation adds one */
+.zoom-dialog::backdrop { background: var(--scrim-strong); }
 .zoom-dialog[open] { display: block; }
 .zoom-body {
   max-height: 94vh; overflow: auto; overscroll-behavior: contain;
@@ -182,6 +193,10 @@
 .zoom-body img { display: block; max-width: 1600px; height: auto; margin-inline: auto; }
 /* A diagram shows at 1100px or the full width, whichever is larger; the body scrolls both ways. */
 .zoom-body img.is-diagram { width: max(100%, 1100px); max-width: none; }
+/* From 1160px a raster picture fits the window. */
+@media (min-width: 1160px) {
+  .zoom-body img:not(.is-diagram) { max-width: min(100%, 1600px); max-height: 94vh; width: auto; }
+}
 .zoom-close { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 1; min-height: 44px; }
 @media (max-width: 639px) {
   .zoom-dialog { width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
