@@ -38,13 +38,8 @@ const server = http.createServer((req, res) => {
   const isRead = req.method === 'GET' || req.method === 'HEAD';
 
   if (isRead && HAS_EXTENSION.test(path) && !path.startsWith('/api/')) {
-    let decoded = path;
-    try {
-      decoded = decodeURIComponent(path);
-    } catch {
-      /* serve the raw path; send rejects anything malformed */
-    }
-    send(req, decoded, {root: CLIENT_DIR, index: false, dotfiles: 'deny', cacheControl: false})
+    // send decodes the path once itself. Decoding here too would let /%2566avicon read as /favicon.
+    send(req, path, {root: CLIENT_DIR, index: false, dotfiles: 'deny', cacheControl: false})
       .on('headers', () => staticHeaders(res, path))
       // Not a file on disk (for example /rss.xml): let Astro answer.
       .on('error', () => handler(req, res))
