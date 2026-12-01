@@ -1,50 +1,44 @@
-import {useState} from 'react';
-import {Button} from '@astryxdesign/core/Button';
-import {Shell} from './Shell';
-import {Icon} from './Icon';
+import {useEffect, useRef, useState} from 'react';
 import {toggleLike, useEngagement} from './engagement';
 
-type Props = {slug: string; likes: number; comments: number};
+type Props = {slug: string; likes: number; comments?: number};
 
-/** Like, jump-to-comments and share, in the article header. */
-export default function PostActions({slug, likes, comments}: Props) {
+/** Applaud and Copy link, the action group of a post's end matter. */
+export default function PostActions({slug, likes, comments = 0}: Props) {
   const e = useEngagement(slug, {likes, comments});
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const share = async () => {
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const copy = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
+      setCopyFailed(false);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 2000);
     } catch {
-      /* clipboard unavailable */
+      setCopyFailed(true);
     }
   };
 
+  const error = e.likeError || (copyFailed ? 'The link was not copied. Copy it from the address bar.' : '');
+
   return (
-    <Shell>
-      <div className="post-actions">
-        <Button
-          variant="secondary"
-          size="md"
-          label={String(e.likes)}
-          icon={<Icon name="thumbs-up" filled={e.liked} />}
-          aria-label={e.liked ? `Unlike this post (${e.likes} likes)` : `Like this post (${e.likes} likes)`}
-          aria-pressed={e.liked}
-          className={e.liked ? 'is-liked' : undefined}
-          onClick={toggleLike}
-        />
-        <Button
-          variant="secondary"
-          size="md"
-          label={String(e.comments)}
-          icon={<Icon name="message-square" />}
-          aria-label={`Jump to comments (${e.comments})`}
-          href="#comments-section"
-        />
-        <Button variant="secondary" size="md" label={copied ? 'Copied' : 'Share'} icon={<Icon name={copied ? 'check' : 'share-2'} />} onClick={share} />
+    <div className="post-actions">
+      <div className="post-actions-row">
+        <button type="button" className="btn btn-text post-actions-applaud" aria-pressed={e.liked} onClick={toggleLike}>
+          <span className="btn-word">{e.liked ? 'Applauded' : 'Applaud'}</span>
+          {e.likes > 0 && <span className="post-actions-count">{e.likes}</span>}
+        </button>
+        <button type="button" className="btn btn-text post-actions-copy" onClick={copy}>
+          {copied ? 'Copied' : 'Copy link'}
+        </button>
       </div>
-      {e.likeError && <p role="status">{e.likeError}</p>}
-    </Shell>
+      <p className="visually-hidden" role="status">{copied ? 'Link copied' : ''}</p>
+      <p className="post-actions-error" role="status">{error}</p>
+    </div>
   );
 }

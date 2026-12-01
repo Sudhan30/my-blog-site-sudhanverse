@@ -1,20 +1,12 @@
-import {useCallback, useEffect, useRef, useState, type FormEvent} from 'react';
-import {Button} from '@astryxdesign/core/Button';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {TextArea} from '@astryxdesign/core/TextArea';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
-import {Pagination} from '@astryxdesign/core/Pagination';
-import {Shell} from './Shell';
-import {Icon} from './Icon';
+import {useCallback, useEffect, useId, useRef, useState, type FormEvent} from 'react';
+import {BusyLabel} from './Busy';
 import {getClientId, previousNames, rememberName, resolveDisplayName, storage, timeAgo} from './client';
 import {setCommentCount} from './engagement';
+import {EMPTY_COMMENT, EMPTY_LINE, LOAD_ERROR, PER_PAGE, SORTS, SUMMARY_TITLE, pageLabel, postError, showThreadControls, summaryMeta, type PostError, type Sort} from './thread';
 
 type Comment = {id: number; display_name?: string; content?: string; created_at: string; like_count?: number; user_liked?: boolean};
 type Page = {page: number; total: number; totalPages: number};
 type Summary = {summary: string; commentCount: number; updatedAt: string};
-type Sort = 'recent' | 'oldest' | 'most_liked';
-
-const PER_PAGE = 10;
 
 export default function Comments({slug, initialCount}: {slug: string; initialCount: number}) {
   const base = `/api/posts/${encodeURIComponent(slug)}`;
@@ -26,28 +18,34 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
   const [name, setName] = useState('');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<PostError | null>(null);
   const [listStatus, setListStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [reactionError, setReactionError] = useState('');
+  const [reactionError, setReactionError] = useState<{id: number; text: string} | null>(null);
   const requestId = useRef(0);
   const sectionRef = useRef<HTMLElement>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  const id = useId();
 
   const load = useCallback(
-    async (p: number, s: Sort) => {
+    async (p: number, s: Sort): Promise<boolean> => {
       const request = ++requestId.current;
       setListStatus('loading');
       try {
         const res = await fetch(`${base}/comments?page=${p}&limit=${PER_PAGE}&sort=${s}&clientId=${encodeURIComponent(getClientId())}&_t=${Date.now()}`);
         const data = await res.json();
-        if (!res.ok || !Array.isArray(data.comments)) throw new Error('Discussion unavailable');
-        if (request !== requestId.current) return;
+        if (!res.ok || !Array.isArray(data.comments)) throw new Error('Comments unavailable');
+        if (request !== requestId.current) return false;
         setListStatus('ready');
         const total = data.pagination?.total || 0;
         setComments(data.comments || []);
         setPage({page: p, total, totalPages: data.pagination?.totalPages || 0});
         setCommentCount(total);
+        return true;
       } catch {
         if (request === requestId.current) setListStatus('error');
+        return false;
       }
     },
     [base],
@@ -71,18 +69,20 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
     });
   }, [load, loadSummary]);
 
-  const changeSort = (value: string) => {
-    setSort(value as Sort);
-    load(1, value as Sort);
+  const changeSort = (value: Sort) => {
+    if (value === sort) return;
+    setSort(value);
+    load(1, value);
   };
 
-  const changePage = (p: number) => {
-    load(p, sort);
-    sectionRef.current?.scrollIntoView();
+  const changePage = async (p: number) => {
+    // Jump only after a good load, so a failure line stays in view by the pager.
+    // Always instant: a smooth scroll would ignore reduced motion. Land on the first new comment.
+    if (await load(p, sort)) (listRef.current ?? sectionRef.current)?.scrollIntoView({behavior: 'auto', block: 'start'});
   };
 
   const likeComment = async (c: Comment) => {
-    setReactionError('');
+    setReactionError(null);
     try {
       const res = await fetch(`/api/comments/${c.id}/likes`, {
         method: c.user_liked ? 'DELETE' : 'POST',
@@ -93,17 +93,22 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
       const data = await res.json();
       setComments(list => (list || []).map(x => (x.id === c.id ? {...x, like_count: data.count, user_liked: data.liked} : x)));
     } catch {
-      setReactionError('Could not save your reaction. Please try again.');
+      setReactionError({id: c.id, text: 'Your like was not saved. Check your connection and try again.'});
     }
   };
 
   const submit = async (ev: FormEvent) => {
     ev.preventDefault();
-    if (!text.trim() || busy) return;
+    if (busy) return;
+    if (!text.trim()) {
+      setError(EMPTY_COMMENT);
+      textRef.current?.focus();
+      return;
+    }
     const custom = name.trim();
     const finalName = custom || alias || 'Anonymous';
     setBusy(true);
-    setError('');
+    setError(null);
     try {
       const res = await fetch(`${base}/comments`, {
         method: 'POST',
@@ -111,8 +116,9 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
         body: JSON.stringify({name: finalName, comment: text, clientId: getClientId()}),
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || 'Failed to post comment');
+        const failure = postError(res.status);
+        setError(failure);
+        if (failure.field === 'name') nameRef.current?.focus();
         return;
       }
       if (custom && custom !== alias) {
@@ -131,7 +137,7 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
       await load(1, 'recent');
       loadSummary();
     } catch {
-      setError('Failed to post comment');
+      setError(postError(null));
     } finally {
       setBusy(false);
     }
@@ -139,96 +145,121 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
 
   const mine = previousNamesSafe();
   const shownName = (c: Comment) => (alias && c.display_name && mine.includes(c.display_name) ? alias : c.display_name || 'Anonymous');
+  const controls = showThreadControls(page.total);
+  const empty = listStatus === 'ready' && !comments?.length;
 
   return (
-    <Shell>
-      <section className="comments" id="comments-section" ref={sectionRef} aria-labelledby="comments-title">
-        <div className="comments-head">
-          <h2 id="comments-title">
-            Discussion <span className="comments-count">({page.total})</span>
-          </h2>
-          <SegmentedControl value={sort} onChange={changeSort} label="Sort comments" size="sm">
-            <SegmentedControlItem value="recent" label="Recent" />
-            <SegmentedControlItem value="oldest" label="Oldest" />
-            <SegmentedControlItem value="most_liked" label="Most liked" />
-          </SegmentedControl>
-        </div>
-
-        {summary && (
-          <aside className="comment-summary" aria-label="AI summary of the discussion">
-            <p className="comment-summary-label">
-              <Icon name="sparkles" size={14} /> AI Reader Pulse (Local Gemma)
-            </p>
-            <p className="comment-summary-text">{summary.summary}</p>
-            <p className="comment-summary-meta">
-              Synthesized from {summary.commentCount} reader comments · Updated {new Date(summary.updatedAt).toLocaleDateString()}
-            </p>
-          </aside>
+    <section className="comments" id="comments-section" ref={sectionRef} aria-labelledby={`${id}-title`}>
+      <div className="comments-head">
+        <h2 className="title-section" id={`${id}-title`}>
+          Comments
+          {controls && <span className="comments-count"> ({page.total})</span>}
+        </h2>
+        {controls && (
+          <div className="comments-sort" role="group" aria-label="Sort comments">
+            {SORTS.map(s => (
+              <button key={s.value} type="button" className="btn btn-text comments-sort-option" aria-pressed={sort === s.value} onClick={() => changeSort(s.value)}>
+                {s.label}
+              </button>
+            ))}
+          </div>
         )}
+      </div>
 
-        <form className="comment-form" onSubmit={submit}>
-          <TextInput
-            label="Name"
-            description={alias ? `Posting as ${alias}. Change it here if you like.` : undefined}
-            placeholder="Your name"
+      {controls && summary && (
+        <aside className="comment-summary" aria-label="AI summary of the comments">
+          <h3 className="title-sub">{SUMMARY_TITLE}</h3>
+          <p className="text-small">{summary.summary}</p>
+          <p className="comment-summary-meta">{summaryMeta(summary.commentCount, summary.updatedAt)}</p>
+        </aside>
+      )}
+
+      {empty && <p className="comments-empty text-small">{EMPTY_LINE}</p>}
+
+      <form className="comment-form" onSubmit={submit} noValidate>
+        <div className="comment-field">
+          <label className="comment-label" htmlFor={`${id}-name`}>Name</label>
+          <input
+            id={`${id}-name`}
+            ref={nameRef}
+            className="field"
+            type="text"
+            name="name"
+            autoComplete="nickname"
+            maxLength={60}
+            aria-invalid={error?.field === 'name' ? true : undefined}
+            aria-describedby={[alias ? `${id}-hint` : '', error?.field === 'name' ? `${id}-note` : ''].filter(Boolean).join(' ') || undefined}
             value={name}
-            onChange={setName}
-            htmlName="name"
-            status={error ? {type: 'error', message: error} : undefined}
+            onChange={e => setName(e.target.value)}
           />
-          <TextArea label="Comment" isRequired rows={4} maxLength={2000} placeholder="Share a question, architectural critique, or feedback..." value={text} onChange={setText} htmlName="comment" />
-          <div className="comment-form-actions">
-            <Button type="submit" variant="primary" label="Post comment" isLoading={busy} isDisabled={!text.trim()} />
-          </div>
-        </form>
-
-        <div className="comment-list" aria-live="polite">
-          {reactionError && <p role="alert">{reactionError}</p>}
-          {listStatus === 'loading' ? <p role="status">Loading discussion…</p> :
-           listStatus === 'error' ? <p role="alert">Could not load the discussion. <button type="button" onClick={() => load(page.page, sort)}>Retry</button></p> :
-           !comments?.length ? (
-            <p className="comment-empty">No comments yet. Start the technical discussion above.</p>
-          ) : (
-            comments.map(c => {
-              const author = shownName(c);
-              return (
-                <article className="comment" key={c.id}>
-                  <header className="comment-meta">
-                    <span className="comment-avatar" aria-hidden="true">
-                      {author.slice(0, 2).toUpperCase()}
-                    </span>
-                    <span className="comment-author">{author}</span>
-                    <time className="comment-date" dateTime={c.created_at}>
-                      {timeAgo(c.created_at)}
-                    </time>
-                    <span className="comment-like">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        label={c.like_count ? String(c.like_count) : ''}
-                        isIconOnly={!c.like_count}
-                        icon={<Icon name="heart" filled={!!c.user_liked} size={14} />}
-                        aria-label={c.user_liked ? 'Unlike comment' : 'Like comment'}
-                        aria-pressed={!!c.user_liked}
-                        className={c.user_liked ? 'is-liked' : undefined}
-                        onClick={() => likeComment(c)}
-                      />
-                    </span>
-                  </header>
-                  <p className="comment-text">{c.content}</p>
-                </article>
-              );
-            })
-          )}
+          {alias && <p className="comment-hint" id={`${id}-hint`}>Posting as {alias}. Change it here if you like.</p>}
         </div>
+        <div className="comment-field">
+          <label className="comment-label" htmlFor={`${id}-text`}>Comment</label>
+          <textarea
+            id={`${id}-text`}
+            ref={textRef}
+            className="field comment-textarea"
+            name="comment"
+            rows={4}
+            maxLength={2000}
+            placeholder="Write a comment"
+            aria-invalid={error?.field === 'text' ? true : undefined}
+            aria-describedby={error?.field === 'text' ? `${id}-note` : undefined}
+            value={text}
+            onChange={e => setText(e.target.value)}
+          />
+        </div>
+        <div className="comment-form-actions">
+          <button type="submit" className="btn btn-secondary comment-submit" aria-busy={busy || undefined}>
+            <BusyLabel busy={busy}>Post comment</BusyLabel>
+          </button>
+          <p id={`${id}-note`} className="form-note" role="alert" data-state={error ? 'error' : undefined}>{error?.text}</p>
+        </div>
+      </form>
 
-        {page.totalPages > 1 && (
-          <div className="comment-pages">
-            <Pagination page={page.page} totalPages={page.totalPages} onChange={changePage} label="Comment pages" size="sm" />
-          </div>
+      <noscript>
+        <p className="comments-nojs text-small">Comments need JavaScript.</p>
+      </noscript>
+
+      <div className="comment-list">
+        {listStatus === 'loading' && !comments && <p className="comments-status text-small" role="status">Loading comments</p>}
+        {comments && comments.length > 0 && (
+          <ol className="comment-items" ref={listRef} aria-busy={listStatus === 'loading' || undefined}>
+            {comments.map(c => (
+              <li className="comment" key={c.id}>
+                <div className="comment-meta">
+                  <span className="comment-author">{shownName(c)}</span>
+                  <time className="comment-date" dateTime={c.created_at}>{timeAgo(c.created_at)}</time>
+                </div>
+                <p className="comment-text text-small">{c.content}</p>
+                <button
+                  type="button"
+                  className="btn btn-text comment-like"
+                  aria-pressed={!!c.user_liked}
+                  onClick={() => likeComment(c)}
+                >
+                  <span className="btn-word">{c.user_liked ? 'Liked' : 'Like'}</span>
+                  {c.like_count ? <span className="comment-like-count">{c.like_count}</span> : null}
+                </button>
+                {reactionError?.id === c.id && <p className="form-note" role="alert" data-state="error">{reactionError.text}</p>}
+              </li>
+            ))}
+          </ol>
         )}
-      </section>
-    </Shell>
+        {listStatus === 'error' && (
+          <p className="comments-status text-small" role="alert" data-state="error">{LOAD_ERROR}</p>
+        )}
+      </div>
+
+      {page.totalPages > 1 && (
+        <nav className="comment-pages" aria-label="Comment pages">
+          <button type="button" className="btn btn-secondary" aria-disabled={page.page <= 1 || undefined} onClick={() => page.page > 1 && changePage(page.page - 1)}>Previous</button>
+          <span className="comment-pages-label" aria-live="polite">{pageLabel(page.page, page.totalPages)}</span>
+          <button type="button" className="btn btn-secondary" aria-disabled={page.page >= page.totalPages || undefined} onClick={() => page.page < page.totalPages && changePage(page.page + 1)}>Next</button>
+        </nav>
+      )}
+    </section>
   );
 }
 

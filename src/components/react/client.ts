@@ -89,3 +89,9 @@ export function timeAgo(dateStr: string): string {
   }
   return date.toLocaleDateString('en-US', {year: 'numeric', month: 'short', day: 'numeric'});
 }
+
+/** Mark the page when a scrollbar takes space now, so a dialog keeps that strip and the page does not move. */
+export function markScrollbar() {
+  const root = document.documentElement;
+  root.toggleAttribute('data-scrollbar', window.innerWidth > root.clientWidth);
+}
