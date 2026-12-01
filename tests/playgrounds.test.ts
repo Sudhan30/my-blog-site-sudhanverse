@@ -1,7 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 import {existsSync, readFileSync} from 'node:fs';
-import {renderPostInteractiveBanner, renderPostInteractiveWidget} from '../server/templates/interactive-widgets';
-import type {Post} from '../server/lib/posts';
+import {renderPostInteractiveWidget} from '../server/templates/interactive-widgets';
 
 const LABS: Record<string, string> = {
   'babblescribe-private-voice-typing': 'babblescribe-lab',
@@ -36,11 +35,10 @@ describe('playground templates', () => {
     expect(renderPostInteractiveWidget('')).toBe('');
   });
 
-  test('the release banner is retired and renders nothing', () => {
-    for (const category of ['open-source', 'engineering', 'hackathon']) {
-      const post = {slug: 'a', title: 'A', category, version: '1.0', license: 'MIT', releaseUrl: 'https://x.test', repoUrl: 'https://y.test'} as unknown as Post;
-      expect(renderPostInteractiveBanner(post)).toBe('');
-    }
+  test('the retired release banner is gone from the template', () => {
+    expect(template).not.toContain('renderPostInteractiveBanner');
+    expect(template).not.toContain('lib/posts');
+    expect(Object.keys(require('../server/templates/interactive-widgets'))).toEqual(['renderPostInteractiveWidget']);
   });
 
   test('the template holds no reveal-on-scroll class', () => {
@@ -191,5 +189,68 @@ describe('review fixes', () => {
   test('with scripts on, the inactive panel is hidden by CSS before the script runs, and paragraphs are capped', () => {
     expect(labsCss).toMatch(/@media \(scripting: enabled\) \{\s*\.interactive-lab \.lab-panel:not\(\.active\) \{ display: none; \}/);
     expect(labsCss).toMatch(/\.interactive-lab :where\(p\) \{ max-width: 29rem; text-wrap: pretty; \}/);
+  });
+});
+
+describe('playground truth and first paint', () => {
+  const widget = (slug: string) => renderPostInteractiveWidget(slug);
+  const text = (html: string, id: string) => {
+    const m = html.match(new RegExp(`id="${id}"[^>]*>([\\s\\S]*?)</(?:p|h3)>`));
+    return (m?.[1] ?? '').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
+  };
+  const scriptOf = (html: string) => html.slice(html.lastIndexOf('<script>'));
+  const items = (html: string, name: string) => new Function('return ' + (scriptOf(html).match(new RegExp(`const ${name} = (\\[[\\s\\S]*?\\n\\s*\\]);`))?.[1] ?? '[]'))() as Record<string, string | boolean>[];
+
+  test('the text to SQL speed line is the post line, in the markup and the script', () => {
+    const html = widget('text-to-sql-agent');
+    const line = 'Replaced a five step SSH, kubectl exec and psql ritual with one question, answered in about 4 to 6 seconds on the home GPU.';
+    expect(html.split(line).length - 1).toBe(2);
+    expect(html).not.toMatch(/2-second|100% on local|5-step/);
+  });
+
+  test('HealthForce says most likely, asks to confirm, and gives no timing', () => {
+    const html = widget('healthforce-snowflake-anthropic-hackathon');
+    const line = 'Most likely patient 884912 (Marcus Vance); confirm identity. Blood type on file: AB+. Alert: penicillin allergy.';
+    expect(html.split(line).length - 1).toBe(2);
+    expect(html).not.toMatch(/&lt;1\.2s|1\.2s|Matched patient|Pre-staged/);
+  });
+
+  test('no playground keeps a number the posts do not state', () => {
+    const all = LAB_SLUGS.map(widget).join('\n');
+    for (const bad of ['v0.15.0', 'Unit 42', 'aztreonam', 'Ceftriaxone', 'SQLCipher', 'hardware-enforced', '100% offline', 'audit-grade', 'production ready', 'Zero risk', '14 new likes', 'AST']) expect(all, bad).not.toContain(bad);
+  });
+
+  const pairs: [string, string, [string, string][]][] = [
+    ['babblescribe-private-voice-typing', 'cases', [['bf-raw-text', 'raw'], ['bf-old-output', 'oldOut'], ['bf-new-output', 'newOut'], ['bf-old-reason', 'oldWhy'], ['bf-new-reason', 'newWhy']]],
+    ['healthforce-snowflake-anthropic-hackathon', 'roles', [['hf-role-title', 'title'], ['hf-voice-input', 'voice'], ['hf-rbac-note', 'rbac'], ['hf-agent-output', 'out'], ['hf-agent-detail', 'detail']]],
+    ['recall-storm-gemini-hackathon', 'stages', [['rs-left-title', 'lTitle'], ['rs-left-out', 'lOut'], ['rs-left-why', 'lWhy'], ['rs-right-title', 'rTitle'], ['rs-right-out', 'rOut'], ['rs-right-why', 'rWhy']]],
+    ['text-to-sql-agent', 'items', [['sql-query-out', 'qOut'], ['sql-guard-why', 'qWhy'], ['sql-answer-out', 'aOut'], ['sql-answer-why', 'aWhy']]],
+  ];
+  for (const [slug, name, fields] of pairs) {
+    test(`${slug}: first paint equals what the script renders for the first choice`, () => {
+      const html = widget(slug);
+      const first = items(html, name)[0];
+      expect(first).toBeTruthy();
+      for (const [id, key] of fields) {
+        let want = String(first[key]);
+        const got = text(html, id);
+        if (key === 'oldWhy' || key === 'newWhy') want = `${first[key === 'oldWhy' ? 'oldTag' : 'newTag']} ${want}`;
+        expect(got, id).toBe(want);
+      }
+    });
+  }
+
+  test('BabbleScribe keeps one instruction sentence in the correction panel', () => {
+    const html = widget('babblescribe-private-voice-typing');
+    expect(html).toContain('Each case runs through the cleanup instructions and the guard that keeps your meaning.');
+    expect(html).not.toContain('Tap a real dictation below');
+  });
+
+  test('Tamil output carries lang="ta" and non-Tamil output does not', () => {
+    const html = widget('babblescribe-private-voice-typing');
+    expect(html).toContain('<span class="lab-choice-sample" lang="ta">');
+    expect(html).toContain("span.lang = 'ta'");
+    // setText clears the element first, so a later non-Tamil case leaves no stale lang span
+    expect(html).toMatch(/function setText\(el, text\) \{\s*el\.textContent = '';/);
   });
 });
