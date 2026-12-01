@@ -181,7 +181,7 @@ function smoothInline(tokens: Tokens.Generic[] | undefined): void {
                 const tag = String(t.raw);
                 if (RAW_OPEN.test(tag)) { raw++; skip(OTHER); }
                 else if (RAW_CLOSE.test(tag)) { raw = Math.max(0, raw - 1); skip(""); }
-                else skip(""); // an inline tag has no text of its own
+                else skip(/^<br\b/i.test(tag) ? "\n" : ""); // a raw br is a break; other inline tags have no text
             } else if (raw > 0) {
                 skip("");
             } else if (t.type === "br") {
@@ -309,13 +309,14 @@ export async function renderMarkdown(content: string): Promise<{ html: string; h
     });
 
     // Tables scroll sideways in a focusable region; header cells say which column they head
-    const tableCount = (html.match(/<table>/g) ?? []).length;
+    const TABLE_OPEN = /<table(?:\s[^>]*)?>/g;
+    const tableCount = (html.match(TABLE_OPEN) ?? []).length;
     let tableIndex = 0;
     html = html
-        .replace(/<table>/g, () => {
+        .replace(TABLE_OPEN, (tag) => {
             tableIndex++;
             const name = tableCount > 1 ? `Table ${tableIndex}, scrolls sideways` : "Table, scrolls sideways";
-            return `<div class="table-wrap" tabindex="0" role="region" aria-label="${name}"><table>`;
+            return `<div class="table-wrap" tabindex="0" role="region" aria-label="${name}">${tag}`;
         })
         .replace(/<\/table>/g, "</table></div>")
         .replace(/<th(?![^>]*\bscope=)(?=[ >])/g, '<th scope="col"');

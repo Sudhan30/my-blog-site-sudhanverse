@@ -22,7 +22,7 @@
 /* ---------- Header stack ---------- */
 .article-head { min-width: 0; }
 .article-title { max-width: var(--wide); margin-top: var(--space-4); }
-.article-title .nb { white-space: nowrap; }
+.article-title .nb { display: inline-block; max-width: 100%; }
 .article-lead { margin-top: var(--space-6); }
 
 /* ---------- Register column: facts ---------- */
@@ -101,6 +101,7 @@
     scrollbar-width: thin;
   }
   /* "Contents" stays in view while the list scrolls under it. */
+  .contents { scroll-padding-top: var(--space-14); }
   .contents-summary { position: sticky; top: 0; z-index: 1; background: var(--ground); }
   /* A facts column taller than a short body: the spare height goes to the body row. */
   .article { grid-template-rows: auto auto auto 1fr auto; }
