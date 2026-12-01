@@ -2,7 +2,7 @@
 // One entry in a ledger: date, title, summary, meta. The whole row is one link.
 // Put it in <ul class="ledger">. Used on category, tag, 404 and Continue reading.
 import {dateDay, dateShort, readingTime, summaryText} from '../lib/format';
-import {displayText} from '../lib/punctuation';
+import {displayText, smartPunctuation} from '../lib/punctuation';
 interface Props {
   post: {slug: string; title: string; date: string; excerpt?: string; readTime?: number};
   /** day: "Dec 1" (grouped under a year); short: "Dec 1, 2026". */
@@ -24,7 +24,7 @@ const date = dateStyle === 'day' ? dateDay(post.date) : dateShort(post.date);
     <time class="ledger-date" datetime={post.date.slice(0, 10)}>{date}</time>
     <span class="ledger-body">
       <span class="ledger-title">{displayText(post.title)}</span>
-      {summary && post.excerpt && <span class="ledger-summary">{summaryText(displayText(post.excerpt), summaryMax)}</span>}
+      {summary && post.excerpt && <span class="ledger-summary">{summaryText(smartPunctuation(post.excerpt), summaryMax)}</span>}
       <span class="ledger-meta">{meta ? `${meta}, ` : ''}{readingTime(post)}</span>
     </span>
   </a>

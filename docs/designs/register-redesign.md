@@ -155,7 +155,7 @@ Last line: "© 2025 to {year} Sudharsana Rajasekaran" and the link "Privacy" to 
 **Consent.** Same gating, same ids (`cookie-consent`, `cookie-accept`, `cookie-decline`) and the same key (`cookieConsent`).
 
 * Presentation: `<section aria-label="Analytics consent">` in the page flow, directly after the skip link and above the header. Not fixed, not modal, never over content. It scrolls away with the page and returns on the next page until answered.
-* Text: "Allow Google Analytics and this site's own log? Both stay off unless you say yes." then the link "What is collected" to `/about#privacy`. The strip names only what it controls; the Cloudflare page counter is described in the Privacy section. Two equal secondary buttons, 44px high: "Allow" and "No thanks".
+* Text: "Allow Google Analytics and this site’s own log? Both stay off unless you say yes." then the link "What is collected" to `/about#privacy`. The strip names only what it controls; the Cloudflare page counter is described in the Privacy section. Two equal secondary buttons, 44px high: "Allow" and "No thanks".
 * The detail lives in the Privacy section of the About page (section 7), which also holds the control to change the choice.
 
 **Links: three roles.**
@@ -303,7 +303,7 @@ All of these use the register grid from 1160px.
 
 * Head: breadcrumb, the title in the display face (one name per category: "Engineering", "Hackathons"), one sentence, then the same text tabs as the home archive.
 * Sentences, also used as the meta descriptions: Engineering, "{n} build logs: apps, AI systems and the infrastructure behind my sites." Hackathons, "{n} hackathon builds, written up with what worked and what broke."
-* Rows grouped by year. The year is an `h2` in the register column from 1160px (above its group below that). Each row: the date ("Dec 1", `--font-ui` `--ink-3`, tabular) in the date column, then the title in `--font-head` at `--fs-title`, a one or two line summary in Charis at `--fs-small`, and the reading time as meta. Under 720px the date sits above the title. One link per row.
+* Rows grouped by year. The year is an `h2` in the register column from 1160px (above its group below that). Each row: the date ("Dec 1", `--font-ui` `--ink-3`, tabular) in the date column, then the title in `--font-head` at `--fs-h2` (`--fs-h3` under 640px), a one or two line summary in Charis at `--fs-small`, and the reading time as meta. Under 720px the date sits above the title. One link per row.
 * An unknown category is a 404.
 
 **Hackathons page.** The same head, then:

@@ -156,6 +156,10 @@ html[data-theme='dark'] .sun-icon { display: block; }
   .footer-col li, .footer-col a, .footer-col .link-btn { min-height: 44px; }
   .footer-colophon a, .footer-last a { display: inline-flex; align-items: center; min-height: 44px; }
 }
+@media (min-width: 480px) and (max-width: 899px) {
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8) var(--space-8); }
+  .footer-colophon { grid-column: 1 / -1; }
+}
 @media (min-width: 900px) {
   .footer-grid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-12); }
 }

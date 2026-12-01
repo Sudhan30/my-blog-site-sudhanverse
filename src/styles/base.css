@@ -69,6 +69,8 @@ a { color: inherit; text-decoration: none; }
   text-underline-offset: 0.18em;
 }
 .link-action { font-family: var(--font-ui); font-weight: 600; }
+/* A standalone action link is the same size on every page. */
+.link-action:not(.in-text) { font-size: var(--fs-meta); line-height: var(--lh-meta); }
 /* Inside a serif sentence the interface face must not make its line taller than the others. */
 .link-action.in-text { line-height: 1; }
 @media (pointer: coarse) {

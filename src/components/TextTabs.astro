@@ -23,7 +23,7 @@ const {tabs, label, unit = 'posts', unitOne = 'post'} = Astro.props;
       <li>
         <a href={tab.href} aria-current={tab.current ? 'page' : undefined}>
           <span class="text-tab-label">{tab.label}</span>
-          {tab.count ? <span class="text-tab-count">{tab.count}<span class="visually-hidden"> {tab.count === 1 ? unitOne : unit}</span></span> : null}
+          {tab.count ? <Fragment>{' '}<span class="text-tab-count">{tab.count}<span class="visually-hidden"> {tab.count === 1 ? unitOne : unit}</span></span></Fragment> : null}
         </a>
       </li>
     ))}
