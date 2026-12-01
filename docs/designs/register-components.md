@@ -21,6 +21,19 @@ Status: frozen after Foundation. Spec: `docs/designs/register-redesign.md`. A ne
 * Focus: 2px `--accent` outline, offset 2px. `html { scroll-padding-top: 24px }`. The header is not pinned.
 * Layer reset: `p, h1..h6, small { font: inherit; color: inherit }` in `@layer reset`. Every paragraph and heading outside `.prose` needs its own class rule for size and face.
 
+### Layout and type utilities (`components.css`)
+
+* `.page`: the vertical frame. Every page except home wraps its content in `.container.page`.
+* `.register-grid`: from 1160px a 13rem column plus the main column; children sit on the main column unless they carry `.register-side`. One column below 1160px.
+* `.register-offset`: moves a lone block onto the main column from 1160px, without a grid.
+* `.title-display`: the page title. `.title-section`: an h2 outside prose. `.title-sub`: a card title or box heading. `.title-label`: "Contents" and "Key facts" headings.
+* `.lead`: the standfirst, the hero sentence and the category sentence. `.text-small`: excerpts and summaries.
+* `.inline-list`: a list that reads as a sentence, commas drawn between items.
+* `.field`: a native text field (the home archive filter). 40px high, 44px on touch.
+* `img.is-diagram`: svg covers and figures; inverted to a light drawing in the light theme.
+
+Rules: packages never redefine these classes. A page title is always `.title-display`. Section headings (h2 outside prose) are always `.title-section`. Card titles and box headings are `.title-sub`. "Contents" and "Key facts" headings are `.title-label`. The standfirst, the hero sentence and the category sentence are `.lead`. Excerpts and summaries are `.text-small`. Every page except home uses `.container.page` and, from 1160px, puts its text on the main column with `.register-grid` or `.register-offset`. Svg covers and figures carry `is-diagram`.
+
 ## 3. Shared components (`src/components/`, styles in `components.css`)
 
 | Component | Props | Renders |
