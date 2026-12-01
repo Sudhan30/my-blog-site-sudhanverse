@@ -75,8 +75,8 @@
   .article-reading > :not(.toc) { grid-column: 1; }
   .toc {
     grid-column: 2; grid-row: 1 / span 10; margin: 0;
-    position: sticky; top: calc(var(--header-h) + 28px);
-    max-height: calc(100dvh - var(--header-h) - 48px); overflow-y: auto;
+    position: sticky; top: 24px;
+    max-height: calc(100dvh - 48px); overflow-y: auto;
   }
   .toc details { border: 0; }
   .toc summary { padding: 0 0 10px; font: 600 11.5px/1.2 var(--font-family-code); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); list-style: none; }

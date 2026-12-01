@@ -8,7 +8,7 @@ const bar = document.getElementById('reading-progress');
 if (bar && content) {
   const update = () => {
     const {top, height} = content.getBoundingClientRect();
-    const header = document.getElementById('site-header')?.offsetHeight || 0;
+    const header = 0; // the header is not pinned
     const viewport = Math.max(1, innerHeight - header);
     const distance = Math.max(0, header - top);
     const progress = top > header ? 0 : Math.min(1, distance / Math.max(1, height - viewport));

@@ -21,7 +21,6 @@
   --card-shadow: none;
   --card-shadow-hover: none;
   --prose: var(--measure);
-  --header-h: 64px;
 
   /* Compatibility aliases for interactive playgrounds (labs.css) */
   --bg: var(--ground);

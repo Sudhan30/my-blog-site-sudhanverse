@@ -22,7 +22,7 @@
 }
 
 html {
-  scroll-padding-top: 84px;
+  scroll-padding-top: 24px;
   accent-color: var(--accent);
   caret-color: var(--accent);
   scrollbar-color: var(--border-control) transparent;

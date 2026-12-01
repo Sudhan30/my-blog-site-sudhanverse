@@ -6,7 +6,7 @@ html[data-theme='dark'] .prose { line-height: 1.62; }
 .prose > * { max-width: var(--prose); }
 .prose > :is(figure, pre, .table-wrap, .transcript, .callout) { max-width: 100%; }
 .prose p, .prose ul, .prose ol, .prose blockquote, .prose pre, .prose figure, .prose .table-wrap, .prose .callout { margin: 0 0 1.45em; }
-.prose :is(h2, h3) { scroll-margin-top: calc(var(--header-h) + 22px); position: relative; font-family: var(--font-family-display); }
+.prose :is(h2, h3) { scroll-margin-top: 24px; position: relative; font-family: var(--font-family-display); }
 .prose h2 { margin: 2.3em 0 0.7em; font-size: 1.65rem; line-height: 1.22; letter-spacing: -0.03em; font-weight: 700; }
 .prose h3 { margin: 1.8em 0 0.55em; font-size: 1.22rem; line-height: 1.32; letter-spacing: -0.015em; font-weight: 700; }
 

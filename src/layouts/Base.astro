@@ -28,7 +28,7 @@ import {IconButton} from '@astryxdesign/core/IconButton';
 import Feedback from '../components/react/Feedback.tsx';
 import CommandSearch, {type SearchEntry} from '../components/react/CommandSearch.tsx';
 import {CATEGORY_META, getPostIndex} from '../../server/lib/posts';
-import {AUTHOR, PERSON, SITE_NAME, SITE_URL, TAGLINE, readingTime} from '../lib/site';
+import {AUTHOR, COLOPHON_FONTS, COLOPHON_POST, HOSTING_NOTE, PERSON, SITE_NAME, SITE_URL, SOCIAL, TAGLINE, readingTime} from '../lib/site';
 
 interface Props {
   title: string;
@@ -52,13 +52,35 @@ const blogLd = safeJson({
   url: SITE_URL,
   author: PERSON,
 });
-const nav = [
-  {href: '/#latest', label: 'Writing'},
-  {href: '/category/engineering', label: 'Engineering'},
-  {href: '/category/hackathons', label: 'Hackathons'},
-  {href: 'https://sudharsana.dev', label: 'Portfolio'},
-];
 const postIndex = await getPostIndex();
+const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
+let postSlug = '';
+if (path.startsWith('/post/')) {
+  try { postSlug = decodeURIComponent(path.slice(6)); } catch { postSlug = ''; }
+}
+const postCategory = postIndex.posts.find(post => post.slug === postSlug)?.category;
+// Which nav item is current: / is Writing, a category page or a post marks its category, /about marks About.
+const currentKey =
+  path === '/' ? 'writing'
+  : path === '/about' ? 'about'
+  : path === '/engineering' || path === '/category/engineering' || postCategory === 'engineering' ? 'engineering'
+  : path === '/hackathons' || path === '/category/hackathons' || postCategory === 'hackathon' ? 'hackathons'
+  : '';
+const nav = [
+  {key: 'writing', href: '/#latest', label: 'Writing'},
+  {key: 'engineering', href: '/category/engineering', label: 'Engineering'},
+  {key: 'hackathons', href: '/category/hackathons', label: 'Hackathons'},
+  {key: 'about', href: '/about', label: 'About'},
+  {key: 'portfolio', href: SOCIAL.portfolio, label: 'Portfolio', external: true},
+];
+const total = postIndex.posts.length;
+// Footer sections with counts. A section with no posts is not listed.
+const sections = [
+  {href: '/#latest', label: 'Writing', count: total},
+  {href: '/category/engineering', label: 'Engineering', count: postIndex.categories.engineering},
+  {href: '/category/hackathons', label: 'Hackathons', count: postIndex.categories.hackathon},
+].filter(section => section.count > 0);
+const year = new Date().getFullYear();
 const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
   slug: post.slug,
   title: post.title,
@@ -74,8 +96,8 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0d0e10" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f8fafd" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1a1f29" media="(prefers-color-scheme: dark)" />
     <title>{fullTitle}</title>
 
     <!-- Theme: an explicit choice wins, otherwise follow the system. Runs before paint. -->
@@ -91,6 +113,13 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
           window.__blogTheme = theme;
           window.dispatchEvent(new Event('blog-theme'));
         }
+        // The browser chrome colour follows the theme in use, including a manual choice.
+        function paintChrome() {
+          var color = document.documentElement.getAttribute('data-theme') === 'dark' ? '#1a1f29' : '#f8fafd';
+          var metas = document.querySelectorAll('meta[name="theme-color"]');
+          for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', color);
+        }
+        window.addEventListener('blog-theme', paintChrome);
         apply();
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply);
         window.addEventListener('pageshow', function (e) { if (e.persisted) apply(); });
@@ -129,8 +158,9 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
     <link rel="preload" as="font" type="font/woff2" href={displayUrl} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={headUrl} crossorigin />
 
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-2026-12-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-2026-12-192.png" />
+    <link rel="apple-touch-icon" href="/favicon-2026-12-180.png" />
 
     <script is:inline type="application/ld+json" set:html={blogLd} />
     {jsonLd && <script is:inline type="application/ld+json" set:html={safeJson(jsonLd)} />}
@@ -138,83 +168,74 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
   <body data-astryx-theme="neutral">
     <a href="#main" class="skip-link">Skip to content</a>
 
-    <noscript><style is:inline>
-      #theme-toggle, #mobile-menu-btn, .cmd-trigger { display: none; }
-      @media (max-width: 819px) {
-        #site-header { height: auto; position: static; }
-        #site-header .header-inner { flex-wrap: wrap; padding-block: 8px; }
-        #site-header .main-nav { position: static; display: flex; flex-flow: row wrap; order: 1; width: 100%; padding: 0; border: 0; }
-      }
-    </style></noscript>
-    <header class="site-header" id="site-header">
-      <div class="container header-inner">
-        <a href="/" class="logo" aria-label="Home">
-          <span class="logo-mark" aria-hidden="true">SR</span>
-          <span class="logo-name">{AUTHOR}</span>
-        </a>
-
-        <nav class="main-nav" id="main-nav" aria-label="Primary">
-          {nav.map(n => <a href={n.href} class="nav-link" target={n.href.startsWith('http') ? '_blank' : undefined} rel={n.href.startsWith('http') ? 'noopener' : undefined}>{n.label}</a>)}
-        </nav>
-
-        <div class="header-actions">
-          <CommandSearch client:idle items={searchItems} />
-          <a href="/rss.xml" class="icon-btn" aria-label="RSS feed" title="RSS feed"><Icon name="rss" /></a>
-          <IconButton id="theme-toggle" label="Toggle light and dark theme" variant="ghost" size="sm">
-            <span slot="icon"><Icon name="sun" class="icon sun-icon" /><Icon name="moon" class="icon moon-icon" /></span>
-          </IconButton>
-          <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="main-nav">
-            <Icon name="menu" class="icon menu-open" />
-            <Icon name="x" class="icon menu-close" />
-          </button>
+    <section id="cookie-consent" class="consent" aria-label="Analytics consent" hidden>
+      <div class="container consent-inner">
+        <p class="consent-text">Allow analytics on this site? It stays off unless you say yes. <a href="/about#privacy" class="link-inline">What is collected</a></p>
+        <div class="consent-actions">
+          <button type="button" class="btn btn-secondary" id="cookie-accept">Allow</button>
+          <button type="button" class="btn btn-secondary" id="cookie-decline">No thanks</button>
         </div>
       </div>
-    </header>
+    </section>
 
-    <main class="main-content" id="main">
-      <slot />
-    </main>
-
-    <footer class="site-footer">
-      <div class="container footer-inner">
-        <p class="footer-copy">&copy; {new Date().getFullYear()} {AUTHOR}</p>
-        <nav class="footer-links" aria-label="Footer">
-          {nav.map(n => <a href={n.href}>{n.label}</a>)}
-          <a href="/rss.xml">RSS</a>
-          <Feedback client:idle />
-        </nav>
-      </div>
-    </footer>
-
-    <div id="cookie-consent" class="cookie-consent" role="region" aria-label="Cookie consent" hidden>
-      <p>Analytics help improve this blog.</p>
-      <div class="cookie-actions">
-        <button type="button" class="btn btn-solid" id="cookie-accept">Accept</button>
-        <button type="button" class="btn btn-quiet" id="cookie-decline">Decline</button>
-      </div>
-    </div>
-
-    <script>
-      import '../scripts/site.ts';
-    </script>
-
-    <!-- Consent-gated analytics: Google Analytics plus the in-house telemetry endpoint. -->
+    <!-- Consent-gated analytics: Google Analytics plus the in-house telemetry endpoint.
+         Placed right after the strip so it shows before first paint, with no layout shift.
+         Nothing loads before a choice. window.__analyticsConsent lets the About page change the choice. -->
     <script is:inline>
       (function () {
+        var KEY = 'cookieConsent';
+        var GA_ID = 'G-F2C1BRDZDW';
         var banner = document.getElementById('cookie-consent');
-        var consent = null;
-        try { consent = localStorage.getItem('cookieConsent'); } catch (e) {}
 
+        function read() {
+          var value = null;
+          try { value = localStorage.getItem(KEY); } catch (e) {}
+          return value === 'accepted' || value === 'declined' ? value : null;
+        }
+        function write(value) { try { localStorage.setItem(KEY, value); } catch (e) {} }
+
+        function expireGoogleCookies() {
+          var host = location.hostname;
+          var parts = host.split('.');
+          var domains = [null, host, '.' + host];
+          if (parts.length > 2) domains.push('.' + parts.slice(-2).join('.'));
+          document.cookie.split(';').forEach(function (cookie) {
+            var name = cookie.split('=')[0].trim();
+            if (!/^_ga($|_)|^_gid$|^_gat/.test(name)) return;
+            domains.forEach(function (domain) {
+              document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + (domain ? '; domain=' + domain : '');
+            });
+          });
+        }
+
+        window.__analyticsConsent = {
+          get: function () { return read(); },
+          set: function (value) {
+            if (value !== 'accepted' && value !== 'declined') return;
+            var before = read();
+            write(value);
+            if (value === 'accepted') { location.reload(); return; }
+            if (before === 'accepted') {
+              try { localStorage.removeItem('blog_user_id'); } catch (e) {}
+              try { sessionStorage.removeItem('blog_session_id'); } catch (e) {}
+              expireGoogleCookies();
+              window['ga-disable-' + GA_ID] = true;
+              location.reload();
+            }
+          }
+        };
+
+        var consent = read();
         if (consent === null) banner.hidden = false;
         else if (consent === 'accepted') start();
 
         document.getElementById('cookie-accept').addEventListener('click', function () {
-          try { localStorage.setItem('cookieConsent', 'accepted'); } catch (e) {}
+          write('accepted');
           banner.hidden = true;
           start();
         });
         document.getElementById('cookie-decline').addEventListener('click', function () {
-          try { localStorage.setItem('cookieConsent', 'declined'); } catch (e) {}
+          write('declined');
           banner.hidden = true;
         });
 
@@ -297,6 +318,98 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
           window.telemetry = telemetry;
         }
       })();
+    </script>
+
+    <noscript><style is:inline>
+      #theme-toggle, #theme-toggle-menu, #mobile-menu-btn, .cmd-trigger { display: none; }
+      @media (max-width: 959px) {
+        .header-inner { flex-wrap: wrap; padding-block: 8px; }
+        .main-nav { position: static; display: block; order: 1; width: 100%; padding: 0; border: 0; box-shadow: none; }
+        .main-nav .nav-list { flex-flow: row wrap; }
+      }
+    </style></noscript>
+    <header class="site-header" id="site-header">
+      <div class="container header-inner">
+        <a href="/" class="site-name">{AUTHOR}</a>
+
+        <nav class="main-nav" id="main-nav" aria-label="Primary">
+          <ul class="nav-list">
+            {nav.map(n => (
+              <li>
+                <a
+                  href={n.href}
+                  class="nav-link"
+                  aria-current={n.key === currentKey ? 'page' : undefined}
+                  target={n.external ? '_blank' : undefined}
+                  rel={n.external ? 'noopener' : undefined}
+                >{n.label}</a>
+              </li>
+            ))}
+          </ul>
+          <div class="menu-extras">
+            <a href="/rss.xml" class="menu-extra"><Icon name="rss" /> RSS feed</a>
+            <button type="button" class="menu-extra" id="theme-toggle-menu" aria-label="Toggle light and dark theme">
+              <Icon name="sun" class="icon sun-icon" /><Icon name="moon" class="icon moon-icon" /> Theme
+            </button>
+          </div>
+        </nav>
+
+        <div class="header-actions">
+          <CommandSearch client:idle items={searchItems} />
+          <a href="/rss.xml" class="icon-btn header-wide" aria-label="RSS feed" title="RSS feed"><Icon name="rss" /></a>
+          <span class="header-wide">
+            <IconButton id="theme-toggle" label="Toggle light and dark theme" variant="ghost" size="md">
+              <span slot="icon"><Icon name="sun" class="icon sun-icon" /><Icon name="moon" class="icon moon-icon" /></span>
+            </IconButton>
+          </span>
+          <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="main-nav">
+            <Icon name="menu" class="icon menu-open" />
+            <Icon name="x" class="icon menu-close" />
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content" id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-colophon">
+            <p>{COLOPHON_FONTS} {HOSTING_NOTE}</p>
+            <p><a href={`/post/${COLOPHON_POST.slug}`} class="link-inline">{COLOPHON_POST.label}</a></p>
+          </div>
+          <nav class="footer-col" aria-labelledby="footer-sections">
+            <h2 class="footer-head" id="footer-sections">Sections</h2>
+            <ul>
+              {sections.map(section => (
+                <li>
+                  <a href={section.href} class="link-list">{section.label}</a>
+                  <span class="footer-count">{section.count}<span class="visually-hidden"> posts</span></span>
+                </li>
+              ))}
+              <li><a href="/about" class="link-list">About</a></li>
+            </ul>
+          </nav>
+          <nav class="footer-col" aria-labelledby="footer-elsewhere">
+            <h2 class="footer-head" id="footer-elsewhere">Elsewhere</h2>
+            <ul>
+              <li><a href={SOCIAL.portfolio} class="link-list" target="_blank" rel="noopener">Portfolio</a></li>
+              <li><a href={SOCIAL.github} class="link-list" target="_blank" rel="noopener">GitHub</a></li>
+              <li><a href={SOCIAL.linkedin} class="link-list" target="_blank" rel="noopener">LinkedIn</a></li>
+              <li><a href="/rss.xml" class="link-list">RSS</a></li>
+              <li><Feedback client:idle /></li>
+            </ul>
+          </nav>
+        </div>
+        <p class="footer-last">&copy; 2025 to {year} {AUTHOR} <a href="/about#privacy" class="link-inline">Privacy</a></p>
+      </div>
+    </footer>
+
+    <script>
+      import '../scripts/site.ts';
     </script>
   </body>
 </html>
