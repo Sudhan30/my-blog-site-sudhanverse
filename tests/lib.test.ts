@@ -375,6 +375,7 @@ describe('post loader types', () => {
       'code.md': ['---js', '({title: "Code", date: "2026-11-10"})', '---', 'Body.'].join('\n'),
       'word.md': 'constructor',
       'urls.md': ['---', 'title: Urls', 'date: 2026-11-10', 'video: "javascript:alert(1)"', 'cover: "//evil.example/x.png"', 'poster: "http://insecure.example/x.png"', 'captions: /assets/x.vtt', 'repoUrl: https://example.com/r', '---', 'Body.'].join('\n'),
+      'bs.md': ['---', 'title: Bs', 'date: 2026-11-08', 'cover: "/\\\\evil.example/x.png"', 'video: "/\\t/evil.example/v.mp4"', 'poster: "/\\n/evil.example"', 'captions: "/a b.vtt"', 'repoUrl: "//evil.example/x.png"', '---', 'Body.'].join('\n'),
       'urls2.md': ['---', 'title: Urls2', 'date: 2026-11-09', 'cover: /assets/x.png', 'poster: https://example.com/x.png', '---', 'Body.'].join('\n'),
     });
     const bySlug = Object.fromEntries(posts.map((p) => [p.slug, p]));
@@ -386,8 +387,21 @@ describe('post loader types', () => {
     expect(bySlug.urls.poster).toBeUndefined();
     expect(bySlug.urls.captions).toBe('/assets/x.vtt');
     expect(bySlug.urls.repoUrl).toBe('https://example.com/r');
+    for (const key of ['cover', 'video', 'poster', 'captions', 'repoUrl'] as const) expect(bySlug.bs[key], key).toBeUndefined();
     expect(bySlug.urls2.cover).toBe('/assets/x.png');
     expect(bySlug.urls2.poster).toBe('https://example.com/x.png');
+  });
+  test('all ten real posts keep their cover, poster, video and captions', async () => {
+    const matter = (await import('gray-matter')).default;
+    const {readdir, readFile} = await import('node:fs/promises');
+    const files = (await readdir(resolve('content/posts'))).filter(file => file.endsWith('.md'));
+    const posts = await getAllPosts();
+    expect(files.length).toBe(10);
+    for (const file of files) {
+      const {data} = matter(await readFile(resolve('content/posts', file), 'utf-8'), {});
+      const post = posts.find(item => item.slug === (data.slug || file.replace(/\.md$/, '')))!;
+      for (const key of ['cover', 'poster', 'video', 'captions'] as const) expect(post[key], `${file} ${key}`).toBe(data[key]);
+    }
   });
 });
 

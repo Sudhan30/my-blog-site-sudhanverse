@@ -104,6 +104,8 @@ function inferCategory(data: Record<string, any>): PostCategory {
 /** Keep a URL front matter value only when it is a root relative path or an https URL. */
 function safeUrl(value: unknown): string | undefined {
     if (typeof value !== "string") return undefined;
+    // Browsers read a backslash, tab or newline as part of the scheme or slashes, so none may appear.
+    if (/[\\\x00-\x20]/.test(value)) return undefined;
     if (value.startsWith("/") && !value.startsWith("//")) return value;
     if (value.startsWith("https://")) return value;
     return undefined;
