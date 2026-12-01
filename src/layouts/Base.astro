@@ -52,7 +52,7 @@ const blogLd = safeJson({
   author: PERSON,
 });
 const postIndex = await getPostIndex();
-const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 let postSlug = '';
 if (path.startsWith('/post/')) {
   try { postSlug = decodeURIComponent(path.slice(6)); } catch { postSlug = ''; }
@@ -171,7 +171,7 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
 
     <section id="cookie-consent" class="consent" aria-label="Analytics consent" hidden>
       <div class="container consent-inner">
-        <p class="consent-text">Allow analytics on this site? It stays off unless you say yes. <a href="/about#privacy" class="link-inline">What is collected</a></p>
+        <p class="consent-text">Allow Google Analytics and this site's own log? Both stay off unless you say yes. <a href="/about#privacy" class="link-inline">What is collected</a></p>
         <div class="consent-actions">
           <button type="button" class="btn btn-secondary" id="cookie-accept">Allow</button>
           <button type="button" class="btn btn-secondary" id="cookie-decline">No thanks</button>
@@ -181,11 +181,13 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
 
     <!-- Consent-gated analytics: Google Analytics plus the in-house telemetry endpoint.
          Placed right after the strip so it shows before first paint, with no layout shift.
-         Nothing loads before a choice. window.__analyticsConsent lets the About page change the choice. -->
+         Google Analytics and the in house log load only after Allow. The Cloudflare page counter is added by the network and is not controlled here.
+         window.__analyticsConsent lets the About page change the choice. -->
     <script is:inline>
       (function () {
         var KEY = 'cookieConsent';
         var stopped = false;
+        var running = false;
         var GA_ID = 'G-F2C1BRDZDW';
         var banner = document.getElementById('cookie-consent');
 
@@ -244,7 +246,16 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
           banner.hidden = true;
         });
 
-        function start() { loadGoogleAnalytics(); initTelemetry(); }
+        function start() { running = true; loadGoogleAnalytics(); initTelemetry(); }
+
+        // Withdrawing consent in one tab stops analytics in every other open tab.
+        window.addEventListener('storage', function (e) {
+          if (!running || (e.key !== KEY && e.key !== null) || read() === 'accepted') return;
+          stopped = true;
+          if (window.telemetry) window.telemetry.events = [];
+          window['ga-disable-' + GA_ID] = true;
+          location.reload();
+        });
 
         function loadGoogleAnalytics() {
           var script = document.createElement('script');

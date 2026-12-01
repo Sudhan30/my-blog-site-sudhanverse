@@ -19,11 +19,12 @@ export function addSecurityHeaders(response: Response): Response {
     headers.set(
         'Content-Security-Policy',
         "default-src 'self'; " +
-        "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://www.googletagmanager.com https://static.cloudflareinsights.com; " +
-        "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
-        "font-src 'self' https://cdnjs.cloudflare.com; " +
+        "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://static.cloudflareinsights.com; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "font-src 'self'; " +
         "img-src 'self' data: https:; " +
         "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://static.cloudflareinsights.com; " +
+        "object-src 'none'; " +
         "frame-ancestors 'none'; " +
         "base-uri 'self'; " +
         "form-action 'self';"
@@ -49,8 +50,8 @@ export function addSecurityHeaders(response: Response): Response {
         'camera=(), microphone=(), geolocation=(), interest-cohort=()'
     );
 
-    // XSS Protection (legacy but still useful for older browsers)
-    headers.set('X-XSS-Protection', '1; mode=block');
+    // The legacy XSS auditor is obsolete and can add risk in old browsers: turn it off
+    headers.set('X-XSS-Protection', '0');
 
     return new Response(response.body, {
         status: response.status,

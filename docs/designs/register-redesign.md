@@ -155,7 +155,7 @@ Last line: "© 2025 to {year} Sudharsana Rajasekaran" and the link "Privacy" to 
 **Consent.** Same gating, same ids (`cookie-consent`, `cookie-accept`, `cookie-decline`) and the same key (`cookieConsent`).
 
 * Presentation: `<section aria-label="Analytics consent">` in the page flow, directly after the skip link and above the header. Not fixed, not modal, never over content. It scrolls away with the page and returns on the next page until answered.
-* Text: "Allow analytics on this site? It stays off unless you say yes." then the link "What is collected" to `/about#privacy`. Two equal secondary buttons, 44px high: "Allow" and "No thanks".
+* Text: "Allow Google Analytics and this site's own log? Both stay off unless you say yes." then the link "What is collected" to `/about#privacy`. The strip names only what it controls; the Cloudflare page counter is described in the Privacy section. Two equal secondary buttons, 44px high: "Allow" and "No thanks".
 * The detail lives in the Privacy section of the About page (section 7), which also holds the control to change the choice.
 
 **Links: three roles.**
@@ -330,7 +330,7 @@ All of these use the register grid from 1160px.
 6. **Privacy** (`id="privacy"`). Label and value rows:
    * Google Analytics: only with your OK. IP addresses are anonymised.
    * This site's own log: only with your OK. Pages viewed, the referring page, links clicked, scroll depth, time on page, browser and window size, under a random ID stored in this browser.
-   * Cloudflare Web Analytics: a page counter without cookies, added by the network in front of this site. It loads on every visit. (Include this row only when a request capture of the live site confirms the beacon.)
+   * Cloudflare Web Analytics: a page counter without cookies, added by the network in front of this site. It loads on every visit. (Confirmed on 2026-12-01: the network adds the beacon for browser requests, before any choice.)
    * Likes and comments: a random ID and the name you choose are kept in this browser.
    * Then the current state ("Analytics are on." or "Analytics are off.") and one secondary button to change it. Turning analytics off after they were on writes `declined`, removes `blog_user_id` and `blog_session_id`, expires the `_ga` cookies, sets `window['ga-disable-G-F2C1BRDZDW'] = true` and reloads the page, so nothing keeps running.
 7. Colophon: the typefaces and their licences, Astro, and the hosting note with "as of December 2026".
@@ -382,7 +382,7 @@ Each is 16 by 9, 2400px wide at most, screens with a 1px border and 28px corner 
 * WCAG 2.2 AA throughout. Visible focus everywhere. 44px touch targets. A semantic `dl` for facts, a real `table` with `scope` and a caption, `aria-current` in the nav, the tabs and the contents, the skip link kept.
 * No sideways overflow at 320px on any page. Usable at 200% zoom.
 * Reduced motion honoured everywhere.
-* Fonts are served from the site's own origin. Remove the two Google Fonts hosts from the Content Security Policy in `server/middleware/security.ts`; change nothing else there.
+* Fonts are served from the site's own origin. Remove the two Google Fonts hosts and the unused cdnjs host from the Content Security Policy in `server/middleware/security.ts`, add `object-src 'none'`, and set `X-XSS-Protection: 0` (security audit, 2026-12-01).
 * No new client storage. Read state uses `:visited` only.
 * Every value that comes from a URL (tag, category, search query, the 404 path) is escaped at the sink, and a bad percent sequence never returns a 500.
 

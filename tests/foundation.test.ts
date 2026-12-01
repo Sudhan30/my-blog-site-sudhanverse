@@ -24,6 +24,56 @@ test('the CSP no longer allows the Google Fonts hosts', async () => {
   expect(csp).not.toContain('fonts.gstatic.com');
 });
 
+test('the response headers: no cdnjs, object-src none, X-XSS-Protection 0', async () => {
+  const page = await renderPage([{slug: 'note'}], '/');
+  const csp = page.headers['content-security-policy'];
+  expect(csp).not.toContain('cdnjs');
+  expect(csp).toContain("object-src 'none'");
+  expect(csp).toContain("script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://static.cloudflareinsights.com");
+  expect(page.headers['x-xss-protection']).toBe('0');
+});
+
+test('a broken post is skipped and the site still answers', async () => {
+  const pages = await renderPages([{slug: 'fine'}, {slug: 'bad', title: {toString: 1}}], ['/', '/post/fine', '/post/bad']);
+  expect(pages['/'].status).toBe(200);
+  expect(pages['/post/fine'].status).toBe(200);
+  expect(pages['/post/bad'].status).toBe(404);
+});
+
+// A tiny well formedness check: tags balance, CDATA closes, no raw script outside CDATA.
+function assertWellFormed(source: string) {
+  const outside = source.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '');
+  expect(outside).not.toContain('<![CDATA[');
+  expect(outside).not.toContain(']]>');
+  expect(outside).not.toContain('<script');
+  expect(outside).not.toMatch(/&(?!(amp|lt|gt|quot|apos);)/);
+  const stack: string[] = [];
+  for (const [, closing, name, selfClosing] of outside.matchAll(/<(\/?)([A-Za-z][\w:-]*)\b[^>]*?(\/?)>/g)) {
+    if (selfClosing) continue;
+    if (closing) expect(stack.pop()).toBe(name);
+    else stack.push(name);
+  }
+  expect(stack).toEqual([]);
+}
+
+test('feeds stay well formed with hostile titles, excerpts and slugs', async () => {
+  const hostile: FixturePost = {slug: 'a-b', frontmatterSlug: 'x&y<z', title: 'Bad ]]> <script>alert(1)</script>', excerpt: 'Fish & chips ]]> done', tags: ['t]]>x']};
+  const pages = await renderPages([hostile, {slug: 'fine'}], ['/rss.xml', '/feed.xml', '/sitemap.xml']);
+  for (const path of ['/rss.xml', '/feed.xml', '/sitemap.xml']) {
+    expect(pages[path].status).toBe(200);
+    assertWellFormed(pages[path].html);
+  }
+  expect(pages['/rss.xml'].html).toContain('x&amp;y&lt;z');
+  expect(pages['/sitemap.xml'].html).toContain('x&amp;y&lt;z');
+});
+
+test('the real feeds list all ten posts', async () => {
+  const pages = await renderRealPages(['/rss.xml', '/sitemap.xml']);
+  expect((pages['/rss.xml'].html.match(/<item>/g) || []).length).toBe(10);
+  assertWellFormed(pages['/rss.xml'].html);
+  assertWellFormed(pages['/sitemap.xml'].html);
+});
+
 test('the home page does not link to Google Fonts and preloads three self hosted fonts', async () => {
   const {html} = await fetchHome();
   expect(html).not.toContain('fonts.googleapis.com');
@@ -44,7 +94,7 @@ test('a post with an unreadable updated date does not take the site down', async
 
 test('the consent strip, colophon and footer say what the spec says', async () => {
   const {html} = await fetchHome();
-  expect(html).toContain('Allow analytics on this site? It stays off unless you say yes.');
+  expect(html).toContain("Allow Google Analytics and this site's own log? Both stay off unless you say yes.");
   expect(html).toContain('id="cookie-accept">Allow</button>');
   expect(html).toContain('id="cookie-decline">No thanks</button>');
   expect(html).toContain('Set in Charis SIL and Sofia Sans. Built with Astro. Requests come in through a K3s cluster at home, which also holds the database. The app runs on an ARM server in the cloud.');
@@ -150,14 +200,15 @@ test('the consent script gates analytics on the stored choice', async () => {
       head: {appendChild: (node: any) => void appended.push(node)},
       addEventListener() {}, querySelectorAll: () => [],
     };
+    const winHandlers: Record<string, (e: any) => void> = {};
     const win: any = {
-      addEventListener() {}, dataLayer: [], innerWidth: 1024, innerHeight: 768, scrollY: 0,
+      addEventListener: (type: string, fn: (e: any) => void) => void (winHandlers[type] = fn), dataLayer: [], innerWidth: 1024, innerHeight: 768, scrollY: 0,
       location: {hostname: 'blog.example.dev', pathname: '/', reload: () => void reloads++},
     };
     win.window = win;
     const fn = new Function('window', 'document', 'localStorage', 'sessionStorage', 'navigator', `with (window) { ${source.replace('(function () {', '(function () { var location = window.location;')} }`);
     fn(win, doc, store(local), store(session), {userAgent: 'test'});
-    return {win, local, session, appended, elements, handlers, reloads: () => reloads};
+    return {win, local, session, appended, elements, handlers, winHandlers, reloads: () => reloads};
   }
 
   // No choice: the strip shows, nothing loads, nothing is stored.
@@ -196,6 +247,25 @@ test('the consent script gates analytics on the stored choice', async () => {
   expect(yes.session.has('blog_session_id')).toBe(false);
   expect(yes.win['ga-disable-G-F2C1BRDZDW']).toBe(true);
   expect(yes.reloads()).toBe(1);
+
+  // Another tab declines: a running tab stops, empties its queue and reloads.
+  const other = run('accepted');
+  other.win.telemetry.events.push({name: 'x'});
+  other.local.set('cookieConsent', 'declined');
+  other.winHandlers.storage({key: 'cookieConsent'});
+  expect(other.win['ga-disable-G-F2C1BRDZDW']).toBe(true);
+  expect(other.win.telemetry.events).toEqual([]);
+  expect(other.reloads()).toBe(1);
+
+  // A storage event while analytics is not running does nothing.
+  const idle = run('declined');
+  idle.winHandlers.storage({key: 'cookieConsent'});
+  expect(idle.win['ga-disable-G-F2C1BRDZDW']).toBeUndefined();
+  expect(idle.reloads()).toBe(0);
+  const unrelated = run('accepted');
+  unrelated.local.set('cookieConsent', 'declined');
+  unrelated.winHandlers.storage({key: 'something-else'});
+  expect(unrelated.reloads()).toBe(0);
 
   // Declining with no earlier acceptance only records the choice.
   const fresh = run(null);

@@ -59,7 +59,7 @@ Shell classes (owned by Foundation, not for packages to restyle): `.consent`, `.
 
 ## 5. Consent global
 
-`window.__analyticsConsent = { get(): 'accepted' | 'declined' | null, set(value: 'accepted' | 'declined') }`, defined by the inline script directly after the consent strip. Key `cookieConsent`; ids `cookie-consent`, `cookie-accept`, `cookie-decline`. `set('accepted')` writes the key and reloads. `set('declined')` after an earlier `'accepted'` writes the key, removes `blog_user_id` (localStorage) and `blog_session_id` (sessionStorage), expires the `_ga` cookies, sets `window['ga-disable-G-F2C1BRDZDW'] = true` and reloads; with no earlier acceptance it only writes the key. Nothing loads before a choice. The About page's Privacy section calls this and shows the state from `get()`.
+`window.__analyticsConsent = { get(): 'accepted' | 'declined' | null, set(value: 'accepted' | 'declined') }`, defined by the inline script directly after the consent strip. Key `cookieConsent`; ids `cookie-consent`, `cookie-accept`, `cookie-decline`. `set('accepted')` writes the key and reloads. `set('declined')` after an earlier `'accepted'` writes the key, removes `blog_user_id` (localStorage) and `blog_session_id` (sessionStorage), expires the `_ga` cookies, sets `window['ga-disable-G-F2C1BRDZDW'] = true` and reloads; with no earlier acceptance it only writes the key. Google Analytics and the in house log load only after Allow; the Cloudflare page counter is added by the network and is not controlled here. A `storage` event from another tab that withdraws consent stops analytics in every running tab (flag set, queue emptied, reload). The About page's Privacy section calls this and shows the state from `get()`.
 
 ## 6. Header, footer and other fixed behaviour
 
