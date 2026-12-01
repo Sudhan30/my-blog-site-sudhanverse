@@ -18,6 +18,8 @@
 
 /* Titles and text. Margins are 0; the page sets the spacing. */
 .title-display { margin: 0; font: 700 var(--fs-display)/var(--lh-display) var(--font-display); color: var(--ink); text-wrap: balance; }
+/* A page title over 60 characters steps down on phones so it stays within four lines. */
+@media (max-width: 639px) { .title-display.is-long { font-size: var(--fs-display-long); } }
 .title-section { margin: 0; font: 700 var(--fs-h2)/var(--lh-h2) var(--font-head); color: var(--ink); text-wrap: balance; }
 .title-sub { margin: 0; font: 700 var(--fs-h3)/var(--lh-h3) var(--font-head); color: var(--ink); text-wrap: balance; }
 .title-label { margin: 0; font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); }

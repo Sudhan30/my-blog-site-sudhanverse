@@ -7,7 +7,7 @@ Status: frozen after Foundation. Spec: `docs/designs/register-redesign.md`. A ne
 * **Colour** (`light-dark()` pairs): `--ground --surface --sunken --border --border-control --ink --ink-2 --ink-3 --accent --accent-hover --on-accent --selection --mark --warn --ok`.
 * **Shape and depth:** `--r-sm` 3px, `--r` 6px, `--r-lg` 10px (home boxes only), `--shadow-float` (floating layers only).
 * **Families:** `--font-text` (Charis SIL, reading), `--font-ui` (Sofia Sans), `--font-head` (Semi Condensed 700), `--font-display` (Condensed 700), `--font-code` (code only).
-* **Type scale, the only font sizes:** `--fs-display --fs-title --fs-h2 --fs-h3 --fs-lead --fs-body --fs-small --fs-meta --fs-caption --fs-code`. Line heights: `--lh-display --lh-title --lh-h2 --lh-h3 --lh-lead --lh-body --lh-small --lh-meta --lh-caption --lh-code`. `--fs-h2 --fs-lead --fs-code --gutter --band-gap` change under 640px inside tokens.css.
+* **Type scale, the only font sizes:** `--fs-display --fs-display-long --fs-title --fs-h2 --fs-h3 --fs-lead --fs-body --fs-small --fs-meta --fs-caption --fs-code`. Line heights: `--lh-display --lh-title --lh-h2 --lh-h3 --lh-lead --lh-body --lh-small --lh-meta --lh-caption --lh-code`. `--fs-h2 --fs-lead --fs-code --gutter --band-gap` change under 640px inside tokens.css.
 * **Space:** `--space-1` 4px, `-2` 8, `-3` 12, `-4` 16, `-5` 20, `-6` 24, `-8` 32, `-12` 48, `-14` 56, `-16` 64, `-24` 96 (named by quarter px).
 * **Layout:** `--content-width` 1132px, `--gutter` 24px (20px under 640px), `--container`, `--band-gap`, `--card-gap`, `--measure` 36.5rem, `--wide` 51.25rem, `--register` 13rem, `--register-gap` 3.5rem, `--label-col` 6.5rem.
 * Old token names live in `legacy-tokens.css` and are deleted at integration. Do not add new readers. `--header-h` no longer exists.
@@ -26,7 +26,7 @@ Status: frozen after Foundation. Spec: `docs/designs/register-redesign.md`. A ne
 * `.page`: the vertical frame. Every page except home wraps its content in `.container.page`.
 * `.register-grid`: from 1160px a 13rem column plus the main column; children sit on the main column unless they carry `.register-side`. One column below 1160px.
 * `.register-offset`: moves a lone block onto the main column from 1160px, without a grid.
-* `.title-display`: the page title. `.title-section`: an h2 outside prose. `.title-sub`: a card title or box heading. `.title-label`: "Contents" and "Key facts" headings.
+* `.title-display`: the page title. `.title-display.is-long` on a title longer than 60 characters (2rem under 640px, via `--fs-display-long`). `.title-section`: an h2 outside prose. `.title-sub`: a card title or box heading. `.title-label`: "Contents" and "Key facts" headings.
 * `.lead`: the standfirst, the hero sentence and the category sentence. `.text-small`: excerpts and summaries.
 * `.inline-list`: a list that reads as a sentence, commas drawn between items.
 * `.field`: a native text field (the home archive filter). 40px high, 44px on touch.
