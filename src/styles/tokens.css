@@ -21,6 +21,8 @@
   --mark: light-dark(#fae8a2, #675a29);
   --warn: light-dark(#af2b25, #fda296);
   --ok: light-dark(#106c3e, #88d1a2);
+  --scrim: light-dark(rgb(24 34 51 / 0.45), rgb(0 0 0 / 0.6)); /* behind dialogs */
+  --scrim-strong: rgb(10 14 22 / 0.88); /* behind the image zoom */
 
   /* Shape and depth. Shadow exists for floating layers only. */
   --r-sm: 3px;
@@ -30,7 +32,7 @@
 
   /* Type families */
   --font-text: 'Charis SIL', Charter, 'Bitstream Charter', 'Iowan Old Style', Georgia, 'Tiro Tamil', serif;
-  --font-ui: 'Sofia Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-ui: 'Sofia Sans', 'Helvetica Neue', Arial, 'Tiro Tamil', sans-serif;
   --font-head: 'Sofia Sans Semi Condensed', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
   --font-display: 'Sofia Sans Condensed', 'Sofia Sans Semi Condensed', 'Arial Narrow', sans-serif;
   --font-code: 'Commit Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -73,6 +75,7 @@
 
   /* Layout */
   --measure: 36.5rem;
+  --measure-small: 32rem; /* 16px Charis, about 74 characters */
   --wide: 51.25rem;
   --register: 13rem;
   --register-gap: 3.5rem;

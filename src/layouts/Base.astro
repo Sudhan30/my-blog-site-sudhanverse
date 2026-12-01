@@ -14,7 +14,6 @@ import charisUrl from '@fontsource/charis-sil/files/charis-sil-latin-400-normal.
 import displayUrl from '@fontsource/sofia-sans-condensed/files/sofia-sans-condensed-latin-700-normal.woff2?url';
 import headUrl from '@fontsource/sofia-sans-semi-condensed/files/sofia-sans-semi-condensed-latin-700-normal.woff2?url';
 import '../styles/tokens.css';
-import '../styles/legacy-tokens.css';
 import '../styles/base.css';
 import '../styles/shell.css';
 import '../styles/components.css';
@@ -27,7 +26,8 @@ import Icon from '../components/Icon.astro';
 import Feedback from '../components/react/Feedback.tsx';
 import CommandSearch, {type SearchEntry} from '../components/react/CommandSearch.tsx';
 import {CATEGORY_META, getPostIndex} from '../../server/lib/posts';
-import {AUTHOR, COLOPHON_FONTS, COLOPHON_POST, HOSTING_NOTE, PERSON, SITE_NAME, SITE_URL, SOCIAL, TAGLINE, readingTime} from '../lib/site';
+import {AUTHOR, COLOPHON_FONTS, COLOPHON_POST, HOSTING_NOTE, PERSON, SITE_NAME, SITE_URL, SOCIAL, TAGLINE} from '../lib/site';
+import {readingMinutes} from '../lib/format';
 
 interface Props {
   title: string;
@@ -41,7 +41,9 @@ interface Props {
 }
 const {title, description, url, noIndex = false, ogType = 'website', ogImage, jsonLd} = Astro.props;
 const fullTitle = title === 'Home' ? `${TAGLINE} | ${SITE_NAME}` : `${title} | ${SITE_NAME}`;
-const canonical = url.startsWith('http') ? url : `${SITE_URL}${url}`;
+// new URL percent encodes the path, so a raw angle bracket or quote from a requested path never reaches an attribute.
+// A path is joined to SITE_URL as text first, so a request like //host/x cannot change the host.
+const canonical = new URL(/^https?:\/\//.test(url) ? url : SITE_URL + url).href.replace(/'/g, '%27');
 const safeJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
 const blogLd = safeJson({
   '@context': 'https://schema.org',
@@ -88,7 +90,7 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
   excerpt: post.excerpt,
   category: CATEGORY_META[post.category].shortLabel,
   date: post.date,
-  readTime: readingTime(post),
+  readTime: readingMinutes(post),
   tags: post.tags,
 }));
 ---
@@ -249,8 +251,14 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
         function start() { running = true; loadGoogleAnalytics(); initTelemetry(); }
 
         // Withdrawing consent in one tab stops analytics in every other open tab.
+        // A choice made in another tab or on a restored page also sets the strip here: it hides
+        // once a choice is stored and shows again when the choice is cleared.
+        function syncStrip() { banner.hidden = read() !== null; }
+        window.addEventListener('pageshow', function (e) { if (e.persisted) syncStrip(); });
         window.addEventListener('storage', function (e) {
-          if (!running || (e.key !== KEY && e.key !== null) || read() === 'accepted') return;
+          if (e.key !== KEY && e.key !== null) return;
+          syncStrip();
+          if (!running || read() === 'accepted') return;
           stopped = true;
           if (window.telemetry) window.telemetry.events = [];
           window['ga-disable-' + GA_ID] = true;
@@ -394,7 +402,7 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
       <div class="container">
         <div class="footer-grid">
           <div class="footer-colophon">
-            <p>{COLOPHON_FONTS} {HOSTING_NOTE}</p>
+            {path !== '/about' && <p>{COLOPHON_FONTS} {HOSTING_NOTE}</p>}
             <p><a href={`/post/${COLOPHON_POST.slug}`} class="link-inline">{COLOPHON_POST.label}</a></p>
           </div>
           <nav class="footer-col" aria-labelledby="footer-sections">

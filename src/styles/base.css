@@ -1,6 +1,5 @@
 /* Register base: reset, page defaults, the three link roles, focus, buttons, the Astryx
-   overrides. Written from scratch on tokens.css. Old rules a page still needs live at the
-   bottom of legacy-tokens.css. */
+   overrides. Written from scratch on tokens.css. */
 
 /* Tamil fallback, hand written so it downloads only on pages with Tamil text. */
 @font-face {
@@ -40,6 +39,9 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Code takes the code face everywhere. Unlayered on purpose: it must beat the Astryx element rules. */
+code, kbd, samp, pre { font-family: var(--font-code); }
+
 img, video { max-width: 100%; height: auto; }
 [hidden] { display: none !important; }
 .icon { flex: none; vertical-align: -0.125em; }
@@ -56,7 +58,8 @@ img, video { max-width: 100%; height: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
-/* Links: three roles. Every link carries one of these classes. */
+/* Links: three roles. An unclassed link takes the colour of its text and has no underline. */
+a { color: inherit; text-decoration: none; }
 .link-inline,
 .link-action {
   color: var(--ink);
@@ -74,10 +77,15 @@ img, video { max-width: 100%; height: auto; }
   .link-action.in-text { display: inline; min-height: 0; position: relative; }
   .link-action.in-text::after { content: ''; position: absolute; inset: -13px 0; }
 }
-.link-inline:hover, .link-action:hover { color: var(--accent); text-decoration-thickness: 2px; }
+@media (hover: hover) {
+  .link-inline:hover, .link-action:hover { color: var(--accent); text-decoration-thickness: 2px; }
+}
 
 .link-list { color: inherit; text-decoration: none; text-underline-offset: 0.18em; text-decoration-color: var(--accent); text-decoration-thickness: 1px; }
-.link-list:hover, .link-list:focus-visible { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; }
+.link-list:focus-visible { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; }
+@media (hover: hover) {
+  .link-list:hover { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; }
+}
 
 /* Read state, ledgers only, no storage. The title element inside a ledger link carries
    .ledger-title; a visited entry drops it to the secondary ink. */
@@ -115,20 +123,27 @@ img, video { max-width: 100%; height: auto; }
 }
 
 .btn-secondary { background: var(--surface); border-color: var(--border-control); color: var(--ink); }
-.btn-secondary:hover { border-color: var(--ink); }
+@media (hover: hover) {
+  .btn-secondary:hover { border-color: var(--ink); }
+}
 .btn-secondary:active { background: var(--sunken); }
 .btn-secondary:disabled, .btn-secondary[aria-disabled='true'] {
   background: var(--surface); border-color: var(--border); color: var(--ink-3);
 }
 
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.btn-primary:hover, .btn-primary:active { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-primary:active { background: var(--accent-hover); border-color: var(--accent-hover); }
+@media (hover: hover) {
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+}
 .btn-primary:disabled, .btn-primary[aria-disabled='true'] {
   background: var(--surface); border-color: var(--border); color: var(--ink-3);
 }
 
 .btn-text { background: none; border-color: transparent; color: var(--ink); padding-inline: 4px; }
-.btn-text:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+@media (hover: hover) {
+  .btn-text:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+}
 .btn-text:active { background: var(--sunken); }
 .btn-text:disabled, .btn-text[aria-disabled='true'] { color: var(--ink-3); background: none; text-decoration: none; }
 
@@ -146,11 +161,11 @@ img, video { max-width: 100%; height: auto; }
   --font-family-code: var(--font-code);
   --font-weight-medium: 600;
 
-  --radius-element: 6px;
-  --radius-container: 6px;
-  --radius-page: 6px;
-  --radius-inner: 3px;
-  --radius-full: 6px;
+  --radius-element: var(--r);
+  --radius-container: var(--r);
+  --radius-page: var(--r);
+  --radius-inner: var(--r-sm);
+  --radius-full: var(--r);
 
   --size-element-sm: 32px;
   --size-element-md: 40px;

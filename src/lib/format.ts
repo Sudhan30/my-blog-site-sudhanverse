@@ -49,3 +49,19 @@ export function readingTime(post: Readable, style: 'short' | 'long' = 'short'): 
   if (style === 'short') return `${minutes} min`;
   return minutes === 1 ? '1 minute' : `${minutes} minutes`;
 }
+
+/** The text cut at the last word boundary at or before `max` characters, with an ellipsis added.
+ *  Text that fits is returned as is. A single word longer than `max` is cut at `max`.
+ *  A trailing comma, colon, semicolon or dash is dropped before the ellipsis. */
+export function summaryText(text: string, max: number): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  let cut = clean.slice(0, max);
+  // Cut at the boundary only when the next character starts a new word.
+  if (clean[max] !== ' ') {
+    const space = cut.lastIndexOf(' ');
+    if (space > 0) cut = cut.slice(0, space);
+  }
+  cut = cut.replace(/[\s,;:\u2013\u2014-]+$/, '');
+  return `${cut}\u2026`;
+}

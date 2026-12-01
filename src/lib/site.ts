@@ -1,5 +1,4 @@
-import type {PostIndex, PostCategory} from '../../server/lib/posts';
-import {readingMinutes} from './format';
+import type {PostIndex} from '../../server/lib/posts';
 
 export const SITE_NAME = "Sudharsana Rajasekaran, Engineering Blog";
 export const SITE_URL = 'https://blog.sudharsana.dev';
@@ -44,7 +43,6 @@ export const ABOUT_LEDGER: readonly AboutLedgerRow[] = [
       {parts: [{text: 'RSS', href: '/rss.xml'}]},
     ],
   },
-  {label: 'Work', items: [{parts: ['Staff Data Engineer. I build data platforms.']}]},
   {
     label: 'Hackathons',
     items: [
@@ -78,19 +76,3 @@ export const ABOUT_LEDGER: readonly AboutLedgerRow[] = [
 
 export type PostSummary = PostIndex['posts'][number];
 export type Stats = Record<string, {likes: number; comments: number}>;
-
-const fmt = (d: string, opts: Intl.DateTimeFormatOptions) =>
-  new Date(d).toLocaleDateString('en-US', {timeZone: 'UTC', ...opts});
-
-export const fmtShort = (d: string) => fmt(d, {month: 'short', day: 'numeric'});
-export const fmtFull = (d: string) => fmt(d, {month: 'short', day: 'numeric', year: 'numeric'});
-
-export const readingTime = (post: PostSummary): number => readingMinutes(post);
-
-export const isWinner = (badge?: string) => !!badge && /winner|1st/i.test(badge);
-
-export const CATEGORY_ICON: Record<PostCategory, 'code' | 'trophy' | 'layers'> = {
-  'open-source': 'code',
-  hackathon: 'trophy',
-  engineering: 'layers',
-};
