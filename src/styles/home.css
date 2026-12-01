@@ -152,9 +152,8 @@
 /* The last row sits on the bottom edge so both boxes end on one line; the padding keeps a gap in one column. */
 .closing-more { margin: auto 0 0; padding-top: var(--space-4); font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); }
 .closing-newsletter { margin-top: var(--space-4); }
-/* The Topics row and the foot sit at the bottom together, so the heading, sentence and form hold the top and the foot lines of both boxes share a baseline. */
-.closing-rows-end { margin-top: auto; }
-.closing-rows-end { padding-top: var(--space-6); }
+/* The Topics row follows the form with the same gap the About rows have below the name block; spare height of the shorter box stays under the foot line. */
+.closing-newsletter + .closing-rows { margin-top: var(--space-4); }
 /* A topic never breaks inside its name; the comma follows the link with no space, so it stays attached. */
 .topics-line a, .topics-rest a { white-space: nowrap; }
 .topics-more { margin: 0; padding-top: var(--space-4); }
