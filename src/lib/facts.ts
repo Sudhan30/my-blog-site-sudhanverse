@@ -52,6 +52,20 @@ export function splitHighlight(text: string): {key: string | null; lines: string
   return {key: null, lines: splitLines(trimmed)};
 }
 
+const significantWords = (text: string): string[] =>
+  (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(word => word !== 'track');
+
+/**
+ * True when every significant word of the badge (letters and digits, any case, the word
+ * "track" ignored) already appears in the track text, so printing both repeats one fact.
+ */
+export function isRedundantBadge(badge: string, trackText: string): boolean {
+  const words = significantWords(badge);
+  if (!words.length || !trackText) return false;
+  const track = new Set(significantWords(trackText));
+  return words.every(word => track.has(word));
+}
+
 export function postFacts(post: FactsInput): Fact[] {
   const facts: Fact[] = [];
   const add = (label: string, value: string | undefined, extra: Partial<Fact> = {}) => {
@@ -72,7 +86,8 @@ export function postFacts(post: FactsInput): Fact[] {
     const parts = post.event ? splitLines(post.event) : [];
     if (parts.length) facts.push({label: 'Event', lines: [parts[0]]});
     if (parts.length > 1) facts.push({label: 'Track', lines: parts.slice(1)});
-    add(isResultBadge(post.badge) ? 'Result' : 'Entry', post.badge);
+    if (isResultBadge(post.badge)) add('Result', post.badge);
+    else if (!post.badge || !isRedundantBadge(post.badge, parts.slice(1).join(' '))) add('Entry', post.badge);
   } else {
     add('Platform', post.event);
     add(isStatusBadge(post.badge) ? 'Status' : 'Subject', post.badge);

@@ -7,7 +7,7 @@ import {join, resolve} from 'node:path';
 process.env.TZ = 'America/Los_Angeles';
 
 import {dateYear, dateDay, dateLong, dateShort, readingMinutes, readingTime, summaryText} from '../src/lib/format';
-import {isResultBadge, isStatusBadge, postFacts, splitHighlight, splitLines} from '../src/lib/facts';
+import {isRedundantBadge, isResultBadge, isStatusBadge, postFacts, splitHighlight, splitLines} from '../src/lib/facts';
 import {SELECTED_WORK, resolveSelectedWork} from '../src/lib/selected-work';
 import {TOPIC_NAME_MAP, orderTopics, topicName, topicTitle} from '../src/lib/topics';
 import {displayText, noBreakSymbols, smartPunctuation} from '../src/lib/punctuation';
@@ -32,6 +32,27 @@ describe('format', () => {
     expect(readingTime({readTime: 5}, 'long')).toBe('5 minutes');
     expect(readingTime({readTime: 1}, 'long')).toBe('1 minute');
     expect(readingTime({})).toBe('1 min');
+  });
+});
+
+describe('isRedundantBadge', () => {
+  test('the Recall Storm badge repeats its track', () => {
+    expect(isRedundantBadge('Million Token Track', 'Track 1: Million Token Engineering')).toBe(true);
+  });
+  test('a badge with new words is kept', () => {
+    expect(isRedundantBadge('Squad 7 \u00b7 BigQuery Vector Search', 'Challenge 02: Housing Stability and Eviction Prevention')).toBe(false);
+  });
+  test('an empty track text is never redundant', () => {
+    expect(isRedundantBadge('Million Token Track', '')).toBe(false);
+  });
+  test('a result badge is never skipped by postFacts', () => {
+    const rows = postFacts({date: '2026-01-02', category: 'hackathon', event: 'Event \u00b7 1st Place Winner', badge: '1st Place Winner'});
+    expect(rows.map(f => f.label)).toContain('Result');
+  });
+  test('postFacts skips an Entry that repeats the Track', () => {
+    const rows = postFacts({date: '2026-01-02', category: 'hackathon', event: 'Recall Storm \u00b7 Track 1: Million Token Engineering', badge: 'Million Token Track'});
+    expect(rows.map(f => f.label)).not.toContain('Entry');
+    expect(rows.map(f => f.label)).toContain('Track');
   });
 });
 
@@ -201,6 +222,13 @@ describe('punctuation', () => {
     expect(noBreakSymbols('Queries — fast')).toBe('Queries — fast');
     expect(noBreakSymbols('a - b')).toBe('a\u00a0- b');
     expect(noBreakSymbols('plain words')).toBe('plain words');
+  });
+  test('a short word after a dash stays with the next word', () => {
+    const out = noBreakSymbols('Query Databases \u2014 A Dual-Model Text-to-SQL Agent');
+    expect(out).toBe('Query Databases\u00a0\u2014 A\u00a0Dual-Model Text-to-SQL Agent');
+  });
+  test('a title with no short word after the dash is unchanged beyond the dash', () => {
+    expect(noBreakSymbols('Query Databases \u2014 Dual Models')).toBe('Query Databases\u00a0\u2014 Dual Models');
   });
 });
 

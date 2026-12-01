@@ -22,7 +22,9 @@ export function noBreakSymbols(text: string): string {
   return text
     .replace(/ ×/g, `${NBSP}×`)
     .replace(/× /g, `×${NBSP}`)
-    .replace(/ (?=[\u2013\u2014]|- )/g, NBSP);
+    .replace(/ (?=[\u2013\u2014]|- )/g, NBSP)
+    // After a bound dash, a one or two letter word (such as "A") stays with the next word.
+    .replace(/(\u00a0[\u2013\u2014-]) (\p{L}{1,2}) (?=\S)/gu, (_m, dash, word) => `${dash} ${word}${NBSP}`);
 }
 
 /** Both display transforms, in the order the templates use them. */
