@@ -4,8 +4,8 @@ import {addSecurityHeaders, csrfProtection} from '../server/middleware/security'
 export const onRequest = defineMiddleware(async (context, next) => {
   const path = context.url.pathname;
 
-  // Health checks answer before anything else, as they always have.
-  if (path === '/health' || path === '/healthz') return next();
+  // Health checks answer before anything else, as they always have. Other methods get the full treatment.
+  if ((path === '/health' || path === '/healthz') && (context.request.method === 'GET' || context.request.method === 'HEAD')) return next();
 
   // Origin allowlist for state-changing requests.
   const blocked = csrfProtection(context.request);

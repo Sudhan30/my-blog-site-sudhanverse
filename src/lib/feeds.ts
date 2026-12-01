@@ -1,12 +1,18 @@
 import {getAllPosts, CATEGORY_META} from '../../server/lib/posts';
 import {RSS_DESCRIPTION, SITE_NAME, SITE_URL} from './site';
 
+/** Drop the characters XML 1.0 forbids: one of them makes the whole feed invalid. */
+const stripForbidden = (value: string): string => value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '');
+
+/** Percent encode a slug into a post URL. */
+const postUrl = (slug: string): string => `${SITE_URL}/post/${encodeURIComponent(slug)}`;
+
 /** Escape a value for use outside CDATA. */
 export const xml = (value: string): string =>
-  String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  stripForbidden(String(value)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 
 /** Wrap a value in CDATA, splitting any `]]>` it contains. */
-const cdata = (value: string): string => `<![CDATA[${String(value).replace(/]]>/g, ']]]]><![CDATA[>')}]]>`;
+const cdata = (value: string): string => `<![CDATA[${stripForbidden(String(value)).replace(/]]>/g, ']]]]><![CDATA[>')}]]>`;
 
 const xmlHeaders = (type: string) => ({'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'public, max-age=3600'});
 
@@ -20,8 +26,8 @@ export async function rssResponse(): Promise<Response> {
       const categories = post.tags.map(t => `<category>${cdata(t)}</category>`).join('');
       return `    <item>
       <title>${cdata(post.title)}</title>
-      <link>${xml(`${SITE_URL}/post/${post.slug}`)}</link>
-      <guid>${xml(`${SITE_URL}/post/${post.slug}`)}</guid>
+      <link>${xml(postUrl(post.slug))}</link>
+      <guid>${xml(postUrl(post.slug))}</guid>
       <pubDate>${pubDate}</pubDate>
       <description>${cdata(post.excerpt)}</description>
       ${categories}
@@ -59,7 +65,7 @@ export async function sitemapResponse(): Promise<Response> {
     entry(`${SITE_URL}/`, today, 'weekly', '1.0'),
     entry(`${SITE_URL}/about`, today, 'monthly', '0.7'),
     ...Object.values(CATEGORY_META).filter(cat => posts.some(post => post.category === cat.id)).map(cat => entry(`${SITE_URL}/category/${cat.slug}`, today, 'weekly', '0.9')),
-    ...posts.map(post => entry(`${SITE_URL}/post/${post.slug}`, new Date(post.date).toISOString().split('T')[0], 'monthly', '0.8')),
+    ...posts.map(post => entry(postUrl(post.slug), new Date(post.date).toISOString().split('T')[0], 'monthly', '0.8')),
     ...Array.from(new Set(posts.flatMap(p => p.tags))).map(tag => entry(`${SITE_URL}/tag/${encodeURIComponent(tag)}`, today, 'weekly', '0.6')),
   ];
 

@@ -1,6 +1,7 @@
 import {expect, test} from 'bun:test';
 import {readdir, readFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
+import {getAllPosts} from '../server/lib/posts';
 import {renderPage, renderPages, renderRealPages, type FixturePost} from './helpers';
 
 type Page = {status: number; html: string; csp: string};
@@ -63,8 +64,21 @@ test('feeds stay well formed with hostile titles, excerpts and slugs', async () 
     expect(pages[path].status).toBe(200);
     assertWellFormed(pages[path].html);
   }
-  expect(pages['/rss.xml'].html).toContain('x&amp;y&lt;z');
-  expect(pages['/sitemap.xml'].html).toContain('x&amp;y&lt;z');
+  expect(pages['/rss.xml'].html).toContain('/post/x%26y%3Cz');
+  expect(pages['/sitemap.xml'].html).toContain('/post/x%26y%3Cz');
+});
+
+test('feeds drop XML forbidden characters and percent encode the slug in every URL', async () => {
+  const odd: FixturePost = {slug: 'odd', frontmatterSlug: 'a b', title: 'T\u0001itle\u000B here', excerpt: 'Ex\u0001cerpt\u000B', tags: ['t\u0001ag\u000B']};
+  const pages = await renderPages([odd, {slug: 'fine'}], ['/rss.xml', '/feed.xml', '/sitemap.xml']);
+  for (const path of ['/rss.xml', '/feed.xml', '/sitemap.xml']) {
+    expect(pages[path].status).toBe(200);
+    assertWellFormed(pages[path].html);
+    expect(pages[path].html).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/);
+    expect(pages[path].html).toContain('/post/a%20b');
+    expect(pages[path].html).not.toContain('/post/a b');
+  }
+  expect(pages['/rss.xml'].html).toContain('<![CDATA[Title here]]>');
 });
 
 test('the real feeds list all ten posts', async () => {
@@ -72,6 +86,36 @@ test('the real feeds list all ten posts', async () => {
   expect((pages['/rss.xml'].html.match(/<item>/g) || []).length).toBe(10);
   assertWellFormed(pages['/rss.xml'].html);
   assertWellFormed(pages['/sitemap.xml'].html);
+  const slugs = (await getAllPosts()).map(post => post.slug);
+  expect(slugs.length).toBe(10);
+  for (const path of ['/rss.xml', '/sitemap.xml']) {
+    for (const slug of slugs) expect(pages[path].html, `${path} ${slug}`).toContain(`https://blog.sudharsana.dev/post/${slug}<`);
+  }
+});
+
+test('the post share image resolves an https cover and a root relative cover', async () => {
+  const pages = await fetchPages(['/post/remote', '/post/local', '/post/remotesvg'], false, [
+    {slug: 'remote', cover: 'https://example.com/c.png'},
+    {slug: 'local', cover: '/assets/x.png'},
+    {slug: 'remotesvg', cover: 'https://example.com/c.svg'},
+  ]);
+  const ld = (html: string) => JSON.parse([...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m => m[1]).find(block => JSON.parse(block)['@type'] === 'BlogPosting')!).image;
+  const remote = pages['/post/remote'].html;
+  expect(metaOf(remote, 'property', 'og:image')).toBe('https://example.com/c.png');
+  expect(metaOf(remote, 'name', 'twitter:image')).toBe('https://example.com/c.png');
+  expect(ld(remote)).toBe('https://example.com/c.png');
+  const local = pages['/post/local'].html;
+  expect(metaOf(local, 'property', 'og:image')).toBe('https://blog.sudharsana.dev/assets/x.png');
+  expect(metaOf(local, 'name', 'twitter:image')).toBe('https://blog.sudharsana.dev/assets/x.png');
+  expect(ld(local)).toBe('https://blog.sudharsana.dev/assets/x.png');
+  expect(metaOf(pages['/post/remotesvg'].html, 'property', 'og:image')).toBe(DEFAULT_CARD);
+});
+
+test('health checks: GET answers 200, other methods carry the security headers', async () => {
+  const pages = await renderPages([{slug: 'note'}], ['/health', 'POST /health', 'POST /healthz']);
+  expect(pages['/health'].status).toBe(200);
+  expect(pages['POST /health'].headers['content-security-policy']).toContain("object-src 'none'");
+  expect(pages['POST /healthz'].headers['content-security-policy']).toContain("object-src 'none'");
 });
 
 test('the home page does not link to Google Fonts and preloads three self hosted fonts', async () => {

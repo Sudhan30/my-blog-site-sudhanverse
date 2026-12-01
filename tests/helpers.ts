@@ -23,11 +23,12 @@ function postFile(post: FixturePost): string {
 }
 
 async function serve(cwd: string, paths: string[]): Promise<Record<string, Page>> {
-  // Paths are fetched exactly as given, with no redirect following.
+  // Paths are fetched exactly as given, with no redirect following. A `POST ` prefix sends a POST.
   const run = `import {createServer} from 'node:http'; import {handler} from ${JSON.stringify(entry)};
     const server=createServer(handler); server.listen(0,'127.0.0.1',async()=>{
       try {const out={}; for (const path of ${JSON.stringify(paths)}) {
-        const res=await fetch('http://127.0.0.1:'+server.address().port+path,{redirect:'manual'}); const html=await res.text();
+        const post=path.startsWith('POST '); const target=post?path.slice(5):path;
+        const res=await fetch('http://127.0.0.1:'+server.address().port+target,{redirect:'manual',method:post?'POST':'GET'}); const html=await res.text();
         out[path]={status: res.status, html, headers: Object.fromEntries(res.headers)};}
         process.stdout.write('\\n@@RESULT@@' + JSON.stringify(out));}
       finally {server.closeAllConnections(); server.close();}
