@@ -1,6 +1,6 @@
 import {expect, test} from 'bun:test';
 import {renderMarkdown} from '../server/lib/markdown';
-import {renderRealPages} from './helpers';
+import {renderPages, renderRealPages} from './helpers';
 
 const render = async (md: string) => (await renderMarkdown(md)).html;
 
@@ -130,4 +130,113 @@ test('real posts render the new prose markup', async () => {
   expect(sql).toContain('class="is-diagram"');
   const hearth = pages['/post/hearth-housing-navigator-hackathon'].html;
   expect(hearth).toContain('<details class="transcript">');
+});
+
+// ---- Stage B: the page ----
+import {renderPage} from './helpers';
+
+const countOf = (html: string, needle: string) => html.split(needle).length - 1;
+const sections = (n: number) => Array.from({length: n}, (_, i) => `## Section ${i + 1}\n\nText ${i + 1}.`).join('\n\n');
+
+test('a hackathon fixture has one dl.facts holding every fact value', async () => {
+  const page = await renderPage([{
+    slug: 'hack', title: 'A hack', category: 'hackathon', date: '2026-11-18', excerpt: 'Standfirst.',
+    event: 'Big Event 2026 · Challenge 2', badge: '1st Place Winner', body: sections(3),
+  }], '/post/hack');
+  expect(page.status).toBe(200);
+  expect(countOf(page.html, 'class="label-rows label-rows-stacked label-rows-label facts"')).toBe(1);
+  const dl = page.html.match(/<dl class="[^"]*facts"[\s\S]*?<\/dl>/)![0];
+  for (const value of ['Sudharsana Rajasekaran', 'November 18, 2026', 'minute', 'Hackathons', 'Event', 'Big Event 2026', 'Track', 'Challenge 2', 'Result', '1st Place Winner']) {
+    expect(dl).toContain(value);
+  }
+  expect(page.html).not.toContain('·');
+});
+
+test('a hackathon badge that is not a result is an Entry', async () => {
+  const page = await renderPage([{slug: 'hack2', category: 'hackathon', event: 'Ev', badge: 'Squad 7'}], '/post/hack2');
+  const dl = page.html.match(/<dl class="[^"]*facts"[\s\S]*?<\/dl>/)![0];
+  expect(dl).toContain('Entry');
+  expect(dl).not.toContain('Result');
+});
+
+test('contents shows with three sections and is absent with fewer', async () => {
+  const pages = await renderPages([
+    {slug: 'three', body: sections(3)},
+    {slug: 'two', body: sections(2)},
+  ], ['/post/three', '/post/two']);
+  expect(pages['/post/three'].html).toContain('id="article-contents"');
+  expect(pages['/post/three'].html).toContain('class="gauge-mark"');
+  expect(pages['/post/three'].html).toContain('>Contents</summary>');
+  expect(pages['/post/two'].html).not.toContain('id="article-contents"');
+});
+
+test('key facts: key in bold, no key plain, extra lines on their own line', async () => {
+  const page = await renderPage([{
+    slug: 'kf', highlights: ['Stack: Ollama · Postgres', 'A plain sentence without a key'],
+  }], '/post/kf');
+  expect(page.html).toContain('>Key facts</h2>');
+  expect(page.html).toContain('<strong class="keyfacts-key">Stack</strong>');
+  expect(page.html).toContain('<span class="keyfacts-line">Ollama</span>');
+  expect(page.html).toContain('<span class="keyfacts-line">Postgres</span>');
+  expect(page.html).toContain('<span class="keyfacts-line">A plain sentence without a key</span>');
+  expect((await renderPage([{slug: 'nokf'}], '/post/nokf')).html).not.toContain('Key facts');
+});
+
+test('end matter strings, order and links', async () => {
+  const page = await renderPage([
+    {slug: 'main', category: 'engineering', date: '2026-12-01', tags: ['android', 'speech-to-text']},
+    {slug: 'other', category: 'engineering', date: '2026-11-01', tags: ['android'], title: 'Other post'},
+  ], '/post/main');
+  const html = page.html;
+  expect(html).toContain('Published December 1, 2026 in Engineering.');
+  expect(html).toContain('Topics: ');
+  expect(html).toContain('href="/tag/speech-to-text">speech to text</a>');
+  expect(html).toContain('Written by Sudharsana Rajasekaran, a Staff Data Engineer. I write up what I build and how it went.');
+  expect(html).toContain('>More about me</a>');
+  expect(html).toContain('>Continue reading</h2>');
+  expect(html).toMatch(/<ul class="ledger end-ledger">[\s\S]*href="\/post\/other"/);
+  const order = ['class="end-meta"', 'class="end-author"', 'class="end-email"', 'id="related-heading"'].map(s => html.indexOf(s));
+  expect(order.every(i => i > 0)).toBe(true);
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+  for (const retired of ['Next up', 'Full archive', 'Applause', 'cat-pill', '#android']) expect(html).not.toContain(retired);
+});
+
+test('breadcrumb, h1 and the long title flag', async () => {
+  const short = await renderPage([{slug: 's', title: 'Short title'}], '/post/s');
+  expect(countOf(short.html, '<h1')).toBe(1);
+  expect(short.html).toContain('href="/#latest"');
+  expect(short.html).not.toContain('is-long');
+  const long = await renderPage([{slug: 'l', title: 'A very long title that goes well past sixty characters in total length'}], '/post/l');
+  expect(long.html).toMatch(/<h1 class="[^"]*is-long[^"]*"/);
+});
+
+test('video post: poster link, play control, id and caption link', async () => {
+  const page = await renderPage([{slug: 'v', video: '/assets/video/x.mp4', poster: '/assets/video/x.jpg', captions: '/assets/video/x.vtt'}], '/post/v');
+  expect(page.html).toContain('id="recording"');
+  expect(page.html).toContain('data-play-recording');
+  expect(page.html).toContain('data-captions="/assets/video/x.vtt"');
+  expect(page.html).toContain('Play the demo');
+  expect(page.html).toContain('>Open video file</a>');
+  expect(page.html).toContain('loading="lazy"');
+});
+
+test('a hostile or malformed slug never returns a 500', async () => {
+  const page = await renderPage([{slug: 'a'}], '/post/%3Cscript%3Ealert(1)%3C%2Fscript%3E');
+  expect(page.status).toBe(404);
+  expect((await renderPage([{slug: 'a'}], '/post/%E0%A4%A')).status).toBeLessThan(500);
+});
+
+test('real post with a playground: the lab is a direct child of #article-content before the first h2', async () => {
+  const pages = await renderRealPages(['/post/text-to-sql-agent']);
+  const html = pages['/post/text-to-sql-agent'].html;
+  const start = html.indexOf('id="article-content"');
+  const lab = html.indexOf('<section class="interactive-lab', start);
+  const firstH2 = html.indexOf('<h2', start);
+  expect(lab).toBeGreaterThan(start);
+  expect(lab).toBeLessThan(firstH2);
+  // Between #article-content and the lab there is exactly one closed .prose div.
+  const before = html.slice(start, lab);
+  expect(countOf(before, '<div class="prose"')).toBe(1);
+  expect(before.trimEnd().endsWith('</div>')).toBe(true);
+  expect(html.slice(lab).indexOf('<div class="prose"')).toBeGreaterThan(0);
 });
