@@ -5,12 +5,20 @@ import {CATEGORY_META, getPostIndex} from '../../server/lib/posts';
 
 Astro.response.status = 404;
 const raw = Astro.originPathname.length > 1 ? Astro.originPathname.replace(/\/$/, '') : Astro.originPathname;
-// Decode for display only. A bad percent sequence falls back to the raw value, never a 500.
-let decoded = raw;
-try { decoded = decodeURIComponent(raw); } catch { decoded = raw; }
+// Show the raw request path decoded exactly once (Astro already decodes Astro.originPathname, so a
+// double encoded address would otherwise show a page that exists). A bad percent sequence falls back
+// to the raw value, never a 500.
+let rawRequestPath = raw;
+const kept = (Astro.locals as Record<string, unknown>).missingPath;
+try { rawRequestPath = typeof kept === 'string' ? kept : new URL(Astro.request.url).pathname; } catch { rawRequestPath = raw; }
+if (rawRequestPath.length > 1) rawRequestPath = rawRequestPath.replace(/\/$/, '');
+let decoded = rawRequestPath;
+try { decoded = decodeURIComponent(rawRequestPath); } catch { decoded = rawRequestPath; }
 // A long path is cut at 96 characters so the plate never fills the screen.
 const chars = Array.from(decoded);
 const shown = chars.length > 96 ? `${chars.slice(0, 96).join('')}\u2026` : decoded;
+// A malformed address rewritten by the server, or a direct visit, has nothing to echo.
+const showPath = shown !== '/404';
 // The canonical never carries markup characters from the URL.
 const canonicalPath = raw.replace(/%(?![0-9A-Fa-f]{2})/g, '%25').replace(/[^A-Za-z0-9\-._~!$&()*+,;=:@\/%]/gu, c => { try { return encodeURIComponent(c); } catch { return ''; } });
 const newest = (await getPostIndex()).posts.slice(0, 5);
@@ -20,7 +28,7 @@ const newest = (await getPostIndex()).posts.slice(0, 5);
     <div class="register-offset missing-head">
       <h1 class="title-display">Page not found</h1>
       <p class="lead">This dependency did not resolve.</p>
-      <p class="missing-path-line"><code class="missing-path">{shown}</code></p>
+      {showPath && <p class="missing-path-line"><code class="missing-path">{shown}</code></p>}
       <div class="missing-actions">
         <button type="button" class="btn btn-secondary" data-open-search hidden>Search</button>
         <a class="link-action" href="/#latest">All writing</a>

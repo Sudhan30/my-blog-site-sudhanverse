@@ -20,7 +20,11 @@ import '../../styles/labs.css';
 
 const slug = Astro.params.slug || '';
 const post = await getPostBySlug(slug);
-if (!post) return Astro.rewrite('/404');
+if (!post) {
+  // The 404 page echoes the raw request path; a rewrite loses it, so keep it here.
+  (Astro.locals as Record<string, unknown>).missingPath = new URL(Astro.request.url).pathname;
+  return Astro.rewrite('/404');
+}
 
 const [statsMap, rendered, related] = await Promise.all([
   getAllPostStats(),

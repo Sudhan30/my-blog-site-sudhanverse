@@ -12,7 +12,11 @@ const rawSegment = new URL(Astro.request.url).pathname.split('/')[2] || '';
 let tag = '';
 try { tag = decodeURIComponent(rawSegment); } catch { tag = ''; }
 const posts = tag ? await getPostsByTag(tag) : [];
-if (posts.length === 0) return Astro.rewrite('/404');
+if (posts.length === 0) {
+  // The 404 page echoes the raw request path; a rewrite loses it, so keep it here.
+  (Astro.locals as Record<string, unknown>).missingPath = new URL(Astro.request.url).pathname;
+  return Astro.rewrite('/404');
+}
 const count = posts.length === 1 ? '1 post on this topic.' : `${posts.length} posts on this topic.`;
 const description = `${posts.length === 1 ? '1 post' : `${posts.length} posts`} on ${topicName(tag)}.`;
 ---

@@ -240,6 +240,19 @@ test('404 echoes the path without a trailing slash and keeps the canonical a val
   expect(odd.html).not.toMatch(/<link rel="canonical" href="[^"]*%(?![0-9A-Fa-f]{2})/);
 });
 
+test('404 decodes the raw path once, so a double encoded tag shows its literal text', async () => {
+  const page = await renderPage(posts, '/tag/%2561ndroid');
+  expect(page.status).toBe(404);
+  expect(page.html).toContain('<code class="missing-path">/tag/%61ndroid</code>');
+  expect(page.html).not.toContain('<code class="missing-path">/tag/android</code>');
+});
+
+test('404 prints no path plate when the shown path is /404', async () => {
+  const page = await renderPage(posts, '/404');
+  expect(page.html).toContain('Page not found');
+  expect(page.html).not.toContain('missing-path');
+});
+
 test('404 lists at most five posts, newest first', async () => {
   const many: FixturePost[] = Array.from({length: 7}, (_, i) => ({slug: `p${i}`, title: `Post ${i}`, date: `2026-0${i + 1}-10`}));
   const page = await renderPage(many, '/nope');

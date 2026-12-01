@@ -53,7 +53,6 @@
 .hack-list .ledger-title { display: block; text-wrap: balance; }
 .hack-summary {
   margin-top: var(--space-1);
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden;
 }
 .hack-build-link:focus-visible .hack-build-title { text-decoration-line: underline; }
 @media (hover: hover) {
@@ -77,7 +76,7 @@
 
 /* ---------- About ---------- */
 .about-top > .about-intro, .about-top > .about-body { margin-top: var(--space-6); }
-.about-portrait-cell { margin-top: var(--space-8); }
+.about-portrait-cell { margin-top: var(--space-6); }
 .about-portrait {
   display: block; width: 112px; height: 112px; aspect-ratio: 1 / 1; object-fit: cover;
   border: 1px solid var(--border); border-radius: var(--r);
