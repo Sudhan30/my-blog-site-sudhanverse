@@ -213,7 +213,7 @@ test('the closing band: about box, portrait, exact paragraph, links, and the ema
   expect(email).toContain('<h2 class="title-sub closing-title" id="email-title">');
   expect(email).not.toContain('Browse by topic:');
   expect(email).toMatch(/<dt>Topics<\/dt>\s*<dd>\s*<ul class="inline-list topics-line">/);
-  expect(email).toContain('<dl class="label-rows label-rows-side label-rows-label closing-rows closing-rows-end"');
+  expect(email).toContain('<dl class="label-rows label-rows-side label-rows-label closing-rows"');
 });
 
 test('topics: eight most used by count then name, display names, raw tags in the URL, the rest in a disclosure', async () => {
