@@ -7,7 +7,7 @@ import {CATEGORY_META} from '../../server/lib/posts';
 import type {PostSummary, Stats} from '../lib/site';
 import {dateIso, dateShort, readingTime} from '../lib/format';
 import {isResultBadge} from '../lib/facts';
-import {displayText} from '../lib/punctuation';
+import {displayText, smartPunctuation} from '../lib/punctuation';
 
 interface Props {
   post: PostSummary;
@@ -36,7 +36,7 @@ const meta = [
   <div class="card-body">
     <Heading class="title-sub card-heading"><a class="link-list card-link" href={`/post/${post.slug}`}>{displayText(post.title)}</a></Heading>
     <MetaLine class="card-facts" parts={meta} />
-    {post.excerpt && <p class="text-small card-summary">{displayText(post.excerpt)}</p>}
+    {post.excerpt && <p class="text-small card-summary">{smartPunctuation(post.excerpt)}</p>}
     {post.video && <p class="card-demo">Demo video</p>}
     <Engagement slug={post.slug} stats={stats} />
   </div>

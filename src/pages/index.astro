@@ -10,7 +10,7 @@ import {CATEGORY_META, getPostIndex} from '../../server/lib/posts';
 import {HOME_DESCRIPTION, SOCIAL, TAGLINE} from '../lib/site';
 import {resolveSelectedWork} from '../lib/selected-work';
 import {orderTopics, topicName} from '../lib/topics';
-import {displayText} from '../lib/punctuation';
+import {smartPunctuation} from '../lib/punctuation';
 
 const index = await getPostIndex();
 const featured = index.posts.find(post => post.featured);
@@ -19,11 +19,14 @@ const categories = CATEGORY_ORDER.map(id => CATEGORY_META[id as keyof typeof CAT
 const active = categories.find(category => category.id === Astro.url.searchParams.get('category'));
 const query = (Astro.url.searchParams.get('q') || '').trim().slice(0, 160);
 const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-const posts = index.posts.filter(post => {
-  if (active && post.category !== active.id) return false;
+const matchesQuery = (post: (typeof index.posts)[number]) => {
   const text = [post.title, post.excerpt, CATEGORY_META[post.category].label, ...post.tags].join(' ').toLowerCase();
   return terms.every(term => text.includes(term));
-});
+};
+// With a query set the tab counts follow the matches; without one they are the totals.
+const queryMatches = terms.length ? index.posts.filter(matchesQuery) : index.posts;
+const posts = queryMatches.filter(post => !active || post.category === active.id);
+const countIn = (id: string) => queryMatches.filter(post => post.category === id).length;
 function archiveUrl(category?: string, search = query) {
   const params = new URLSearchParams();
   if (category) params.set('category', category);
@@ -32,8 +35,8 @@ function archiveUrl(category?: string, search = query) {
 }
 const firstInCategory = new Map(categories.map(c => [c.id, posts.find(post => post.category === c.id)?.slug]));
 const tabs = [
-  {href: archiveUrl(), label: 'All', count: index.posts.length, current: !active},
-  ...categories.map(c => ({href: archiveUrl(c.id), label: c.name, count: index.categories[c.id], current: c.id === active?.id})),
+  {href: archiveUrl(), label: 'All', count: queryMatches.length, current: !active},
+  ...categories.map(c => ({href: archiveUrl(c.id), label: c.name, count: countIn(c.id), current: c.id === active?.id})),
 ];
 const selected = resolveSelectedWork(index.posts);
 const topics = orderTopics(index.tags);
@@ -47,7 +50,7 @@ const hasPosts = index.posts.length > 0;
     <section class:list={['hero', !hasPosts && 'is-solo']} aria-labelledby="hero-title">
       <div class="hero-copy">
         <h1 class="title-display hero-title" id="hero-title">{TAGLINE}</h1>
-        <p class="lead hero-lead">I'm Sudharsana Rajasekaran, a Staff Data Engineer. I build data platforms for a living. On my own time I build things and write up how they went: AI agents with hackathon teams, an Android voice typing app, and the cluster behind this site.</p>
+        <p class="lead hero-lead">{smartPunctuation("I'm Sudharsana Rajasekaran, a Staff Data Engineer. I build data platforms for a living. On my own time I build things and write up how they went: AI agents with hackathon teams, an Android voice typing app, and the cluster behind this site.")}</p>
         <div class="hero-actions">
           <a class="btn btn-secondary" href="/about">About me</a>
           <a class="link-action" href={SOCIAL.portfolio} target="_blank" rel="noopener">Portfolio</a>
@@ -63,12 +66,12 @@ const hasPosts = index.posts.length > 0;
               {selected.map(row => (
                 <div class="label-row">
                   <dt>{row.label}</dt>
-                  <dd><a class="link-action in-text" href={row.href}>{row.name}</a>{displayText(row.rest)}</dd>
+                  <dd><a class="link-action in-text" href={row.href}>{row.name}</a>{smartPunctuation(row.rest)}</dd>
                 </div>
               ))}
             </LabelRows>
           )}
-          <p class="hero-box-foot"><a class="link-action" href="#latest">{index.posts.length === 1 ? '1 post' : `All ${index.posts.length} posts`}</a></p>
+          <p class="hero-box-foot"><a class="link-action" href="/#latest">{index.posts.length === 1 ? '1 post' : `All ${index.posts.length} posts`}</a></p>
         </aside>
       )}
     </section>
@@ -117,14 +120,15 @@ const hasPosts = index.posts.length > 0;
           <img class="closing-portrait" src="/assets/images/author-portrait-400.jpg" alt="" width="96" height="96" loading="lazy" />
           <p class="text-small closing-text">Every post here is a first hand build log. If it describes a system, I built it, on my own or with a hackathon team, and it ran.</p>
         </div>
-        <div class="closing-links">
-          <ul class="closing-link-list">
-            <li><a class="link-list" href={SOCIAL.portfolio} target="_blank" rel="noopener">Portfolio</a></li>
-            <li><a class="link-list" href={SOCIAL.github} target="_blank" rel="noopener">GitHub</a></li>
-            <li><a class="link-list" href={SOCIAL.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
+        <div class="text-small closing-elsewhere">
+          <span>Elsewhere:</span>{" "}
+          <ul class="inline-list">
+            <li><a class="link-inline" href={SOCIAL.portfolio} target="_blank" rel="noopener">Portfolio</a></li>
+            <li><a class="link-inline" href={SOCIAL.github} target="_blank" rel="noopener">GitHub</a></li>
+            <li><a class="link-inline" href={SOCIAL.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
           </ul>
-          <a class="link-action" href="/about">More about me</a>
         </div>
+        <p class="closing-more"><a class="link-action" href="/about">More about me</a></p>
       </section>
 
       <section class="closing-box" aria-labelledby="email-title">
