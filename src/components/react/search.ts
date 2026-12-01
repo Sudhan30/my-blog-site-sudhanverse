@@ -1,5 +1,6 @@
 // Pure search logic for the command search island. No React, no DOM, so tests can
 // import it directly. It reads only the data the page passes in.
+import {SOCIAL} from '../../lib/site';
 
 export interface SearchEntry {
   slug: string;
@@ -29,16 +30,21 @@ export interface SearchResult {
 
 export const QUICK_LINKS: QuickLink[] = [
   {href: '/#latest', title: 'All writing', meta: 'Every post'},
-  {href: '/engineering', title: 'Engineering', meta: 'Category'},
-  {href: '/hackathons', title: 'Hackathons', meta: 'Category'},
+  {href: '/category/engineering', title: 'Engineering', meta: 'Category'},
+  {href: '/category/hackathons', title: 'Hackathons', meta: 'Category'},
   {href: '/about', title: 'About', meta: 'Page'},
   {href: '/rss.xml', title: 'RSS feed', meta: 'Feed'},
-  {href: 'https://sudharsana.dev', title: 'Portfolio', meta: 'sudharsana.dev', external: true},
+  {href: SOCIAL.portfolio, title: 'Portfolio', meta: 'sudharsana.dev', external: true},
 ];
 
-/** Lower case words, split on white space, empty words dropped. */
+/** Lower case and straighten curly quotes, so "doesn’t" and "doesn't" match each other. */
+export function fold(text: string): string {
+  return text.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
+}
+
+/** Folded words, split on white space, empty words dropped. */
 export function searchTerms(query: string): string[] {
-  return query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return fold(query.trim()).split(/\s+/).filter(Boolean);
 }
 
 /** The meta line under a result, for example "Engineering, 9 min". */
@@ -52,8 +58,8 @@ const includesAll = (haystack: string, terms: string[]) => terms.every(term => h
 /** Every term must appear somewhere in the title, excerpt, category or tags. */
 export function matchesEntry(entry: SearchEntry, terms: string[]): boolean {
   if (!terms.length) return false;
-  const haystack = [entry.title, entry.excerpt, entry.category, ...(entry.tags || [])].join(' ').toLowerCase();
-  return includesAll(haystack, terms);
+  const haystack = [entry.title, entry.excerpt, entry.category, ...(entry.tags || [])].join(' ');
+  return includesAll(fold(haystack), terms);
 }
 
 const entryResult = (entry: SearchEntry): SearchResult => ({
@@ -83,9 +89,9 @@ export function searchResults(items: SearchEntry[], query: string, links: QuickL
   if (!terms.length) return links.map(linkResult);
 
   const matched = items.filter(item => matchesEntry(item, terms));
-  const inTitle = matched.filter(item => includesAll(item.title.toLowerCase(), terms));
+  const inTitle = matched.filter(item => includesAll(fold(item.title), terms));
   const rest = matched.filter(item => !inTitle.includes(item));
-  const linkMatches = links.filter(link => includesAll(`${link.title} ${link.meta}`.toLowerCase(), terms));
+  const linkMatches = links.filter(link => includesAll(fold(`${link.title} ${link.meta}`), terms));
   return [...inTitle, ...rest].map(entryResult).concat(linkMatches.map(linkResult));
 }
 
@@ -101,10 +107,17 @@ export function highlightParts(text: string, terms: string[]): TextPart[] {
   const words = [...new Set(terms.filter(Boolean))].sort((a, b) => b.length - a.length);
   if (!text || !words.length) return [{text, hit: false}];
   const pattern = new RegExp(`(${words.map(escapeRegExp).join('|')})`, 'gi');
-  return text
-    .split(pattern)
-    .map((part, index) => ({text: part, hit: index % 2 === 1}))
-    .filter(part => part.text !== '');
+  // Match on the folded text (same length as the original) and cut the original, so curly quotes still match.
+  const parts: TextPart[] = [];
+  let last = 0;
+  for (const match of fold(text).matchAll(pattern)) {
+    const start = match.index ?? 0;
+    if (start > last) parts.push({text: text.slice(last, start), hit: false});
+    parts.push({text: text.slice(start, start + match[0].length), hit: true});
+    last = start + match[0].length;
+  }
+  if (last < text.length) parts.push({text: text.slice(last), hit: false});
+  return parts;
 }
 
 /** True on Apple platforms, where the shortcut key is Command. Browser only. */

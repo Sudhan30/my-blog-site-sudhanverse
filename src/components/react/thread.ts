@@ -25,11 +25,6 @@ export function summaryMeta(commentCount: number, updatedAt: string): string {
   return `From ${commentCount} comments${date ? `, updated ${date}` : ''}.`;
 }
 
-/** "Comments (3)" count text, empty below two comments. */
-export function countLabel(total: number): string {
-  return showThreadControls(total) ? String(total) : '';
-}
-
 /** "Page 2 of 3". */
 export function pageLabel(page: number, totalPages: number): string {
   return `Page ${page} of ${totalPages}`;
