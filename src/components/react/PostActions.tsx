@@ -29,8 +29,8 @@ export default function PostActions({slug, likes, comments = 0}: Props) {
   return (
     <div className="post-actions">
       <div className="post-actions-row">
-        <button type="button" className="btn btn-text" aria-pressed={e.liked} onClick={toggleLike}>
-          {e.liked ? 'Applauded' : 'Applaud'}
+        <button type="button" className="btn btn-text post-actions-applaud" aria-pressed={e.liked} onClick={toggleLike}>
+          <span className="btn-word">{e.liked ? 'Applauded' : 'Applaud'}</span>
           {e.likes > 0 && <span className="post-actions-count">{e.likes}</span>}
         </button>
         <button type="button" className="btn btn-text post-actions-copy" onClick={copy}>

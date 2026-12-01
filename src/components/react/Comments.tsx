@@ -2,14 +2,11 @@ import {useCallback, useEffect, useId, useRef, useState, type FormEvent} from 'r
 import {BusyLabel} from './Busy';
 import {getClientId, previousNames, rememberName, resolveDisplayName, storage, timeAgo} from './client';
 import {setCommentCount} from './engagement';
-import {EMPTY_LINE, LOAD_ERROR, PER_PAGE, SORTS, SUMMARY_TITLE, pageLabel, showThreadControls, summaryMeta, type Sort} from './thread';
+import {EMPTY_COMMENT, EMPTY_LINE, LOAD_ERROR, PER_PAGE, SORTS, SUMMARY_TITLE, pageLabel, postError, showThreadControls, summaryMeta, type PostError, type Sort} from './thread';
 
 type Comment = {id: number; display_name?: string; content?: string; created_at: string; like_count?: number; user_liked?: boolean};
 type Page = {page: number; total: number; totalPages: number};
-type FormError = {text: string; field: 'name' | 'text' | null};
 type Summary = {summary: string; commentCount: number; updatedAt: string};
-
-const NOT_POSTED = 'The comment was not posted. Check your connection and try again.';
 
 export default function Comments({slug, initialCount}: {slug: string; initialCount: number}) {
   const base = `/api/posts/${encodeURIComponent(slug)}`;
@@ -21,7 +18,7 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
   const [name, setName] = useState('');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<FormError | null>(null);
+  const [error, setError] = useState<PostError | null>(null);
   const [listStatus, setListStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [reactionError, setReactionError] = useState<{id: number; text: string} | null>(null);
   const requestId = useRef(0);
@@ -32,21 +29,23 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
   const id = useId();
 
   const load = useCallback(
-    async (p: number, s: Sort) => {
+    async (p: number, s: Sort): Promise<boolean> => {
       const request = ++requestId.current;
       setListStatus('loading');
       try {
         const res = await fetch(`${base}/comments?page=${p}&limit=${PER_PAGE}&sort=${s}&clientId=${encodeURIComponent(getClientId())}&_t=${Date.now()}`);
         const data = await res.json();
         if (!res.ok || !Array.isArray(data.comments)) throw new Error('Comments unavailable');
-        if (request !== requestId.current) return;
+        if (request !== requestId.current) return false;
         setListStatus('ready');
         const total = data.pagination?.total || 0;
         setComments(data.comments || []);
         setPage({page: p, total, totalPages: data.pagination?.totalPages || 0});
         setCommentCount(total);
+        return true;
       } catch {
         if (request === requestId.current) setListStatus('error');
+        return false;
       }
     },
     [base],
@@ -76,10 +75,10 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
     load(1, value);
   };
 
-  const changePage = (p: number) => {
-    load(p, sort);
+  const changePage = async (p: number) => {
+    // Jump only after a good load, so a failure line stays in view by the pager.
     // Always instant: a smooth scroll would ignore reduced motion. Land on the first new comment.
-    (listRef.current ?? sectionRef.current)?.scrollIntoView({behavior: 'auto', block: 'start'});
+    if (await load(p, sort)) (listRef.current ?? sectionRef.current)?.scrollIntoView({behavior: 'auto', block: 'start'});
   };
 
   const likeComment = async (c: Comment) => {
@@ -102,7 +101,7 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
     ev.preventDefault();
     if (busy) return;
     if (!text.trim()) {
-      setError({text: 'Write a comment before posting.', field: 'text'});
+      setError(EMPTY_COMMENT);
       textRef.current?.focus();
       return;
     }
@@ -117,12 +116,9 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
         body: JSON.stringify({name: finalName, comment: text, clientId: getClientId()}),
       });
       if (!res.ok) {
-        if (res.status === 409) {
-          setError({text: 'That name is already used by another reader. Choose a different name.', field: 'name'});
-          nameRef.current?.focus();
-        } else {
-          setError({text: NOT_POSTED, field: null});
-        }
+        const failure = postError(res.status);
+        setError(failure);
+        if (failure.field === 'name') nameRef.current?.focus();
         return;
       }
       if (custom && custom !== alias) {
@@ -141,7 +137,7 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
       await load(1, 'recent');
       loadSummary();
     } catch {
-      setError({text: NOT_POSTED, field: null});
+      setError(postError(null));
     } finally {
       setBusy(false);
     }
@@ -228,9 +224,6 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
 
       <div className="comment-list">
         {listStatus === 'loading' && !comments && <p className="comments-status text-small" role="status">Loading comments</p>}
-        {listStatus === 'error' && (
-          <p className="comments-status text-small" role="alert" data-state="error">{LOAD_ERROR}</p>
-        )}
         {comments && comments.length > 0 && (
           <ol className="comment-items" ref={listRef} aria-busy={listStatus === 'loading' || undefined}>
             {comments.map(c => (
@@ -246,7 +239,7 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
                   aria-pressed={!!c.user_liked}
                   onClick={() => likeComment(c)}
                 >
-                  {c.user_liked ? 'Liked' : 'Like'}
+                  <span className="btn-word">{c.user_liked ? 'Liked' : 'Like'}</span>
                   {c.like_count ? <span className="comment-like-count">{c.like_count}</span> : null}
                 </button>
                 {reactionError?.id === c.id && <p className="form-note" role="alert" data-state="error">{reactionError.text}</p>}
@@ -254,13 +247,16 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
             ))}
           </ol>
         )}
+        {listStatus === 'error' && (
+          <p className="comments-status text-small" role="alert" data-state="error">{LOAD_ERROR}</p>
+        )}
       </div>
 
       {page.totalPages > 1 && (
         <nav className="comment-pages" aria-label="Comment pages">
-          <button type="button" className="btn btn-secondary" disabled={page.page <= 1} onClick={() => changePage(page.page - 1)}>Previous</button>
+          <button type="button" className="btn btn-secondary" aria-disabled={page.page <= 1 || undefined} onClick={() => page.page > 1 && changePage(page.page - 1)}>Previous</button>
           <span className="comment-pages-label" aria-live="polite">{pageLabel(page.page, page.totalPages)}</span>
-          <button type="button" className="btn btn-secondary" disabled={page.page >= page.totalPages} onClick={() => changePage(page.page + 1)}>Next</button>
+          <button type="button" className="btn btn-secondary" aria-disabled={page.page >= page.totalPages || undefined} onClick={() => page.page < page.totalPages && changePage(page.page + 1)}>Next</button>
         </nav>
       )}
     </section>

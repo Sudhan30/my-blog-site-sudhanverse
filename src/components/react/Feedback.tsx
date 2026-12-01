@@ -1,3 +1,4 @@
+import {markScrollbar} from './client';
 import {useEffect, useId, useRef, useState, type FormEvent, type MouseEvent} from 'react';
 import {BusyLabel} from './Busy';
 
@@ -25,6 +26,7 @@ export default function Feedback() {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
+      markScrollbar();
       dialog.showModal();
       // On a pointer device a field is the first stop; on touch it would raise the keyboard.
       if (window.matchMedia('(pointer: fine)').matches) nameRef.current?.focus();

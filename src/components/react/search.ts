@@ -39,7 +39,13 @@ export const QUICK_LINKS: QuickLink[] = [
 
 /** Lower case and straighten curly quotes, so "doesn’t" and "doesn't" match each other. */
 export function fold(text: string): string {
-  return text.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
+  // Lower case per character and keep any character whose length would change (U+0130), so offsets stay valid.
+  return Array.from(text, ch => {
+    const low = ch.toLowerCase();
+    return low.length === ch.length ? low : ch;
+  })
+    .join('')
+    .replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
 }
 
 /** Folded words, split on white space, empty words dropped. */

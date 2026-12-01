@@ -1,3 +1,4 @@
+import {markScrollbar} from './client';
 import {useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent} from 'react';
 import {displayText} from '../../lib/punctuation';
 import {
@@ -73,6 +74,7 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
     if (!dialog) return;
     if (open && !dialog.open) {
       setActiveIndex(0);
+      markScrollbar();
       dialog.showModal();
       inputRef.current?.focus();
     } else if (!open && dialog.open) {

@@ -22,7 +22,9 @@
 .cmd-dialog[open] { display: flex; flex-direction: column; }
 .cmd-dialog::backdrop,
 .feedback-dialog::backdrop { background: color-mix(in srgb, var(--sunken) 72%, transparent); }
-:root:has(.cmd-dialog[open], .feedback-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
+:root:has(.cmd-dialog[open], .feedback-dialog[open]) { overflow: hidden; }
+/* Keep the gutter only when a scrollbar takes space now, so the page does not move. */
+:root[data-scrollbar]:has(.cmd-dialog[open], .feedback-dialog[open]) { scrollbar-gutter: stable; }
 
 /* ---------- Search ---------- */
 .cmd-input-row {
@@ -122,9 +124,13 @@
 .post-actions { display: grid; grid-template-columns: max-content; gap: 0; }
 .post-actions-row { margin-inline: -5px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); }
 .post-actions-copy { min-width: 4.375rem; }
-.post-actions-count, .comment-like-count { display: inline-block; margin-inline-start: 0; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.post-actions-count, .comment-like-count { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .post-actions-error { width: 0; min-width: 100%; margin: 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--warn); }
 .post-actions-error:not(:empty) { margin-top: var(--space-1); }
+
+/* Underline the word only, never the count beside it. */
+.post-actions-applaud:hover, .comment-like:hover { text-decoration: none; }
+.post-actions-applaud:hover .btn-word, .comment-like:hover .btn-word { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
 
 /* ---------- Comments ---------- */
 .comments { margin-block: var(--space-12) 0; }
@@ -165,5 +171,6 @@
 
 /* ---------- Scripts off: the interactive controls would be dead, so they stay hidden ---------- */
 @media (scripting: none) {
-  .post-actions, .comment-form, .comments-status, .newsletter-form, button.link-btn { display: none; }
+  .post-actions, .comment-form, .comments-status, .newsletter .newsletter-form, button.link-btn[aria-haspopup='dialog'] { display: none; }
+  li:has(button.link-btn[aria-haspopup='dialog']) { display: none; }
 }

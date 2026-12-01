@@ -11,10 +11,12 @@ import {
   type SearchEntry,
 } from '../src/components/react/search';
 import {
+  EMPTY_COMMENT,
   EMPTY_LINE,
   LOAD_ERROR,
   SUMMARY_TITLE,
   pageLabel,
+  postError,
   showThreadControls,
   summaryMeta,
 } from '../src/components/react/thread';
@@ -198,7 +200,7 @@ test('Applaud shows a count only above zero and starts unpressed', () => {
   expect(zero).toMatch(/class="post-actions"/);
   expect(zero).toContain('post-actions-copy');
   const three = renderToStaticMarkup(createElement(PostActions, {slug: 'a', likes: 3}));
-  expect(three).toMatch(/Applaud<span class="post-actions-count">3<\/span>/);
+  expect(three).toMatch(/<span class="btn-word">Applaud<\/span><span class="post-actions-count">3<\/span>/);
 });
 
 test('Newsletter: stack hides the label, row shows the given label, one primary button', () => {
@@ -243,16 +245,48 @@ test('quick links follow posts, and the Apple check reads the platform', () => {
   if (saved) Object.defineProperty(globalThis, 'navigator', saved);
 });
 
-test('the scripts off rule hides the dead controls and the stylesheet keeps the scrollbar gutter', async () => {
+test('the scripts off rule hides the dead controls with selectors that win, and the gutter is kept only with a scrollbar', async () => {
   const css = await readFile('src/styles/islands.css', 'utf8');
-  expect(css).toMatch(/@media \(scripting: none\)[^}]*\.post-actions[^}]*\.comment-form[^}]*\.newsletter-form[^}]*display: none/);
-  expect(css).toMatch(/overflow: hidden; scrollbar-gutter: stable;/);
+  expect(css).toMatch(
+    /@media \(scripting: none\)[^}]*\.post-actions, \.comment-form, \.comments-status, \.newsletter \.newsletter-form, button\.link-btn\[aria-haspopup='dialog'\] \{ display: none; \}/,
+  );
+  expect(css).toContain("li:has(button.link-btn[aria-haspopup='dialog']) { display: none; }");
+  expect(css).toMatch(/:root:has\(\.cmd-dialog\[open\], \.feedback-dialog\[open\]\) \{ overflow: hidden; \}/);
+  expect(css).toMatch(/:root\[data-scrollbar\]:has\(\.cmd-dialog\[open\], \.feedback-dialog\[open\]\) \{ scrollbar-gutter: stable; \}/);
   expect(css).not.toMatch(/38rem/);
+  for (const file of ['CommandSearch', 'Feedback']) {
+    const source = await readFile(`src/components/react/${file}.tsx`, 'utf8');
+    expect(source).toMatch(/markScrollbar\(\);\s+dialog\.showModal\(\)/);
+  }
 });
 
 test('the comments errors name the problem and the fix and never echo the server text', async () => {
+  expect(postError(409)).toEqual({text: 'That name is already used by another reader. Choose a different name.', field: 'name'});
+  expect(postError(500)).toEqual({text: 'The comment was not posted. Check your connection and try again.', field: null});
+  expect(postError(null).field).toBeNull();
+  expect(EMPTY_COMMENT).toEqual({text: 'Write a comment before posting.', field: 'text'});
   const source = await readFile('src/components/react/Comments.tsx', 'utf8');
-  expect(source).toContain('That name is already used by another reader. Choose a different name.');
-  expect(source).toContain('Write a comment before posting.');
   expect(source).not.toMatch(/data\.error/);
+  expect(source).toContain("aria-invalid={error?.field === 'name' ? true : undefined}");
+  expect(source).toContain("aria-invalid={error?.field === 'text' ? true : undefined}");
+  expect(source).toContain('setError(postError(null))');
+});
+
+test('the stylesheet pins the layout rules of the review rounds', async () => {
+  const css = await readFile('src/styles/islands.css', 'utf8');
+  expect(css).toContain('.post-actions { display: grid; grid-template-columns: max-content;');
+  expect(css).toContain('.post-actions-error { width: 0; min-width: 100%;');
+  expect(css).toContain(".comment-field .field[aria-invalid='true'] { border-color: var(--warn); }");
+  expect(css).toMatch(/\[aria-pressed='true'\][^}]*text-decoration-thickness: 2px; text-underline-offset: 6px;/);
+  expect(css).toContain('.post-actions-applaud:hover .btn-word, .comment-like:hover .btn-word { text-decoration: underline;');
+  for (const selector of ['.cmd-item-meta', '.comment-summary-meta', '.comment-hint', '.comment-date']) {
+    const rule = css.split('\n').find(line => line.startsWith(`${selector} {`)) ?? '';
+    expect(rule).toContain('var(--fs-meta)/var(--lh-meta)');
+  }
+});
+
+test('a dotted capital I does not shift the highlight', () => {
+  const parts = highlightParts('İstanbul agent notes', ['agent']);
+  expect(parts.filter(part => part.hit).map(part => part.text)).toEqual(['agent']);
+  expect(parts.map(part => part.text).join('')).toBe('İstanbul agent notes');
 });

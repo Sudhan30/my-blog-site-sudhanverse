@@ -29,3 +29,13 @@ export function summaryMeta(commentCount: number, updatedAt: string): string {
 export function pageLabel(page: number, totalPages: number): string {
   return `Page ${page} of ${totalPages}`;
 }
+
+export type PostError = {text: string; field: 'name' | 'text' | null};
+
+export const EMPTY_COMMENT: PostError = {text: 'Write a comment before posting.', field: 'text'};
+
+/** The message for a failed post: a taken name marks the name field, anything else is a connection note. */
+export function postError(status: number | null): PostError {
+  if (status === 409) return {text: 'That name is already used by another reader. Choose a different name.', field: 'name'};
+  return {text: 'The comment was not posted. Check your connection and try again.', field: null};
+}
