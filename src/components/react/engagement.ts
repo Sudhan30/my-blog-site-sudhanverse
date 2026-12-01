@@ -61,7 +61,7 @@ export async function toggleLike() {
     set(next);
     storage.write(`liked-${slug}`, String(state.liked));
   } catch {
-    set({liked: before.liked, likes: before.likes, likeError: 'Could not save your reaction. Please try again.'});
+    set({liked: before.liked, likes: before.likes, likeError: 'Your applause was not saved. Check your connection and try again.'});
     storage.write(`liked-${slug}`, String(before.liked));
   } finally {
     pending = false;
