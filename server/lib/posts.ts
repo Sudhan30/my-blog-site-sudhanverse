@@ -107,7 +107,12 @@ function safeUrl(value: unknown): string | undefined {
     // Browsers read a backslash, tab or newline as part of the scheme or slashes, so none may appear.
     if (/[\\\x00-\x20]/.test(value)) return undefined;
     if (value.startsWith("/") && !value.startsWith("//")) return value;
-    if (value.startsWith("https://")) return value;
+    if (value.startsWith("https://")) {
+        // The post page builds a share image URL from this value, so it must parse and name a host.
+        if (!URL.canParse(value)) return undefined;
+        const u = new URL(value);
+        return u.protocol === "https:" && u.hostname ? value : undefined;
+    }
     return undefined;
 }
 

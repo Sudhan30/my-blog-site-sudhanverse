@@ -111,6 +111,12 @@ test('the post share image resolves an https cover and a root relative cover', a
   expect(metaOf(pages['/post/remotesvg'].html, 'property', 'og:image')).toBe(DEFAULT_CARD);
 });
 
+test('a cover URL that cannot be parsed renders the post with the default share card', async () => {
+  const pages = await fetchPages(['/post/broken'], false, [{slug: 'broken', cover: 'https://ex<ample.com/x.png'}]);
+  expect(pages['/post/broken'].status).toBe(200);
+  expect(metaOf(pages['/post/broken'].html, 'property', 'og:image')).toBe(DEFAULT_CARD);
+});
+
 test('health checks: GET answers 200, other methods carry the security headers', async () => {
   const pages = await renderPages([{slug: 'note'}], ['/health', 'POST /health', 'POST /healthz']);
   expect(pages['/health'].status).toBe(200);

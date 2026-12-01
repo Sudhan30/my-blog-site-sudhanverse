@@ -391,6 +391,17 @@ describe('post loader types', () => {
     expect(bySlug.urls2.cover).toBe('/assets/x.png');
     expect(bySlug.urls2.poster).toBe('https://example.com/x.png');
   });
+  test('an https URL that cannot be parsed or has no host is dropped', async () => {
+    const urls = ['https://', 'https://example.com:99999/x.png', 'https://ex<ample.com/x.png'];
+    const files: Record<string, string> = {'good.md': ['---', 'title: Good', 'date: 2026-11-10', 'cover: https://example.com/x.png', '---', 'Body.'].join('\n')};
+    urls.forEach((url, n) => {
+      files[`bad${n}.md`] = ['---', `title: Bad${n}`, 'date: 2026-11-09', `cover: "${url}"`, '---', 'Body.'].join('\n');
+    });
+    const posts = await loadFixturePosts(files);
+    const bySlug = Object.fromEntries(posts.map((p) => [p.slug, p]));
+    expect(bySlug.good.cover).toBe('https://example.com/x.png');
+    urls.forEach((url, n) => expect(bySlug[`bad${n}`].cover, url).toBeUndefined());
+  });
   test('all ten real posts keep their cover, poster, video and captions', async () => {
     const matter = (await import('gray-matter')).default;
     const {readdir, readFile} = await import('node:fs/promises');
