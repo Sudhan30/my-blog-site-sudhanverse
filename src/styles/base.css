@@ -66,6 +66,8 @@ img, video { max-width: 100%; height: auto; }
   text-underline-offset: 0.18em;
 }
 .link-action { font-family: var(--font-ui); font-weight: 600; }
+/* Inside a serif sentence the interface face must not make its line taller than the others. */
+.link-action.in-text { line-height: 1; }
 @media (pointer: coarse) {
   .link-action { display: inline-flex; align-items: center; min-height: 44px; }
   /* Inside a sentence: stay inline so line pitch is unchanged; grow the hit area without layout. */
