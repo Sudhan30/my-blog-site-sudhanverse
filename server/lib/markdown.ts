@@ -331,14 +331,8 @@ export async function renderMarkdown(content: string): Promise<{ html: string; h
             : `<img class="is-diagram" ${rest}>`);
 
     // A paragraph holding only images becomes figure plates. The alt text is the caption.
-    // With two or more captioned figures each gets an id and a numbered caption link.
+    // Every captioned figure gets an id and a numbered caption link, from the first one.
     const imagesIn = (run: string) => run.match(/<img [^>]*>/g) ?? [];
-    let captioned = 0;
-    html.replace(IMG_RUN, (_m, run: string) => {
-        for (const img of imagesIn(run)) if (altOf(img)) captioned++;
-        return "";
-    });
-    const numbered = captioned >= 2;
     let figure = 0;
     html = html.replace(IMG_RUN, (_m, run: string) =>
         imagesIn(run)
@@ -346,7 +340,6 @@ export async function renderMarkdown(content: string): Promise<{ html: string; h
                 const alt = altOf(img);
                 if (!alt) return `<figure class="prose-figure">${img}</figure>`;
                 const caption = smartPunctuation(decodeQuotes(alt));
-                if (!numbered) return `<figure class="prose-figure">${img}<figcaption>${caption}</figcaption></figure>`;
                 figure++;
                 return `<figure class="prose-figure" id="fig-${figure}">${img}<figcaption><a class="link-inline" href="#fig-${figure}">Fig. ${figure}.</a> ${caption}</figcaption></figure>`;
             })

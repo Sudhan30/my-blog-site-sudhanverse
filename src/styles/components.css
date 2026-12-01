@@ -86,7 +86,7 @@ html[data-theme='light'] img.is-diagram { filter: invert(1) hue-rotate(180deg) s
 .ledger-date { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .ledger-body { display: grid; gap: var(--space-1); min-width: 0; }
 .ledger-title {
-  font: 700 var(--fs-h2)/var(--lh-h2) var(--font-head); text-wrap: balance; max-width: var(--wide); overflow-wrap: break-word;
+  font: 700 var(--fs-h2)/var(--lh-h2) var(--font-head); text-wrap: balance; max-width: var(--measure); overflow-wrap: break-word;
   text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.18em;
 }
 @media (max-width: 639px) { .ledger-title { font-size: var(--fs-h3); line-height: var(--lh-h3); } }
