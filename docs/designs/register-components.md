@@ -14,7 +14,7 @@ Status: frozen after Foundation. Spec: `docs/designs/register-redesign.md`. A ne
 
 ## 2. Utility classes (`base.css`)
 
-* **Links, three roles.** `.link-inline` (ink, 1px accent underline), `.link-action` (Sofia Sans 600, same underline), `.link-list` (no underline at rest, 1px accent underline on hover and focus). Every rebuilt link carries one. An unclassed `<a>` has no underline.
+* **Links, three roles.** `.link-inline` (ink, 1px accent underline), `.link-action` (Sofia Sans 600, same underline), `.link-list` (no underline at rest, 1px accent underline on hover and focus). Every rebuilt link carries one. Under `(pointer: coarse)` `.link-action` is a 44px high flex link, and the header name and the footer colophon links are 44px too. An unclassed `<a>` has no underline.
 * **Visited:** `.ledger a:visited` and `.ledger a:visited .ledger-title` drop to `--ink-2`. Give the title element `.ledger-title`.
 * **Buttons:** `.btn` plus one of `.btn-secondary` (default look), `.btn-primary` (Subscribe only, once per page), `.btn-text`. 40px high, 44px under `(pointer: coarse)`.
 * `.visually-hidden`, `.container` (max `--container`, `padding-inline: var(--gutter)`), `.skip-link`.
