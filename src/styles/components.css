@@ -13,7 +13,7 @@
 .label-rows-side.label-rows-register { --label-w: var(--register); }
 .label-rows-side dd { font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink); }
 @media (min-width: 720px) {
-  .label-rows-side .label-row { grid-template-columns: var(--label-w) minmax(0, 1fr); gap: var(--space-6); }
+  .label-rows-side .label-row { grid-template-columns: var(--label-w) minmax(0, 1fr); gap: var(--space-6); align-items: baseline; }
 }
 
 .label-rows-stacked dd { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); }
@@ -42,7 +42,11 @@
 .ledger-link:hover .ledger-title,
 .ledger-link:focus-visible .ledger-title { text-decoration-line: underline; }
 @media (min-width: 720px) {
-  .ledger-link { grid-template-columns: var(--label-col) minmax(0, 1fr); }
+  .ledger-link { grid-template-columns: var(--label-col) minmax(0, 1fr); align-items: baseline; }
+}
+/* Category and tag pages: dates sit in the register column. */
+@media (min-width: 1160px) {
+  .ledger-register .ledger-link { grid-template-columns: var(--register) minmax(0, 1fr); column-gap: var(--register-gap); }
 }
 
 /* ---------- Text tabs ---------- */

@@ -36,7 +36,7 @@ html, body { margin: 0; background: transparent; }
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || `${process.env.HOME}/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome`,
-  args: ['--no-sandbox'],
+  args: ['--no-sandbox', '--disable-lcd-text'],
 });
 try {
   for (const size of sizes) {

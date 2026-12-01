@@ -24,7 +24,6 @@ import '../styles/post.css';
 import '../styles/prose.css';
 import '../styles/islands.css';
 import Icon from '../components/Icon.astro';
-import {IconButton} from '@astryxdesign/core/IconButton';
 import Feedback from '../components/react/Feedback.tsx';
 import CommandSearch, {type SearchEntry} from '../components/react/CommandSearch.tsx';
 import {CATEGORY_META, getPostIndex} from '../../server/lib/posts';
@@ -332,7 +331,7 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
       #theme-toggle, #theme-toggle-menu, #mobile-menu-btn, .header-actions .cmd-trigger { display: none; }
       @media (max-width: 959px) {
         .header-inner { flex-wrap: wrap; padding-block: 8px; }
-        .main-nav { position: static; display: block; order: 1; width: 100%; padding: 0; border: 0; box-shadow: none; }
+        .main-nav { position: static; display: block; order: 1; width: 100%; padding: 0; border: 0; box-shadow: none; background: none; clip-path: none; }
         .main-nav .nav-list { flex-flow: row wrap; gap: 0 var(--space-6); }
       }
     </style></noscript>
@@ -365,11 +364,9 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
         <div class="header-actions">
           <CommandSearch client:idle items={searchItems} />
           <a href="/rss.xml" class="icon-btn header-wide" aria-label="RSS feed" title="RSS feed"><Icon name="rss" /></a>
-          <span class="header-wide">
-            <IconButton id="theme-toggle" label="Toggle light and dark theme" variant="ghost" size="md">
-              <span slot="icon"><Icon name="sun" class="icon sun-icon" /><Icon name="moon" class="icon moon-icon" /></span>
-            </IconButton>
-          </span>
+          <button type="button" class="icon-btn header-wide" id="theme-toggle" aria-label="Toggle light and dark theme">
+            <Icon name="sun" class="icon sun-icon" /><Icon name="moon" class="icon moon-icon" />
+          </button>
           <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="main-nav">
             <Icon name="menu" class="icon menu-open" />
             <Icon name="x" class="icon menu-close" />

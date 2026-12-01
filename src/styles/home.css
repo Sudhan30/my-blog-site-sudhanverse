@@ -162,7 +162,6 @@
 }
 
 /* ---------- Writing Archive Visual Card Grid ---------- */
-.writing-archive, .video-embed { scroll-margin-top: 84px; }
 .section-kicker {
   margin: 0 0 6px;
   font: 600 11.5px/1.2 var(--font-family-code);

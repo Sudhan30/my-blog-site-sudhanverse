@@ -3,12 +3,12 @@ import {describe, expect, test} from 'bun:test';
 // Dates must not shift with the machine's zone: run everything as Los Angeles.
 process.env.TZ = 'America/Los_Angeles';
 
-import {dateDay, dateLong, dateShort, readingMinutes, readingTime} from '../src/lib/format';
+import {dateYear, dateDay, dateLong, dateShort, readingMinutes, readingTime} from '../src/lib/format';
 import {isResultBadge, isStatusBadge, postFacts, splitHighlight, splitLines} from '../src/lib/facts';
 import {SELECTED_WORK, resolveSelectedWork} from '../src/lib/selected-work';
-import {orderTopics, topicName, topicTitle} from '../src/lib/topics';
+import {TOPIC_NAME_MAP, orderTopics, topicName, topicTitle} from '../src/lib/topics';
 import {noBreakSymbols, smartPunctuation} from '../src/lib/punctuation';
-import {ABOUT_LEDGER, COLOPHON_POST, HOSTING_NOTE} from '../src/lib/site';
+import {HOME_DESCRIPTION, RSS_DESCRIPTION, TAGLINE, ABOUT_LEDGER, COLOPHON_POST, HOSTING_NOTE} from '../src/lib/site';
 import {CATEGORY_META, describeCategory, getAllPosts} from '../server/lib/posts';
 
 // A post with only the five fields every post is guaranteed to have.
@@ -211,5 +211,33 @@ describe('helper edge cases', () => {
     const labels = postFacts({date: 'nope', updated: 'also nope', category: 'engineering'}).map(f => f.label);
     expect(labels).not.toContain('Published');
     expect(labels).not.toContain('Updated');
+  });
+});
+
+describe('pinned strings and maps', () => {
+  test('dateYear uses UTC at a new year boundary', () => {
+    expect(dateYear('2027-01-01T03:00:00.000Z')).toBe('2027');
+    expect(dateYear('2026-01-01T00:30:00.000Z')).toBe('2026');
+  });
+  test('every topic name', () => {
+    expect(TOPIC_NAME_MAP).toEqual({
+      ai: 'AI', 'ai-agents': 'AI agents', llm: 'LLM', sql: 'SQL', gcp: 'GCP', k3s: 'K3s', gitops: 'GitOps',
+      devops: 'DevOps', android: 'Android', typescript: 'TypeScript', bigquery: 'BigQuery',
+      'google-cloud': 'Google Cloud', snowflake: 'Snowflake', claude: 'Claude', gemini: 'Gemini',
+      kubernetes: 'Kubernetes', firebase: 'Firebase', ollama: 'Ollama',
+    });
+  });
+  test('site copy is exact', () => {
+    expect(TAGLINE).toBe('Resolving dependencies, one idea at a time.');
+    expect(RSS_DESCRIPTION).toBe('First hand build logs by Sudharsana Rajasekaran.');
+    expect(HOME_DESCRIPTION).toBe('Build logs by Sudharsana Rajasekaran, Staff Data Engineer: AI agents built with hackathon teams, an Android voice typing app, and self hosted infrastructure.');
+    expect(SELECTED_WORK.map(r => [r.label, r.slug, r.name, r.rest])).toEqual([
+      ['Hackathon', 'healthforce-snowflake-anthropic-hackathon', 'HealthForce', ', first place with a team of three at the Anthropic \u00d7 Snowflake Intelligence at Work Hackathon'],
+      ['Android', 'babblescribe-private-voice-typing', 'BabbleScribe', ', private voice typing for Android'],
+      ['AI agents', 'text-to-sql-agent', 'A text to SQL agent', ' for my chat app, built on two local models'],
+      ['Homelab', 'k3s-blog-architecture', 'The K3s cluster', ' behind this site'],
+    ]);
+    expect(ABOUT_LEDGER.map(r => r.label)).toEqual(['Elsewhere', 'Work', 'Hackathons', 'Android', 'AI systems', 'Infrastructure']);
+    expect(JSON.stringify(ABOUT_LEDGER[1])).toBe('{"label":"Work","items":[{"parts":["Staff Data Engineer. I build data platforms."]}]}');
   });
 });

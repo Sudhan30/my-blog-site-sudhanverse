@@ -106,12 +106,17 @@ export async function getAllPosts(): Promise<Post[]> {
         const { data, content: body } = matter(content);
 
         const updated = data.updated ? new Date(data.updated) : null;
+        const parsedDate = data.date ? new Date(data.date) : null;
+        const date = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : new Date();
+        const tags: string[] = Array.isArray(data.tags)
+            ? data.tags.map(String)
+            : typeof data.tags === "string" && data.tags.trim() ? [data.tags.trim()] : [];
         posts.push({
             slug: data.slug || file.replace(".md", ""),
             title: data.title || "Untitled",
-            date: data.date ? new Date(data.date).toISOString() : new Date().toISOString(),
+            date: date.toISOString(),
             category: inferCategory(data),
-            tags: data.tags || [],
+            tags,
             excerpt: data.excerpt || body.slice(0, 160) + "...",
             content: body,
             readTime: data.readTime,

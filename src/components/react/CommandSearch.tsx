@@ -101,7 +101,6 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
         type="button"
         className="cmd-trigger"
         onClick={() => setOpen(true)}
-        aria-label="Search"
         title="Search articles (⌘K)"
       >
         <svg className="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
