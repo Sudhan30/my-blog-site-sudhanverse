@@ -1,0 +1,21 @@
+---
+// A short line of facts (date, reading time, event). Parts are spans spaced by gap,
+// never joined by a printed separator. Empty parts are dropped.
+type Part = string | {text: string; datetime?: string} | null | undefined | false;
+interface Props {
+  parts: Part[];
+  class?: string;
+}
+const {parts, class: extra} = Astro.props;
+const items = parts
+  .filter((part): part is string | {text: string; datetime?: string} => !!part)
+  .map(part => (typeof part === 'string' ? {text: part} : part))
+  .filter(part => part.text);
+---
+{items.length > 0 && (
+  <p class:list={['meta-line', extra]}>
+    {items.map(part => part.datetime
+      ? <time datetime={part.datetime}>{part.text}</time>
+      : <span>{part.text}</span>)}
+  </p>
+)}

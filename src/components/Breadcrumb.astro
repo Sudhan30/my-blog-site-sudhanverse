@@ -1,0 +1,22 @@
+---
+// "Writing / Engineering": plain list links. The last item is the current page and is not a link.
+interface Item {
+  label: string;
+  href?: string;
+}
+interface Props {
+  items: Item[];
+}
+const {items} = Astro.props;
+---
+<nav aria-label="Breadcrumb">
+  <ol class="breadcrumb">
+    {items.map((item, index) => (
+      <li>
+        {item.href && index < items.length - 1
+          ? <a href={item.href} class="link-list">{item.label}</a>
+          : <span aria-current={index === items.length - 1 ? 'page' : undefined}>{item.label}</span>}
+      </li>
+    ))}
+  </ol>
+</nav>

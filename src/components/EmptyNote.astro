@@ -1,0 +1,9 @@
+---
+// A quiet one line message for an empty state. Put the sentence in the slot and an
+// optional action link after it. Never a card, an icon or a heading.
+interface Props {
+  class?: string;
+}
+const {class: extra} = Astro.props;
+---
+<p class:list={['empty-note', extra]}><slot /></p>
