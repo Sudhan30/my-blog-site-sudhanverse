@@ -253,8 +253,8 @@ const altOf = (img: string) => /\balt="([^"]*)"/.exec(img)?.[1] ?? "";
 // attribute values kept intact (a ">" inside an attribute does not end the tag), and comments,
 // script and style bodies are skipped too. A tag, comment or script that never ends leaves the
 // rest of the input as written. No backtracking regex is involved, so hostile input stays fast.
-const SCRIPT_CLOSE = /<\/script/gi;
-const STYLE_CLOSE = /<\/style/gi;
+const SCRIPT_CLOSE = /<\/script[\s/>]/gi;
+const STYLE_CLOSE = /<\/style[\s/>]/gi;
 export function wrapTamil(html: string): string {
     if (!/[\u0B80-\u0BFF]/.test(html)) return html;
     const wrap = (text: string) => text.replace(/[\u0B80-\u0BFF]+/g, '<span lang="ta">$&</span>');
@@ -266,7 +266,7 @@ export function wrapTamil(html: string): string {
         if (html.startsWith("<!--", i)) {
             const close = html.indexOf("-->", i + 4);
             end = close === -1 ? -1 : close + 3;
-        } else if (/^<(script|style)\b/i.test(html.slice(i, i + 8))) {
+        } else if (/^<(script|style)[\s/>]/i.test(html.slice(i, i + 8))) {
             // A case insensitive regex, not toLowerCase: lowercasing can change the string length.
             const closer = /^<script/i.test(html.slice(i, i + 7)) ? SCRIPT_CLOSE : STYLE_CLOSE;
             closer.lastIndex = i;

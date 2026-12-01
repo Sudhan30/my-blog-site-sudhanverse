@@ -452,6 +452,18 @@ test('wrapTamil: an unclosed tag, comment or script leaves the rest as written a
   expect(wrapTamil('1 < 2 தமிழ்')).toBe('1 < 2 <span lang="ta">தமிழ்</span>');
 });
 
+test('wrapTamil: script and style bodies end only at a closer followed by a delimiter', () => {
+  const script = '<script>var a = "</scripts>"; var b = "தமிழ்";</script>';
+  expect(wrapTamil(script)).toBe(script);
+  const style = '<style>a::after{content:"</styles> தமிழ்"}</style>';
+  expect(wrapTamil(style)).toBe(style);
+  expect(wrapTamil('<script-x>தமிழ்</script-x>')).toBe('<script-x><span lang="ta">தமிழ்</span></script-x>');
+  expect(wrapTamil('<script>')).toBe('<script>');
+  expect(wrapTamil('தமிழ் <script>தமிழ்')).toBe('<span lang="ta">தமிழ்</span> <script>தமிழ்');
+  expect(wrapTamil('<script>x</SCRIPT >தமிழ்')).toBe('<script>x</SCRIPT ><span lang="ta">தமிழ்</span>');
+  expect(wrapTamil('<script>x</script/>தமிழ்')).toBe('<script>x</script/><span lang="ta">தமிழ்</span>');
+});
+
 test('wrapTamil: hostile input of 200 KB finishes well under half a second', () => {
   for (const unit of ['<a b', '<!-', '<script ', '<a "', "<a '"]) {
     const started = performance.now();
