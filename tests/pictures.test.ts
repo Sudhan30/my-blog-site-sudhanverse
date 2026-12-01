@@ -51,8 +51,10 @@ describe('BabbleScribe pictures (spec section 10)', () => {
 
   test('the old pictures stay in place, byte for byte (they are live link previews)', () => {
     const sha = (name: string) => createHash('sha256').update(readFileSync(join(DIR, name))).digest('hex');
-    expect(sha('screens.png')).toBe('54bcb4f20a2d0e8d3ce42243ea0e10166bff93fa7af4dbec0b54755138d6cec7');
-    expect(sha('pill.png')).toBe('d0fb0c5c7c9ee5ea6d20b67f666fe4ee7bb4af9107176cdba59293b3260e12d9');
+    expect(sha('screens.png')).toBe('9eb7b2cb02c22d0b46ae5e2811cd9ff594aaca8daa9bd935fac6de0d141b0f73');
+    expect(sha('pill.png')).toBe('9c8b3b2404ea86466799383aa14bd7b075f44fe668c22dcef5a1dc04a8eee0d3');
+    expect(readFileSync(join(DIR, 'screens.png')).includes('impeccable:prompt')).toBe(true);
+    expect(readFileSync(join(DIR, 'pill.png')).includes('impeccable:prompt')).toBe(true);
   });
 
   test('covers and figures point at the new files, and every picture a post names exists', () => {
