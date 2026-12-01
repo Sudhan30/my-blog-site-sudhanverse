@@ -3,12 +3,12 @@ title: "BabbleScribe: Private Voice Typing for Android"
 date: 2026-10-30
 category: engineering
 tags: [android, speech-to-text, privacy, llm, self-hosted]
-excerpt: "I talk faster than I type, and I did not want every sentence going to someone else's server. So I built BabbleScribe: private voice typing for Android that runs on your phone, on your own server, or on a cloud key you bring, with your history encrypted on the device. It is now free on Google Play."
+excerpt: "I talk faster than I type, and I did not want every sentence going to someone else's server. So I built BabbleScribe: private voice typing for Android that runs on your phone, on your own server, or on a cloud key you bring, with your history encrypted on the device. It is heading to Google Play."
 slug: babblescribe-private-voice-typing
 readTime: 7
 featured: true
 cover: /assets/images/babblescribe/screens.png
-badge: "Now on Google Play"
+badge: "Coming soon to Google Play"
 event: "Android 11+ · ARM64"
 highlights:
   - "Execution Modes: On-device (~100 MB Whisper/Parakeet/Moonshine), self-hosted GPU, or BYO API key"
@@ -18,7 +18,7 @@ highlights:
 
 I talk much faster than I type. On a phone the gap is worse, and it is worse again when I switch languages halfway through a sentence. The dictation built into most keyboards either sends every word to a server I do not control, or falls apart at the switch.
 
-So I built my own. **BabbleScribe** is private voice typing for Android. You speak, it writes, and you decide where your voice goes. It has no account, no ads and no analytics. If you read the first version of this post, the app was called BabbleFlow back then. Same app, new name, and it is now free on Google Play.
+So I built my own. **BabbleScribe** is private voice typing for Android. You speak, it writes, and you decide where your voice goes. It has no account, no ads and no analytics. If you read the first version of this post, the app was called BabbleFlow back then. Same app, new name, and it is now heading to Google Play.
 
 ![BabbleScribe: Home, first run, History and the dark theme](/assets/images/babblescribe/screens.png)
 
@@ -90,9 +90,11 @@ The fix was boring in the best way: state the correction rule plainly with examp
 - Insights computed on the phone: words per week, streaks, speaking pace, most used words in each language
 - Encrypted backup and restore with a recovery key
 
-## Now on Google Play
+## Coming soon
 
-BabbleScribe is free on Google Play, for Android 11 or newer. **[Get it on Google Play](https://play.google.com/store/apps/details?id=dev.sudharsana.babblescribe)**, and read [why I built it](/post/why-i-built-babblescribe) if you want the story behind it.
+BabbleScribe is heading to Google Play, starting with a closed test. I will post here when it opens up.
+
+If you would like to help test it before launch, get in touch with me on [LinkedIn](https://www.linkedin.com/in/sudharsanarajasekaran/).
 
 ## What is next
 

@@ -1,14 +1,14 @@
 ---
 title: "I Talk, It Types: Why I Built BabbleScribe"
-date: 2026-12-03
+date: 2026-12-01
 category: engineering
 tags: [android, speech-to-text, privacy, side-project]
-excerpt: "I'm a lazy typist who would rather call than text. Then life got busy, the calls stopped, and the long messages kept coming. Voice typing saved me, but the good tools charge every month and send every word to a server. So I built my own, and now it's free on Google Play."
+excerpt: "I'm a lazy typist who would rather call than text. Then life got busy, the calls stopped, and the long messages kept coming. Voice typing saved me, but the good tools charge every month and send every word to a server. So I built my own, and it's coming to Google Play."
 slug: why-i-built-babblescribe
 readTime: 5
 featured: true
 cover: /assets/images/babblescribe/screens.png
-badge: "Now on Google Play"
+badge: "Coming soon to Google Play"
 event: "Android 11+ · Free · No account"
 highlights:
   - "Works offline: speech models run on the phone, even with no signal"
@@ -73,12 +73,12 @@ That's when I thought, why keep it to myself?
 
 ## Where it is now
 
-BabbleScribe is free on Google Play, for Android 11 or newer. There's no account, no ads and no tracking. I don't run a server for it, so I never see your audio, your notes or your keys.
+BabbleScribe is in its last round of testing and is coming to Google Play very soon. It will be free, for Android 11 or newer. There's no account, no ads and no tracking. I don't run a server for it, so I never see your audio, your notes or your keys.
 
-**[Get BabbleScribe on Google Play](https://play.google.com/store/apps/details?id=dev.sudharsana.babblescribe)**
+**[See BabbleScribe at babblescribe.com](https://babblescribe.com)**
 
-You can read more at [babblescribe.com](https://babblescribe.com). If you want the technical side, how the speech flow works and how polishing keeps your meaning, I wrote about that in [an earlier post](/post/babblescribe-private-voice-typing).
+I'll update this post with the Play link the day it goes live. If you want the technical side, how the speech flow works and how polishing keeps your meaning, I wrote about that in [an earlier post](/post/babblescribe-private-voice-typing).
 
-This is the version I'm putting my name on. I'm not planning a big list of new features next. I'm going to listen, fix what's rough and make what's already there better. If you try it, I'd really like to hear what works for you and what doesn't. Leave a comment below, or write to support@babblescribe.com.
+This is the version I'm putting my name on. I'm not planning a big list of new features next. I'm going to listen, fix what's rough and make what's already there better. When you try it, I'd really like to hear what works for you and what doesn't. Leave a comment below, or write to support@babblescribe.com.
 
 And if you're like me, someone who would rather talk than type, I hope it saves you a few long replies.
