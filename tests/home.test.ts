@@ -25,7 +25,7 @@ test('Selected work links the right posts, label and name, and the foot line lin
     expect(box).toContain(`<dt>${row.label}</dt>`);
     expect(box).toContain(`<a class="link-action in-text" href="/post/${row.slug}">${row.name}</a>`);
   }
-  expect(box).toContain('Anthropic × Snowflake');
+  expect(box).toContain('Anthropic\u00a0×\u00a0Snowflake');
   expect(box).toContain('All 4 posts');
   expect(box).toContain('href="/#latest"');
   expect(box.replace(/href="[^"]*"/g, '')).not.toMatch(/#\w/);

@@ -45,7 +45,7 @@
 .feature-excerpt { margin-top: var(--space-3); }
 .feature-highlights {
   margin: var(--space-5) 0 0; padding: var(--space-3) 0 0 1.25em; border-top: 1px solid var(--border);
-  max-width: var(--measure);
+  max-width: var(--measure-small);
   font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); list-style: disc outside;
 }
 .feature-highlights li { text-wrap: pretty; }
@@ -148,6 +148,7 @@
 .closing-more { margin: auto 0 0; padding-top: var(--space-3); font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); }
 .closing-newsletter { margin-top: var(--space-4); }
 .topics-line { margin-top: var(--space-6); color: var(--ink-2); }
+.closing-box .topics-line { margin-bottom: auto; }
 /* A topic never breaks inside its name; the comma follows the link with no space, so it stays attached. */
 .topics-line a, .topics-rest a { white-space: nowrap; }
 .topics-more { margin-top: var(--space-2); }

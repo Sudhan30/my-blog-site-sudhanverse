@@ -10,7 +10,7 @@ import {CATEGORY_META, getPostIndex} from '../../server/lib/posts';
 import {HOME_DESCRIPTION, SOCIAL, TAGLINE} from '../lib/site';
 import {resolveSelectedWork} from '../lib/selected-work';
 import {orderTopics, topicName} from '../lib/topics';
-import {smartPunctuation} from '../lib/punctuation';
+import {displayText, smartPunctuation} from '../lib/punctuation';
 
 const index = await getPostIndex();
 const featured = index.posts.find(post => post.featured);
@@ -66,7 +66,7 @@ const hasPosts = index.posts.length > 0;
               {selected.map(row => (
                 <div class="label-row">
                   <dt>{row.label}</dt>
-                  <dd><a class="link-action in-text" href={row.href}>{row.name}</a>{smartPunctuation(row.rest)}</dd>
+                  <dd><a class="link-action in-text" href={row.href}>{row.name}</a>{displayText(row.rest)}</dd>
                 </div>
               ))}
             </LabelRows>
