@@ -294,6 +294,23 @@ async function loadFixturePosts(files: Record<string, string>): Promise<any[]> {
   }
 }
 
+describe('splitLines linear and exact', () => {
+  test('a 40,000 space value returns quickly', () => {
+    const value = `a${' '.repeat(40000)}b`;
+    const start = performance.now();
+    expect(splitLines(value)).toEqual([value]);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+  test('real values split as before', () => {
+    expect(splitLines('Android 11+ · Free · No account')).toEqual(['Android 11+', 'Free', 'No account']);
+    expect(splitLines('Gemini 4 Argon SF Hackathon · Track 1: Million Token Engineering')).toEqual(['Gemini 4 Argon SF Hackathon', 'Track 1: Million Token Engineering']);
+  });
+  test('no separator is one line and a dot inside a word is not split', () => {
+    expect(splitLines('Just one line')).toEqual(['Just one line']);
+    expect(splitLines('a·b')).toEqual(['a·b']);
+  });
+});
+
 describe('post loader types', () => {
   test('numeric front matter values are coerced and never throw', async () => {
     const posts = await loadFixturePosts({
@@ -317,5 +334,26 @@ describe('post loader types', () => {
     expect(posts[0].event).toBeUndefined();
     expect(posts[0].excerpt).toBe('A short one.');
     expect(posts[0].updated).toBe('2026-11-12T00:00:00.000Z');
+  });
+  test('a broken, code or unsafe post never takes the loader down', async () => {
+    const posts = await loadFixturePosts({
+      'ok.md': ['---', 'title: Fine', 'date: 2026-11-10', '---', 'Body.'].join('\n'),
+      'broken.md': ['---', 'title: {toString: 1}', 'date: 2026-11-10', '---', 'Body.'].join('\n'),
+      'code.md': ['---js', '({title: "Code", date: "2026-11-10"})', '---', 'Body.'].join('\n'),
+      'word.md': 'constructor',
+      'urls.md': ['---', 'title: Urls', 'date: 2026-11-10', 'video: "javascript:alert(1)"', 'cover: "//evil.example/x.png"', 'poster: "http://insecure.example/x.png"', 'captions: /assets/x.vtt', 'repoUrl: https://example.com/r', '---', 'Body.'].join('\n'),
+      'urls2.md': ['---', 'title: Urls2', 'date: 2026-11-09', 'cover: /assets/x.png', 'poster: https://example.com/x.png', '---', 'Body.'].join('\n'),
+    });
+    const bySlug = Object.fromEntries(posts.map((p) => [p.slug, p]));
+    expect(bySlug.broken).toBeUndefined();
+    expect(bySlug.code).toBeUndefined();
+    expect(bySlug.ok.title).toBe('Fine');
+    expect(bySlug.urls.video).toBeUndefined();
+    expect(bySlug.urls.cover).toBeUndefined();
+    expect(bySlug.urls.poster).toBeUndefined();
+    expect(bySlug.urls.captions).toBe('/assets/x.vtt');
+    expect(bySlug.urls.repoUrl).toBe('https://example.com/r');
+    expect(bySlug.urls2.cover).toBe('/assets/x.png');
+    expect(bySlug.urls2.poster).toBe('https://example.com/x.png');
   });
 });

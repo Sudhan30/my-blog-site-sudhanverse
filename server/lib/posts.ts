@@ -97,6 +97,59 @@ function inferCategory(data: Record<string, any>): PostCategory {
     return "engineering";
 }
 
+/** Keep a URL front matter value only when it is a root relative path or an https URL. */
+function safeUrl(value: unknown): string | undefined {
+    if (typeof value !== "string") return undefined;
+    if (value.startsWith("/") && !value.startsWith("//")) return value;
+    if (value.startsWith("https://")) return value;
+    return undefined;
+}
+
+/** Read one post file. Returns null (after logging) for a file that must not be parsed. */
+async function loadPost(file: string): Promise<Post | null> {
+    const content = await readFile(join(CONTENT_DIR, file), "utf-8");
+    // gray-matter evaluates code front matter such as `---js`: only plain `---` is accepted.
+    const firstLine = content.replace(/^\uFEFF/, "").split("\n", 1)[0].replace(/\r$/, "");
+    if (firstLine !== "---") {
+        console.error(`posts: skipped ${file}: front matter must open with a plain --- line`);
+        return null;
+    }
+    // An options object keeps gray-matter's parse cache out of the way.
+    const { data, content: body } = matter(content, {});
+
+    const updated = data.updated ? new Date(data.updated) : null;
+    const parsedDate = data.date ? new Date(data.date) : null;
+    const validDate = parsedDate && !Number.isNaN(parsedDate.getTime());
+    if (!validDate) console.error(`posts: ${file} has a missing or unreadable date, using now`);
+    const date = validDate ? parsedDate : new Date();
+    const tags: string[] = Array.isArray(data.tags)
+        ? data.tags.map(String)
+        : typeof data.tags === "string" && data.tags.trim() ? [data.tags.trim()] : [];
+    return {
+        slug: String(data.slug ?? file.replace(".md", "")),
+        title: String(data.title ?? "Untitled"),
+        date: date.toISOString(),
+        category: inferCategory(data),
+        tags,
+        excerpt: typeof data.excerpt === "string" && data.excerpt.trim() ? data.excerpt : body.slice(0, 160) + "...",
+        content: body,
+        readTime: typeof data.readTime === "number" ? data.readTime : undefined,
+        cover: safeUrl(data.cover),
+        video: safeUrl(data.video),
+        poster: safeUrl(data.poster),
+        captions: safeUrl(data.captions),
+        featured: data.featured === true,
+        badge: data.badge == null ? undefined : String(data.badge),
+        event: data.event == null ? undefined : String(data.event),
+        repoUrl: safeUrl(data.repoUrl),
+        releaseUrl: safeUrl(data.releaseUrl),
+        version: typeof data.version === "string" || typeof data.version === "number" ? String(data.version) : undefined,
+        license: typeof data.license === "string" || typeof data.license === "number" ? String(data.license) : undefined,
+        highlights: Array.isArray(data.highlights) ? data.highlights.map(String) : [],
+        updated: updated && !Number.isNaN(updated.getTime()) ? updated.toISOString() : undefined
+    };
+}
+
 export async function getAllPosts(): Promise<Post[]> {
     if (cachedPosts) return cachedPosts;
 
@@ -105,39 +158,12 @@ export async function getAllPosts(): Promise<Post[]> {
 
     const posts: Post[] = [];
     for (const file of mdFiles) {
-        const filePath = join(CONTENT_DIR, file);
-        const content = await readFile(filePath, "utf-8");
-        const { data, content: body } = matter(content);
-
-        const updated = data.updated ? new Date(data.updated) : null;
-        const parsedDate = data.date ? new Date(data.date) : null;
-        const date = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : new Date();
-        const tags: string[] = Array.isArray(data.tags)
-            ? data.tags.map(String)
-            : typeof data.tags === "string" && data.tags.trim() ? [data.tags.trim()] : [];
-        posts.push({
-            slug: String(data.slug ?? file.replace(".md", "")),
-            title: String(data.title ?? "Untitled"),
-            date: date.toISOString(),
-            category: inferCategory(data),
-            tags,
-            excerpt: typeof data.excerpt === "string" && data.excerpt.trim() ? data.excerpt : body.slice(0, 160) + "...",
-            content: body,
-            readTime: data.readTime,
-            cover: data.cover,
-            video: data.video,
-            poster: data.poster,
-            captions: data.captions,
-            featured: data.featured === true,
-            badge: data.badge == null ? undefined : String(data.badge),
-            event: data.event == null ? undefined : String(data.event),
-            repoUrl: data.repoUrl,
-            releaseUrl: data.releaseUrl,
-            version: data.version,
-            license: data.license,
-            highlights: Array.isArray(data.highlights) ? data.highlights.map(String) : [],
-            updated: updated && !Number.isNaN(updated.getTime()) ? updated.toISOString() : undefined
-        });
+        try {
+            const post = await loadPost(file);
+            if (post) posts.push(post);
+        } catch (error) {
+            console.error(`posts: skipped ${file}: ${error instanceof Error ? error.message : String(error)}`);
+        }
     }
 
     // Sort by date descending

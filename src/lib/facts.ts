@@ -29,7 +29,7 @@ export interface FactsInput {
 
 /** Split on " · " into trimmed, non empty lines. */
 export const splitLines = (value: string): string[] =>
-  value.split(/\s+·\s+|\s*·\s+|\s+·\s*/).map(part => part.trim()).filter(part => part && !/^·+$/.test(part));
+  value.split(/(?<=\s)·|·(?=\s)/).map(part => part.trim()).filter(part => part && !/^·+$/.test(part));
 
 /** A hackathon result: the badge names a winner, a place or a finalist. Never inferred otherwise. */
 export const isResultBadge = (badge?: string): boolean =>
