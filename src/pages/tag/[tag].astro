@@ -5,7 +5,7 @@ import YearGroups from '../../components/listing/YearGroups.astro';
 import {CATEGORY_META, getPostsByTag} from '../../../server/lib/posts';
 import {topicName, topicTitle} from '../../lib/topics';
 
-// Use the param as Astro gives it. Never call decodeURIComponent: a lone "%" would throw a 500.
+// Use the param as Astro gives it first. The one extra decode below runs inside try and catch: a bare decodeURIComponent on a lone "%" would throw a 500.
 const given = Astro.params.tag || '';
 const safeDecode = (value: string) => { try { return decodeURIComponent(value); } catch { return value; } };
 let tag = given;
