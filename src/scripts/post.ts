@@ -1,17 +1,21 @@
-// Reading aids on a post page: progress bar, code copy buttons, heading anchor copy,
-// table scroll hint, "On this page" scrollspy, image zoom, and lazy video player.
+// Reading aids on a post page: progress line, code copy, heading anchor copy, the contents
+// gauge, image zoom and the lazy video player. Everything respects reduced motion.
 
 const content = document.getElementById('article-content');
+const liveRegion = document.getElementById('post-status');
+const announce = (text: string) => {
+  if (!liveRegion) return;
+  liveRegion.textContent = '';
+  window.setTimeout(() => { liveRegion.textContent = text; }, 20);
+};
 
-// Measure progress through the article text. Discussion length varies independently.
+// Reading progress through the article text. The header is not pinned, so the offset is 0.
 const bar = document.getElementById('reading-progress');
 if (bar && content) {
   const update = () => {
     const {top, height} = content.getBoundingClientRect();
-    const header = 0; // the header is not pinned
-    const viewport = Math.max(1, innerHeight - header);
-    const distance = Math.max(0, header - top);
-    const progress = top > header ? 0 : Math.min(1, distance / Math.max(1, height - viewport));
+    const viewport = Math.max(1, innerHeight);
+    const progress = top > 0 ? 0 : Math.min(1, -top / Math.max(1, height - viewport));
     bar.style.transform = `scaleX(${progress})`;
   };
   update();
@@ -20,89 +24,115 @@ if (bar && content) {
   new ResizeObserver(update).observe(content);
 }
 
-// Copy buttons on Shiki code blocks (mounted in .code-block-head) or standalone <pre>
-content?.querySelectorAll('figure.code-block, pre').forEach(node => {
-  if (node.tagName === 'PRE' && node.closest('figure.code-block')) return;
-  const pre = node.tagName === 'PRE' ? node : node.querySelector('pre');
-  if (!pre) return;
-  const host = node.querySelector('.code-block-head') || pre;
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'code-copy-btn';
-  btn.textContent = 'Copy';
-  btn.addEventListener('click', async () => {
-    const code = pre.querySelector('code');
-    try {
-      await navigator.clipboard.writeText(code ? (code as HTMLElement).innerText : (pre as HTMLElement).innerText);
-      btn.textContent = 'Copied';
-      btn.dataset.copied = 'true';
-      setTimeout(() => {
-        btn.textContent = 'Copy';
-        delete btn.dataset.copied;
-      }, 1800);
-    } catch {
-      /* clipboard unavailable */
-    }
-  });
-  host.appendChild(btn);
+// Copy buttons on code blocks. The button is emitted by the markdown pipeline.
+content?.addEventListener('click', async event => {
+  const btn = (event.target as Element).closest<HTMLButtonElement>('button.code-copy');
+  if (!btn || !content.contains(btn)) return;
+  const code = btn.closest('figure.code-block')?.querySelector('pre');
+  if (!code) return;
+  try {
+    await navigator.clipboard.writeText((code.querySelector('code') ?? code).textContent ?? '');
+  } catch {
+    return; // clipboard unavailable
+  }
+  btn.textContent = 'Copied';
+  announce('Code copied');
+  window.setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
 });
 
-// Clickable heading anchor copy feedback
+// Heading anchors copy their link and show "Copied" next to the heading
 content?.querySelectorAll<HTMLAnchorElement>('.heading-anchor').forEach(anchor => {
   anchor.addEventListener('click', async () => {
     const url = new URL(anchor.href, window.location.href).toString();
     try {
       await navigator.clipboard.writeText(url);
       anchor.dataset.copied = 'true';
-      setTimeout(() => delete anchor.dataset.copied, 1400);
+      announce('Link copied');
+      window.setTimeout(() => delete anchor.dataset.copied, 1400);
     } catch {
       /* clipboard unavailable */
     }
   });
 });
 
-// Fade the right edge of tables that scroll sideways
-document.querySelectorAll<HTMLElement>('.table-wrap').forEach(w => {
-  const update = () => w.classList.toggle('is-scrollable', w.scrollWidth - w.clientWidth - w.scrollLeft > 4);
-  update();
-  w.addEventListener('scroll', update, {passive: true});
-  window.addEventListener('resize', update);
-});
-
-// Links and section IDs arrive with the HTML. Enhance the wide-screen rail starting at 1160px.
+// Contents is the gauge. The links and section ids arrive with the HTML.
 const contents = document.querySelector<HTMLDetailsElement>('#article-contents');
 if (contents && content) {
   const wide = matchMedia('(min-width: 1160px)');
   const setLayout = () => { contents.open = wide.matches; };
   setLayout();
   wide.addEventListener('change', setLayout);
+
+  const mark = contents.querySelector<HTMLElement>('.gauge-mark');
   const links = Array.from(contents.querySelectorAll<HTMLAnchorElement>('ol a'));
-  const sections = links.map(link => document.getElementById(link.hash.slice(1)));
-  const currentSection = () => {
+  const sections = links.map(link => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+  let shown = -2;
+
+  const keepInView = (link: HTMLElement) => {
+    if (contents.scrollHeight <= contents.clientHeight + 1) return;
+    const box = contents.getBoundingClientRect();
+    const item = link.getBoundingClientRect();
+    const inset = (contents.querySelector('summary')?.offsetHeight ?? 32) + 8; // room for the pinned "Contents" line
+    if (item.top < box.top + inset) contents.scrollTop += item.top - box.top - inset;
+    else if (item.bottom > box.bottom - 16) contents.scrollTop += item.bottom - box.bottom + 16;
+  };
+
+  const place = (current: number) => {
+    if (!mark) return;
+    const link = links[current];
+    if (!link || !link.offsetHeight) {
+      mark.style.height = '0px';
+      return;
+    }
+    mark.style.height = `${link.offsetHeight}px`;
+    mark.style.transform = `translateY(${link.offsetTop}px)`;
+  };
+
+  const currentSection = (force = false) => {
     let current = -1;
     for (const [index, heading] of sections.entries()) {
-      if (heading && heading.getBoundingClientRect().top <= 128) current = index;
+      if (heading && heading.getBoundingClientRect().top <= 96) current = index;
     }
+    if (current === shown && !force) return;
+    shown = current;
     links.forEach((link, index) => {
+      link.dataset.state = index < current ? 'past' : index === current ? 'current' : 'ahead';
       if (index === current) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     });
+    place(current);
+    if (wide.matches) {
+      if (current >= 0) keepInView(links[current]);
+      else contents.scrollTop = 0; // above the first section: show the list from its start
+    }
   };
-  currentSection();
-  window.addEventListener('scroll', currentSection, {passive: true});
+
+  let queued = false;
+  const onScroll = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; currentSection(); });
+  };
+  currentSection(true);
+  // Enable the glide only after the first placement so the mark does not slide in on load.
+  requestAnimationFrame(() => mark?.classList.add('is-ready'));
+  window.addEventListener('scroll', onScroll, {passive: true});
+  window.addEventListener('resize', () => currentSection(true));
+  contents.addEventListener('toggle', () => currentSection(true));
   if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(currentSection, {rootMargin: '-100px 0px -60% 0px'});
+    const observer = new IntersectionObserver(onScroll, {rootMargin: '-72px 0px -60% 0px'});
     sections.forEach(heading => { if (heading) observer.observe(heading); });
   }
 }
 
-// Click an image to see it larger
+// Click an image to see it larger. The dialog body scrolls both ways.
 const zoom = document.getElementById('image-zoom') as HTMLDialogElement | null;
-const zoomImg = zoom?.querySelector('img');
-if (content && zoom && zoomImg) {
+const zoomImg = zoom?.querySelector<HTMLImageElement>('.zoom-body img');
+if (zoom && zoomImg) {
   let trigger: HTMLButtonElement | undefined;
-  content.querySelectorAll<HTMLImageElement>('img').forEach(image => {
-    if (image.closest('a, button')) return;
+  const zoomable = document.querySelectorAll<HTMLImageElement>('#article-content img, .media-cover img');
+  zoomable.forEach(image => {
+    if (image.closest('a, button') || !image.closest('figure, .media-box')) return;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'zoom-trigger';
@@ -113,35 +143,53 @@ if (content && zoom && zoomImg) {
       trigger = button;
       zoomImg.src = image.currentSrc || image.src;
       zoomImg.alt = image.alt;
+      zoomImg.classList.toggle('is-diagram', image.classList.contains('is-diagram'));
       zoom.showModal();
+      zoom.querySelector('.zoom-body')?.scrollTo(0, 0);
     });
   });
   zoom.addEventListener('close', () => trigger?.focus({preventScroll: true}));
-  zoom.addEventListener('click', () => zoom.close());
+  // Close from the backdrop, the picture or the button. A click on a scrollbar keeps it open.
+  zoom.addEventListener('click', event => {
+    const target = event.target as Element;
+    if (target === zoom || target === zoomImg || target.closest('.zoom-close')) zoom.close();
+  });
 }
 
-// Lazy-loaded video player: zero video bytes transferred before Play
+// Lazy video player: zero video bytes before Play. The native player takes the poster's place
+// inside the same 16 by 9 box, so nothing moves.
 const recording = document.querySelector<HTMLAnchorElement>('[data-play-recording]');
-recording?.addEventListener('click', event => {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  const player = document.createElement('video');
-  player.controls = true;
-  player.playsInline = true;
-  player.src = recording.href;
-  if (recording.dataset.captions) {
-    const captions = document.createElement('track');
-    captions.kind = 'captions';
-    captions.label = 'English';
-    captions.srclang = 'en';
-    captions.src = recording.dataset.captions;
-    captions.default = true;
-    player.append(captions);
-  }
-  const fallback = document.createElement('a');
-  fallback.href = recording.href;
-  fallback.textContent = 'Open video file';
-  recording.replaceWith(player, fallback);
-  player.focus();
-  void player.play().catch(() => player.focus());
-});
+if (recording) {
+  recording.setAttribute('role', 'button');
+  const play = () => {
+    const box = recording.closest('.media-box');
+    if (!box) return;
+    const player = document.createElement('video');
+    player.controls = true;
+    player.playsInline = true;
+    player.preload = 'metadata';
+    player.src = recording.href;
+    if (recording.dataset.captions) {
+      const captions = document.createElement('track');
+      captions.kind = 'captions';
+      captions.label = 'English';
+      captions.srclang = 'en';
+      captions.src = recording.dataset.captions;
+      captions.default = true;
+      player.append(captions);
+    }
+    box.replaceChildren(player);
+    player.focus();
+    void player.play().catch(() => player.focus());
+  };
+  recording.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    play();
+  });
+  recording.addEventListener('keydown', event => {
+    if (event.key !== ' ') return;
+    event.preventDefault();
+    play();
+  });
+}

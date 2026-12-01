@@ -1,17 +1,21 @@
 ---
 import Base from '../../layouts/Base.astro';
-import {ArchiveTrail} from '../../components/react/ArchiveNavigation';
 import Icon from '../../components/Icon.astro';
-import CategoryBadge from '../../components/CategoryBadge.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import LabelRows from '../../components/LabelRows.astro';
 import RelatedPosts from '../../components/RelatedPosts.astro';
 import PostActions from '../../components/react/PostActions.tsx';
-import Applause from '../../components/react/Applause.tsx';
+import Newsletter from '../../components/react/Newsletter.tsx';
 import Comments from '../../components/react/Comments.tsx';
 import {getPostBySlug, getRelatedPosts, CATEGORY_META} from '../../../server/lib/posts';
 import {renderMarkdown} from '../../../server/lib/markdown';
 import {getAllPostStats} from '../../../server/routes/api';
-import {renderPostInteractiveBanner, renderPostInteractiveWidget} from '../../../server/templates/interactive-widgets';
-import {AUTHOR, PERSON, PROFILE, ROLE, SITE_URL, fmtFull} from '../../lib/site';
+import {renderPostInteractiveWidget} from '../../../server/templates/interactive-widgets';
+import {PERSON, ROLE, AUTHOR, SITE_URL} from '../../lib/site';
+import {dateLong} from '../../lib/format';
+import {postFacts, splitHighlight} from '../../lib/facts';
+import {displayText} from '../../lib/punctuation';
+import {topicName} from '../../lib/topics';
 import '../../styles/labs.css';
 
 const slug = Astro.params.slug || '';
@@ -25,14 +29,29 @@ const [statsMap, rendered, related] = await Promise.all([
 ]);
 const stats = statsMap[post.slug] || {likes: 0, comments: 0};
 const {html, headings} = rendered;
-const readTime = post.readTime || Math.max(1, Math.ceil(post.content.split(/\s+/).length / 220));
 const category = CATEGORY_META[post.category];
 const coverInBody = !!post.cover && post.content.includes(post.cover);
-const banner = renderPostInteractiveBanner(post);
 const widget = renderPostInteractiveWidget(post.slug);
-const h2Count = headings.filter(h => h.level === 2).length;
-const showToc = h2Count >= 3 || headings.length >= 4;
-const highlights = post.highlights || [];
+const showContents = headings.filter(h => h.level === 2).length >= 3;
+
+// The body is split at the first h2: introduction, then the playground, then the rest.
+const NEST = /<(\/?)(blockquote|details|ul|ol|aside|div|table|figure)\b/g;
+const depthBefore = (index: number) => {
+  let depth = 0;
+  for (const m of html.slice(0, index).matchAll(NEST)) depth += m[1] ? -1 : 1;
+  return depth;
+};
+let splitAt = html.indexOf('<h2');
+while (splitAt !== -1 && depthBefore(splitAt) !== 0) splitAt = html.indexOf('<h2', splitAt + 1);
+const intro = splitAt === -1 ? html : html.slice(0, splitAt);
+const rest = splitAt === -1 ? '' : html.slice(splitAt);
+
+const facts = postFacts(post).map(fact => ({...fact, lines: fact.lines.map(displayText)}));
+const keyFacts = (post.highlights || []).map(item => {
+  const {key, lines} = splitHighlight(item);
+  return {key: key ? displayText(key) : null, lines: lines.map(displayText)};
+}).filter(item => item.lines.length > 0);
+const titleIsLong = post.title.length > 60;
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'BlogPosting',
@@ -45,6 +64,8 @@ const jsonLd = {
   keywords: post.tags.join(', '),
   author: PERSON,
 };
+const posterImage = post.poster || post.cover;
+const coverIsDiagram = !!post.cover && /\.svg(\?|$)/i.test(post.cover);
 ---
 <Base
   title={post.title}
@@ -55,113 +76,104 @@ const jsonLd = {
   jsonLd={jsonLd}
 >
   <div class="reading-progress" id="reading-progress"></div>
-  <article class="article" data-category={post.category}>
-    <div class="container article-container">
-      <header class="article-header">
-        <ArchiveTrail label={category.label} href={`/category/${category.slug}`} />
-        <div class="article-badges">
-          <CategoryBadge category={post.category} badge={post.badge} />
-          {post.event && <span class="article-event">{post.event}</span>}
-        </div>
-        <h1 class="article-title">{post.title}</h1>
-        <p class="article-dek">{post.excerpt}</p>
-        <div class="article-meta-bar">
-          <div class="article-meta">
-            <img src="/assets/images/author-potrait-small.png" alt="" width="36" height="36" />
-            <div>
-              <a class="article-meta-name" href={PROFILE} rel="author">{AUTHOR}</a>
-              <span class="article-meta-sub"><time datetime={post.date}>{fmtFull(post.date)}</time> · {readTime} min read</span>
-            </div>
-          </div>
-          <PostActions client:load slug={post.slug} likes={stats.likes} comments={stats.comments} />
-        </div>
-        {highlights.length > 0 && (
-          <aside class="spec-sheet" aria-label="System highlights">
-            <p class="spec-sheet-label">System Specs · At a Glance</p>
-            <div class="spec-grid">
-              {highlights.map(item => {
-                const idx = item.indexOf(':');
-                const hasKey = idx > 0 && idx < 28;
-                const key = hasKey ? item.slice(0, idx).trim() : '';
-                const val = hasKey ? item.slice(idx + 1).trim() : item;
-                return (
-                  <div class="spec-card">
-                    {key && <span class="spec-card-key">{key}</span>}
-                    <span class="spec-card-val">{val}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </aside>
-        )}
+  <div class="container page">
+    <article class="article register-grid" data-category={post.category}>
+      <header class="article-head">
+        <Breadcrumb items={[{label: 'Writing', href: '/#latest'}, {label: category.name, href: `/category/${category.slug}`}]} />
+        <h1 class:list={['title-display', 'article-title', titleIsLong && 'is-long']}>{displayText(post.title).split(' ').map((word, index) => <>{index > 0 && ' '}{word.length > 1 && word.includes('-') ? <span class="nb">{word}</span> : word}</>)}</h1>
+        <p class="lead article-lead">{displayText(post.excerpt)}</p>
       </header>
 
-      <div class="article-reading">
-        {showToc && (
-          <nav class="toc" aria-label="On this page">
-            <details id="article-contents">
-              <summary>On this page <span>{h2Count} sections</span></summary>
-              <ol class="toc-list">
+      <aside class="register register-side" aria-label="About this post">
+        <LabelRows layout="stacked" rows={facts} class="facts" />
+        {showContents && (
+          <details id="article-contents" class="contents">
+            <summary class="title-label contents-summary">Contents</summary>
+            <div class="contents-track">
+              <span class="gauge-mark" aria-hidden="true"></span>
+              <ol class="contents-list">
                 {headings.map(h => (
-                  <li class={h.level === 3 ? 'toc-sub' : undefined}>
-                    <a href={'#' + h.id}>{h.label}</a>
+                  <li class={h.level === 3 ? 'contents-sub' : undefined}>
+                    <a class="link-list contents-link" href={'#' + h.id}>{displayText(h.label)}</a>
                   </li>
                 ))}
               </ol>
-            </details>
-          </nav>
+            </div>
+          </details>
+          <script is:inline>document.getElementById('article-contents').open = matchMedia('(min-width: 1160px)').matches;</script>
         )}
-        {banner && <Fragment set:html={banner} />}
+      </aside>
 
-        {post.video ? (
-          <figure class="article-hero video-embed" id="recording">
-            <a class="recording-link" href={post.video} data-play-recording data-captions={post.captions}>
-              {(post.poster || post.cover) && <img src={post.poster || post.cover} alt="" />}
-              <span>▶ Play recording</span>
-            </a>
-          </figure>
-        ) : post.cover && !coverInBody ? (
-          <figure class="article-hero"><img src={post.cover} alt={post.title} /></figure>
-        ) : null}
-
-        {widget && <div class="article-interactive-slot" set:html={widget} />}
-
-        <div class="article-body">
-          <div class="prose" id="article-content" set:html={html} />
-        </div>
-      </div>
-
-      {post.tags.length > 0 && (
-        <div class="article-tags">
-          <span class="article-tags-label">Topics</span>
-          <nav class="topics" aria-label="Topics">{post.tags.map(t => <a href={`/tag/${encodeURIComponent(t)}`}>#{t}</a>)}</nav>
-        </div>
+      {keyFacts.length > 0 && (
+        <section class="keyfacts" aria-labelledby="keyfacts-heading">
+          <h2 id="keyfacts-heading" class="title-label">Key facts</h2>
+          <ul class="keyfacts-list">
+            {keyFacts.map(item => (
+              <li class="keyfacts-item">
+                {item.key && <strong class="keyfacts-key">{item.key}</strong>}
+                {item.lines.map(line => <span class="keyfacts-line">{line}</span>)}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
-      <section class="author-block">
-        <img src="/assets/images/author-potrait-small.png" alt="" width="52" height="52" loading="lazy" />
-        <div class="author-info">
-          <h2>{AUTHOR}</h2>
-          <p>{ROLE}. I build data platforms and write about the engineering trade-offs behind shipped systems.</p>
-          <p class="author-links">
-            <a href="https://sudharsana.dev" target="_blank" rel="noopener" aria-label="Portfolio"><Icon name="globe" size={18} /></a>
-            <a href="https://github.com/sudhan30" target="_blank" rel="noopener" aria-label="GitHub"><Icon name="github" size={18} /></a>
-            <a href="https://www.linkedin.com/in/sudharsanarajasekaran/" target="_blank" rel="noopener" aria-label="LinkedIn"><Icon name="linkedin" size={18} /></a>
-          </p>
+      {post.video ? (
+        <figure class="media media-video" id="recording">
+          <div class="media-box">
+            <a class="recording-link media-poster" href={post.video} data-play-recording data-captions={post.captions}>
+              {posterImage && <img src={posterImage} alt="" loading="lazy" class:list={[/\.svg(\?|$)/i.test(posterImage) && 'is-diagram']} />}
+              <span class="media-play"><Icon name="play" size={16} filled />Play the demo</span>
+            </a>
+          </div>
+          <figcaption class="media-caption"><a class="link-inline" href={post.video}>Open video file</a></figcaption>
+        </figure>
+      ) : post.cover && !coverInBody ? (
+        <figure class="media media-cover">
+          <div class="media-box"><img src={post.cover} alt="" class:list={[coverIsDiagram && 'is-diagram']} /></div>
+        </figure>
+      ) : null}
+
+      <div id="article-content" class="article-body">
+        {intro.trim() && <div class="prose" set:html={intro} />}
+        {widget && <Fragment set:html={widget} />}
+        {rest && <div class="prose" set:html={rest} />}
+      </div>
+
+      <div class="end">
+        <div class="end-meta">
+          <div class="end-published">
+            <span>Published {dateLong(post.date)} in {category.name}.</span>
+            {post.tags.length > 0 && (
+              <span> Topics: <ul class="inline-list">{post.tags.map(tag => (
+                <li><a class="link-inline" href={`/tag/${encodeURIComponent(tag)}`}>{topicName(tag)}</a></li>
+              ))}</ul>.</span>
+            )}
+          </div>
+          <PostActions client:idle slug={post.slug} likes={stats.likes} comments={stats.comments} />
         </div>
-        <div class="author-cta">
-          <span>Found this useful?</span>
-          <Applause client:idle slug={post.slug} likes={stats.likes} comments={stats.comments} />
+
+        <div class="end-author">
+          <p class="text-small end-author-text">Written by {AUTHOR}, a {ROLE}. I write up what I build and how it went.</p>
+          <a class="link-action end-author-link" href="/about">More about me</a>
         </div>
-      </section>
 
-      <RelatedPosts posts={related} />
+        <div class="end-email">
+          <Newsletter client:idle layout="row" label="Get the next post by email" />
+        </div>
 
-      <Comments client:idle slug={post.slug} initialCount={stats.comments} />
-    </div>
-  </article>
+        <RelatedPosts posts={related} />
 
-  <dialog class="image-zoom" id="image-zoom" aria-label="Enlarged image"><button type="button" class="zoom-close">Close image</button><img alt="" /></dialog>
+        <Comments client:idle slug={post.slug} initialCount={stats.comments} />
+      </div>
+    </article>
+  </div>
+
+  <dialog class="zoom-dialog" id="image-zoom" aria-label="Enlarged image">
+    <button type="button" class="zoom-close btn btn-secondary">Close image</button>
+    <div class="zoom-body" tabindex="0" role="region" aria-label="Image, scrolls in both directions"><img alt="" /></div>
+  </dialog>
+  <p class="visually-hidden" role="status" id="post-status"></p>
 
   <script>
     import '../../scripts/post.ts';
