@@ -40,7 +40,7 @@ test('Selected work skips rows that do not resolve, keeps the heading, and is ab
   const bare = none.html.match(/<aside class="hero-box"[\s\S]*?<\/aside>/)?.[0] ?? '';
   expect(bare).toContain('Selected work');
   expect(bare).not.toContain('label-row');
-  expect(bare).toContain('All 1 posts');
+  expect(bare).toContain('1 post');
 
   const empty = await renderPage([], '/');
   expect(empty.status).toBe(200);
@@ -70,7 +70,7 @@ test('the featured box: title, meta line, excerpt, highlights, actions in order,
       cover: '/assets/images/k3s-gitops-flow.svg', video: '/assets/video/x.mp4', highlights: ['One', 'Two', 'Three', 'Four'], readTime: 6},
   ], '/')).html;
   const box = html.match(/<section class="feature-story"[\s\S]*?<\/section>/)?.[0] ?? '';
-  const order = ['feature-title', 'meta-line', 'feature-excerpt', 'feature-highlights', 'Read the post', 'Watch the demo', 'feature-media'];
+  const order = ['<h2 class="feature-title"', 'class="meta-line', 'class="text-small feature-excerpt"', '<ul class="feature-highlights"', '>Read the post<', '>Watch the demo<', '<a class="feature-media'];
   const at = order.map(token => box.indexOf(token));
   expect(at.every(i => i >= 0)).toBe(true);
   expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -242,11 +242,11 @@ test('no disclosure when eight topics or fewer exist, and no topic block when th
 test('every link on the home page has a link role, and no retired phrase or separator glyph appears in the home markup', async () => {
   const {html} = await renderPage([...SELECTED_FIXTURES, {slug: 'feat', featured: true, video: '/v.mp4', highlights: ['a', 'b']}], '/');
   const main = html.slice(html.indexOf('class="container home"'), html.indexOf('<footer'));
-  const anchors = [...main.matchAll(/<a ([^>]*)>/g)].map(m => m[1]);
+  // The tab links are styled by their component; every other link carries a role class.
+  const anchors = [...main.replace(/<nav class="text-tabs"[\s\S]*?<\/nav>/g, '').matchAll(/<a ([^>]*)>/g)].map(m => m[1]);
   expect(anchors.length).toBeGreaterThan(10);
   for (const attrs of anchors) {
-    // Card links, the tab links (styled by their component) and the roles named in the contract.
-    expect(attrs).toMatch(/class="[^"]*(link-inline|link-action|link-list|btn)|^href="[^"]*"( aria-current="page")?$|^class="feature-media|^href="\/(\?|#)/);
+    expect(attrs).toMatch(/class="[^"]*\b(link-inline|link-action|link-list|btn)\b|^class="feature-media/);
   }
   for (const phrase of ['deep dive', 'Explore', 'Stay Updated', 'No noise', 'Next up', 'Reader Pulse', 'System Specs', 'At a Glance', 'Applause ·']) {
     expect(main).not.toContain(phrase);
@@ -265,4 +265,38 @@ test('the real home page shows the four Selected work rows and links no empty ca
   expect(home.html).not.toContain('Open source archive');
   expect(home.html).not.toContain('href="/category/open-source"');
   expect(home.html).not.toContain('class="card-engagement" data-engagement-slug="" ');
+});
+
+test('nothing sits above the hero h1 or the featured title, and frontmatter separators are never printed', async () => {
+  const {html} = await renderPage([{slug: 'feat', featured: true, badge: 'Squad 7 · BigQuery', highlights: ['Scale: 1 · 2 · 3']}], '/');
+  expect(html).toMatch(/<div class="hero-copy">\s*<h1 /);
+  const box = html.match(/<section class="feature-story"[\s\S]*?<\/section>/)?.[0] ?? '';
+  expect(box).toMatch(/<div class="feature-copy">\s*<h2 class="feature-title"/);
+  expect(box).not.toContain('·');
+  expect(box).toContain('<span>Squad 7</span>, <span>BigQuery</span>');
+  expect(box).toContain('<li>Scale: 1, 2, 3</li>');
+});
+
+test('cards: an h3 title through displayText, hidden counts, diagram covers, demo text only with a video', async () => {
+  const {html} = await renderPage([
+    {slug: 'vid', date: '2026-11-12', title: "Don't", video: '/v.mp4', cover: '/assets/images/k3s-gitops-flow.svg'},
+    {slug: 'pic', date: '2026-11-11', cover: '/assets/video/hearth-poster.jpg'},
+  ], '/');
+  const list = cards(html);
+  expect(list).toContain('<h3 class="title-sub card-heading"><a class="link-list card-link" href="/post/vid">Don’t</a></h3>');
+  expect((list.match(/Demo video/g) || []).length).toBe(1);
+  expect((list.match(/class="is-diagram"/g) || []).length).toBe(1);
+  expect((list.match(/is-contained/g) || []).length).toBe(1);
+  expect((list.match(/data-engagement-slug="[^"]+" hidden/g) || []).length).toBe(2);
+  expect((list.match(/<span class="eng-stat" hidden>/g) || []).length).toBe(4);
+});
+
+test('the plural result line, tabs that keep the query, the form target, and external links', async () => {
+  const {html} = await renderPage([{slug: 'agent-one'}, {slug: 'agent-two'}, {slug: 'hack', category: 'hackathon'}], '/?q=agent');
+  expect(html).toContain('2 articles matching');
+  expect(html).toContain('href="/?category=engineering&amp;q=agent#latest"');
+  expect(html).toContain('href="/?category=hackathon&amp;q=agent#latest"');
+  expect(html).toContain('<form class="archive-filter" action="/#latest" method="get"');
+  const about = html.match(/<section class="closing-box" aria-labelledby="about-title">[\s\S]*?<\/section>/)?.[0] ?? '';
+  expect((about.match(/target="_blank" rel="noopener"/g) || []).length).toBe(3);
 });
