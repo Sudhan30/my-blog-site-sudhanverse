@@ -1,40 +1,34 @@
 import {markScrollbar} from './client';
-import {useEffect, useId, useRef, useState, type FormEvent, type MouseEvent} from 'react';
-import {BusyLabel} from './Busy';
+import {useId, useRef, useState, type FormEvent} from 'react';
+import {Button} from '@astryxdesign/core/Button';
+import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
+import {TextInput} from '@astryxdesign/core/TextInput';
+import {TextArea} from '@astryxdesign/core/TextArea';
+import {Shell} from './Shell';
+import {TextButton} from './TextButton';
 
-type Note = {kind: 'ok' | 'error'; text: string};
+type Note = {kind: 'ok' | 'error'; text: string; field?: boolean};
 
 const MAX_LENGTH = 10000;
+const NAME_LENGTH = 120;
 
 /** "Send feedback" in the footer, with its dialog. */
 export default function Feedback() {
-  // The dialog mounts on first use; `open` drives showModal and close.
+  // The dialog mounts on first use; `open` drives the Astryx Dialog.
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
+  // On a pointer device the name field is the first stop; on touch it would raise the keyboard.
+  const [focusName, setFocusName] = useState(false);
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const nameRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
-  const id = useId();
-  const titleId = `${id}-title`;
-  const noteId = `${id}-note`;
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      markScrollbar();
-      dialog.showModal();
-      // On a pointer device a field is the first stop; on touch it would raise the keyboard.
-      if (window.matchMedia('(pointer: fine)').matches) nameRef.current?.focus();
-    }
-    else if (!open && dialog.open) dialog.close();
-  }, [open, mounted]);
+  const noteId = `${useId()}-note`;
 
   const show = () => {
+    markScrollbar();
+    setFocusName(window.matchMedia('(pointer: fine)').matches);
     setMounted(true);
     setOpen(true);
   };
@@ -47,7 +41,7 @@ export default function Feedback() {
     event.preventDefault();
     if (busy) return;
     if (!message.trim()) {
-      setNote({kind: 'error', text: 'Write a message before sending.'});
+      setNote({kind: 'error', field: true, text: 'Write a message before sending.'});
       messageRef.current?.focus();
       return;
     }
@@ -64,7 +58,7 @@ export default function Feedback() {
         setName('');
         setMessage('');
       } else if (res.status === 400) {
-        setNote({kind: 'error', text: 'The message is too long. Shorten it to 10,000 characters or fewer.'});
+        setNote({kind: 'error', field: true, text: 'The message is too long. Shorten it to 10,000 characters or fewer.'});
       } else {
         setNote({kind: 'error', text: 'The message was not sent. Check your connection and try again.'});
       }
@@ -75,72 +69,61 @@ export default function Feedback() {
     }
   };
 
-  const onDialogClick = (event: MouseEvent<HTMLDialogElement>) => {
-    if (event.target === event.currentTarget) close();
-  };
-
-  const invalid = note?.kind === 'error' && !message.trim();
+  const fieldError = note?.field ? {type: 'error' as const, message: note.text} : undefined;
+  const line = note && !note.field ? note : null;
 
   return (
-    <>
+    <Shell>
       <button type="button" className="link-btn" onClick={show} aria-haspopup="dialog">
         Send feedback
       </button>
+      <noscript>
+        <span className="feedback-nojs">Sending feedback needs JavaScript.</span>
+      </noscript>
       {mounted && (
-        <dialog
-          ref={dialogRef}
-          className="feedback-dialog"
-          aria-labelledby={titleId}
-          onClose={() => {
-            setOpen(false);
-            setNote(null);
+        <Dialog
+          isOpen={open}
+          onOpenChange={next => {
+            if (!next) close();
           }}
-          onClick={onDialogClick}
+          purpose="info"
+          width={448}
+          padding={0}
+          position={{top: '12vh'}}
+          className="feedback-dialog"
         >
-          <div className="feedback-head">
-            <h2 className="title-sub" id={titleId}>Send feedback</h2>
-            <button type="button" className="btn btn-text feedback-close" onClick={close}>Close</button>
-          </div>
+          <DialogHeader title={<span className="title-sub">Send feedback</span>} endContent={<TextButton label="Close" className="feedback-close" onClick={close} />} />
+          <div className="feedback-dialog-body">
           <p className="text-small feedback-lead">Tell me what is unclear, broken or missing on this site.</p>
           <form className="feedback-form" onSubmit={submit} noValidate>
-            <div className="feedback-row">
-              <label className="feedback-label" htmlFor={`${id}-name`}>Name <span className="feedback-optional">(optional)</span></label>
-              <input
-                id={`${id}-name`}
-                ref={nameRef}
-                className="field feedback-field"
-                type="text"
-                name="name"
-                autoComplete="name"
-                maxLength={120}
-                value={name}
-                onChange={event => setName(event.target.value)}
-              />
-            </div>
-            <div className="feedback-row">
-              <label className="feedback-label" htmlFor={`${id}-message`}>Message</label>
-              <textarea
-                id={`${id}-message`}
-                ref={messageRef}
-                className="field feedback-field feedback-textarea"
-                name="message"
-                rows={5}
-                maxLength={MAX_LENGTH}
-                aria-invalid={invalid || undefined}
-                aria-describedby={noteId}
-                value={message}
-                onChange={event => setMessage(event.target.value)}
-              />
-            </div>
+            <TextInput
+              label="Name"
+              isOptional
+              htmlName="name"
+              autoComplete="name"
+              hasAutoFocus={focusName}
+              value={name}
+              onChange={value => setName(value.slice(0, NAME_LENGTH))}
+            />
+            <TextArea
+              ref={messageRef}
+              label="Message"
+              htmlName="message"
+              rows={5}
+              htmlMaxLength={MAX_LENGTH}
+              value={message}
+              onChange={value => setMessage(value)}
+              status={fieldError}
+              aria-describedby={line ? noteId : undefined}
+            />
             <div className="feedback-actions">
-              <button type="submit" className="btn btn-secondary feedback-submit" aria-busy={busy || undefined}>
-                <BusyLabel busy={busy}>Send feedback</BusyLabel>
-              </button>
-              <p id={noteId} className="form-note" role="status" data-state={note?.kind}>{note?.text}</p>
+              <Button type="submit" variant="secondary" label="Send feedback" isLoading={busy} className="feedback-submit" />
+              <p id={noteId} className="form-note" role="status" data-state={line?.kind}>{line?.text}</p>
             </div>
           </form>
-        </dialog>
+          </div>
+        </Dialog>
       )}
-    </>
+    </Shell>
   );
 }

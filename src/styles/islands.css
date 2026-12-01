@@ -1,27 +1,56 @@
 /* Islands: search, feedback, newsletter, post actions, comments. Written on the Register tokens.
-   Buttons, links and the focus ring come from base.css. */
+   The controls are Astryx components. Base.css sets the Astryx tokens (radii, sizes, colours,
+   focus ring); this file lays them out and states what the spec names. Astryx styles sit in a
+   cascade layer, so these unlayered rules win without raising specificity. */
+
+/* ---------- Motion: nothing moves except what the spec names ---------- */
+/* Astryx animates a dialog in and out and eases its controls. Turn all of it off here. */
+.cmd-dialog,
+.feedback-dialog,
+.cmd-dialog::backdrop,
+.feedback-dialog::backdrop,
+.astryx-button,
+.astryx-button *,
+.astryx-text-input,
+.astryx-text-input *,
+.astryx-text-area,
+.astryx-text-area *,
+.astryx-field-status {
+  animation: none;
+  transition: none;
+}
+/* The loading spinner is the one thing that turns, and only without a reduced motion setting. */
+@media (prefers-reduced-motion: no-preference) {
+  .astryx-button .astryx-spinner * { animation: revert-layer; }
+}
 
 /* ---------- Dialogs: search and feedback ---------- */
-/* Both are native modal dialogs anchored 12vh from the top, so the frame never jumps as
-   its content changes height. The page behind does not scroll while one is open. */
+/* Astryx Dialog on the native dialog element, anchored 12vh from the top (set through its
+   position prop) so the frame never jumps as its content changes height. The page behind
+   does not scroll while one is open. */
 .cmd-dialog,
 .feedback-dialog {
   box-sizing: border-box;
-  margin: 12vh auto auto;
-  padding: 0;
-  max-height: calc(100dvh - 12vh - var(--space-4));
+  inset-inline: 0;
+  margin-inline: auto;
   border: 1px solid var(--border);
   border-radius: var(--r);
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow-float);
   overflow: hidden;
+  translate: none;
+  scale: none;
+  opacity: 1;
 }
-.cmd-dialog { width: min(36.25rem, calc(100% - 2 * var(--gutter))); }
-.feedback-dialog { width: min(28rem, calc(100% - 2 * var(--gutter))); overflow-y: auto; }
-.cmd-dialog[open] { display: flex; flex-direction: column; }
+.cmd-dialog > div { display: flex; flex-direction: column; min-height: 0; max-height: inherit; }
 .cmd-dialog::backdrop,
-.feedback-dialog::backdrop { background: color-mix(in srgb, var(--sunken) 72%, transparent); }
+.feedback-dialog::backdrop {
+  background: var(--scrim, color-mix(in srgb, var(--sunken) 72%, transparent));
+  opacity: 1;
+  backdrop-filter: none;
+}
+.feedback-dialog { overflow-y: auto; }
 :root:has(.cmd-dialog[open], .feedback-dialog[open]) { overflow: hidden; }
 /* Keep the gutter only when a scrollbar takes space now, so the page does not move. */
 :root[data-scrollbar]:has(.cmd-dialog[open], .feedback-dialog[open]) { scrollbar-gutter: stable; }
@@ -74,50 +103,84 @@
   .cmd-item { min-height: 44px; box-sizing: border-box; }
 }
 
-/* ---------- Form pieces shared by feedback and the newsletter ---------- */
+/* ---------- Astryx buttons: the states of spec section 8 ---------- */
+/* Text button: the Astryx ghost variant made to match the Foundation .btn-text. Ink, no
+   fill, accent text and a 2px underline on hover; pressed takes the sunken fill. The
+   underline sits on the word (.btn-word) and never on a count beside it. */
+.text-btn { padding-inline: 4px; background: none; border-radius: var(--r); color: var(--ink); }
+.text-btn::before, .text-btn::after { background: none; }
+.text-btn:hover { background: none; color: var(--accent); }
+.text-btn:active { background: var(--sunken); color: var(--ink); }
+.text-btn .btn-word { text-decoration: none; }
+.text-btn .btn-word + * { margin-inline-start: var(--space-2); }
+.text-btn:hover .btn-word { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+
+/* Secondary: --surface with a --border-control edge, hover edge --ink, pressed --sunken,
+   disabled --surface and --border with --ink-3 text and no opacity change. */
+.astryx-button[data-variant='secondary'] {
+  background: var(--surface); border: 1px solid var(--border-control); color: var(--ink); opacity: 1;
+}
+.astryx-button[data-variant='secondary']:hover { background: var(--surface); border-color: var(--ink); }
+.astryx-button[data-variant='secondary']:active { background: var(--sunken); }
+.astryx-button[data-variant='secondary'][aria-disabled='true']:not([aria-busy='true']) {
+  background: var(--surface); border-color: var(--border); color: var(--ink-3); opacity: 1; cursor: not-allowed;
+}
+.astryx-button[data-variant='primary'] { background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); opacity: 1; }
+.astryx-button[data-variant='primary']:hover,
+.astryx-button[data-variant='primary']:active { background: var(--accent-hover); border-color: var(--accent-hover); }
+/* Loading keeps the width and the colours; Astryx draws the spinner over the hidden label. */
+.astryx-button[aria-busy='true'] { opacity: 1; }
+
+/* ---------- Form pieces shared by feedback, newsletter and comments ---------- */
 .form-note { margin: 0; min-height: 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); text-wrap: pretty; }
 .form-note:not(:empty) { margin-top: var(--space-2); }
 .form-note[data-state='ok'] { color: var(--ok); }
 .form-note[data-state='error'] { color: var(--warn); }
 
-.newsletter-field[aria-invalid='true'],
-.feedback-field[aria-invalid='true'] { border-color: var(--warn); }
+/* Fields: --surface, a --border-control edge, 6px radius; an error edge is --warn. */
+.astryx-text-input, .astryx-text-area { background: var(--surface); border-color: var(--border-control); }
+.astryx-text-input[data-status='error'], .astryx-text-area[data-status='error'] { border-color: var(--warn); }
+/* The status message is plain text under the field: no fill, no overlap. The field edge and
+   the icon carry the state; the words name the problem and the fix. */
+.astryx-field-status {
+  margin: var(--space-2) 0 0; padding: 0; background: none; border: 0; border-radius: 0;
+  font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui);
+}
+.astryx-field-status[data-type='error'] { color: var(--warn); }
+.astryx-field-status[data-type='success'] { color: var(--ok); }
 
-/* Loading keeps the button width: the label stays in the layout, a spinner sits over it. */
-.newsletter-submit, .feedback-submit { position: relative; }
-.feedback-busy-label.is-busy { visibility: hidden; }
-.feedback-spinner { position: absolute; inset: 0; margin: auto; animation: feedback-spin 0.8s linear infinite; }
-@keyframes feedback-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .feedback-spinner { animation: none; } }
+/* Label and hint above a field, in the meta size. */
+.astryx-field-label { font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); }
+.astryx-field-label + span { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-3); }
 
 /* ---------- Feedback ---------- */
-.feedback-dialog { padding: var(--space-6); }
-.feedback-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
-.feedback-close { flex: none; margin-inline-end: calc(-1 * var(--space-1)); }
-.feedback-lead { margin-block: var(--space-2) var(--space-5); }
+.feedback-dialog .astryx-dialog-header { padding: var(--space-6) var(--space-6) 0; align-items: center; }
+.feedback-dialog-body { padding: 0 var(--space-6) var(--space-6); }
+.feedback-close { flex: none; }
+.feedback-lead { margin-block: var(--space-3) var(--space-5); }
 .feedback-form { display: grid; gap: var(--space-4); }
-.feedback-label { display: block; margin-bottom: var(--space-2); font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); }
-.feedback-optional { font-weight: 400; color: var(--ink-3); }
-.feedback-field { display: block; width: 100%; }
-.feedback-textarea { min-height: 8rem; padding-block: var(--space-3); line-height: var(--lh-meta); resize: vertical; }
 .feedback-actions { display: flex; flex-direction: column; align-items: flex-start; }
 .feedback-actions .form-note { max-width: 100%; }
-@media (max-width: 639px) { .feedback-dialog { padding: var(--space-5); } }
+.feedback-nojs { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-3); }
+@media (max-width: 639px) {
+  .feedback-dialog .astryx-dialog-header { padding: var(--space-5) var(--space-5) 0; }
+  .feedback-dialog-body { padding: 0 var(--space-5) var(--space-5); }
+}
 
 /* ---------- Newsletter ---------- */
 .newsletter { max-width: 100%; }
-.newsletter .newsletter-form { display: block; margin: 0; }
-.newsletter-label { display: block; margin-bottom: var(--space-2); font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); }
-.newsletter-controls { display: flex; align-items: flex-start; gap: var(--space-2); }
-.newsletter .newsletter-field { display: block; flex: 1 1 auto; width: 100%; min-width: 0; }
+.newsletter-form { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; }
+.newsletter-form .astryx-field { flex: 1 1 auto; min-width: 0; }
 .newsletter-submit { flex: none; }
 /* Row: label, field and button on one line; the label moves above under 640px. */
-.newsletter-row .newsletter-form { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
-.newsletter-row .newsletter-label { flex: none; margin: 0; }
-.newsletter-row .newsletter-controls { flex: 1 1 22rem; min-width: 0; }
+.newsletter-row .newsletter-form { flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-4); }
+.newsletter-row .astryx-field { display: contents; }
+.newsletter-row .astryx-field > :first-child { flex: none; display: flex; align-items: center; min-height: 40px; }
+@media (pointer: coarse) { .newsletter-row .astryx-field > :first-child { min-height: 44px; } }
+.newsletter-row .astryx-field > :last-child { flex: 1 1 22rem; min-width: 0; }
 @media (max-width: 639px) {
-  .newsletter-row .newsletter-label { flex-basis: 100%; }
-  .newsletter-row .newsletter-controls { flex-basis: 100%; }
+  .newsletter-row .astryx-field > :first-child { flex-basis: 100%; }
+  .newsletter-row .astryx-field > :last-child { flex-basis: 10rem; }
 }
 
 /* ---------- Post actions ---------- */
@@ -128,18 +191,16 @@
 .post-actions-error { width: 0; min-width: 100%; margin: 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--warn); }
 .post-actions-error:not(:empty) { margin-top: var(--space-1); }
 
-/* Underline the word only, never the count beside it. */
-.post-actions-applaud:hover, .comment-like:hover { text-decoration: none; }
-.post-actions-applaud:hover .btn-word, .comment-like:hover .btn-word { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
-
 /* ---------- Comments ---------- */
 .comments { margin-block: var(--space-12) 0; }
 .comments-head, .comment-summary { max-width: var(--measure); box-sizing: border-box; }
 .comments-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.comments .title-section:focus { outline: none; }
 .comments-count { font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .comments-sort { margin-inline: -5px; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
 .comments-sort-option { color: var(--ink-2); }
-.comments-sort-option[aria-pressed='true'] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.comments-sort-option[aria-pressed='true'] .btn-word { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.comments-sort-option[aria-pressed='true']:hover .btn-word { text-decoration-color: var(--accent); }
 .comments-empty { margin-top: var(--space-3); }
 .comments-status { margin-top: var(--space-8); }
 .comments-status[data-state='error'] { color: var(--warn); }
@@ -149,13 +210,7 @@
 .comment-summary-meta { margin: var(--space-3) 0 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); }
 
 .comment-form { display: grid; gap: var(--space-4); max-width: var(--measure); margin-top: var(--space-6); }
-.comment-label { display: block; margin-bottom: var(--space-2); font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); }
-.comment-field .field { display: block; width: 100%; }
-.comment-textarea { min-height: 7rem; padding-block: var(--space-3); line-height: var(--lh-meta); resize: vertical; }
-.comment-field .field[aria-invalid='true'] { border-color: var(--warn); }
-.comment-hint { margin: var(--space-2) 0 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-3); }
 .comment-form-actions { display: flex; flex-direction: column; align-items: flex-start; }
-.comment-submit { position: relative; }
 
 .comment-items { margin: var(--space-8) 0 0; padding: 0; list-style: none; max-width: var(--measure); }
 .comment { padding-block: var(--space-4); border-top: 1px solid var(--border); }
@@ -170,7 +225,8 @@
 .comment-pages-label { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-2); }
 
 /* ---------- Scripts off: the interactive controls would be dead, so they stay hidden ---------- */
+/* Each rule names the element the stylesheet above gives a display, with the same or more
+   specificity and a later place, so none of them is overridden. */
 @media (scripting: none) {
   .post-actions, .comment-form, .comments-status, .newsletter .newsletter-form, button.link-btn[aria-haspopup='dialog'] { display: none; }
-  li:has(button.link-btn[aria-haspopup='dialog']) { display: none; }
 }
