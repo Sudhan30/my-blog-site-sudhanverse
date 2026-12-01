@@ -51,10 +51,14 @@ const intro = splitAt === -1 ? html : html.slice(0, splitAt);
 const rest = splitAt === -1 ? '' : html.slice(splitAt);
 
 const facts = postFacts(post).map(fact => ({...fact, lines: fact.lines.map(displayText)}));
-const keyFacts = (post.highlights || []).map(item => {
+const upFirst = (line: string) => line.charAt(0).toUpperCase() + line.slice(1);
+const keyItems = (post.highlights || []).map(item => {
   const {key, lines} = splitHighlight(item);
   return {key: key ? smartPunctuation(key) : null, lines: lines.map(smartPunctuation)};
 }).filter(item => item.lines.length > 0);
+const keyRows = keyItems.filter(item => item.key).map(item => ({label: item.key as string, lines: item.lines.map(upFirst)}));
+const keyPlain = keyItems.filter(item => !item.key).flatMap(item => item.lines.map(upFirst));
+const hasKeyFacts = keyRows.length > 0 || keyPlain.length > 0;
 const titleIsLong = post.title.length > 60;
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -108,25 +112,15 @@ const coverIsDiagram = !!post.cover && /\.svg(\?|$)/i.test(post.cover);
         )}
       </aside>
 
-      {keyFacts.length > 0 && (
+      {hasKeyFacts && (
         <section class="keyfacts" aria-labelledby="keyfacts-heading">
           <h2 id="keyfacts-heading" class="title-label">Key facts</h2>
-          <ul class="keyfacts-list">
-            {keyFacts.map(item => (
-              <li class="keyfacts-item">
-                {item.key && item.lines.length === 1 ? (
-                  <p class="keyfacts-run"><strong class="keyfacts-key">{item.key}:</strong> {item.lines[0]}</p>
-                ) : item.key ? (
-                  <>
-                    <strong class="keyfacts-key keyfacts-key-block">{item.key}</strong>
-                    {item.lines.map(line => <span class="keyfacts-line">{line}</span>)}
-                  </>
-                ) : (
-                  item.lines.map(line => <p class="keyfacts-run">{line}</p>)
-                )}
-              </li>
-            ))}
-          </ul>
+          {keyRows.length > 0 && <LabelRows layout="stacked" rows={keyRows} class="keyfacts-rows" />}
+          {keyPlain.length > 0 && (
+            <ul class="keyfacts-list">
+              {keyPlain.map(line => <li>{line}</li>)}
+            </ul>
+          )}
         </section>
       )}
 
