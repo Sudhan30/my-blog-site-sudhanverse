@@ -7,7 +7,7 @@ import TextTabs from '../components/TextTabs.astro';
 import EmptyNote from '../components/EmptyNote.astro';
 import Newsletter from '../components/react/Newsletter.tsx';
 import {CATEGORY_META, getPostIndex} from '../../server/lib/posts';
-import {HOME_DESCRIPTION, SOCIAL, TAGLINE} from '../lib/site';
+import {AUTHOR, HOME_DESCRIPTION, ROLE, SOCIAL, TAGLINE} from '../lib/site';
 import {resolveSelectedWork} from '../lib/selected-work';
 import {orderTopics, topicName} from '../lib/topics';
 import {displayText, smartPunctuation} from '../lib/punctuation';
@@ -115,19 +115,30 @@ const hasPosts = index.posts.length > 0;
 
     <div class="closing">
       <section class="closing-box" aria-labelledby="about-title">
-        <h2 class="title-sub" id="about-title">About me</h2>
-        <div class="closing-about">
-          <img class="closing-portrait" src="/assets/images/author-portrait-400.jpg" alt="" width="96" height="96" loading="lazy" />
-          <p class="text-small closing-text">Every post here is a first hand build log. If it describes a system, I built it, on my own or with a hackathon team, and it ran.</p>
+        <h2 class="title-sub closing-title" id="about-title">About me</h2>
+        <div class="closing-id">
+          <img class="closing-portrait" src="/assets/images/author-portrait-400.jpg" alt="" width="112" height="112" loading="lazy" />
+          <div class="closing-name">
+            <p class="title-label">{AUTHOR}</p>
+            <p class="closing-role">{ROLE}</p>
+          </div>
         </div>
-        <div class="text-small closing-elsewhere">
-          <span>Elsewhere:</span>{" "}
-          <ul class="inline-list">
-            <li><a class="link-inline" href={SOCIAL.portfolio} target="_blank" rel="noopener">Portfolio</a></li>
-            <li><a class="link-inline" href={SOCIAL.github} target="_blank" rel="noopener">GitHub</a></li>
-            <li><a class="link-inline" href={SOCIAL.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
-          </ul>
-        </div>
+        <LabelRows width="label" layout="side" class="closing-rows">
+          <div class="label-row">
+            <dt>Writes</dt>
+            <dd>{smartPunctuation('Every post here is a first hand build log. If it describes a system, I built it, on my own or with a hackathon team, and it ran.')}</dd>
+          </div>
+          <div class="label-row">
+            <dt>Elsewhere</dt>
+            <dd>
+              <ul class="inline-list">
+                <li><a class="link-inline" href={SOCIAL.portfolio} target="_blank" rel="noopener">Portfolio</a></li>
+                <li><a class="link-inline" href={SOCIAL.github} target="_blank" rel="noopener">GitHub</a></li>
+                <li><a class="link-inline" href={SOCIAL.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
+              </ul>
+            </dd>
+          </div>
+        </LabelRows>
         <p class="closing-more"><a class="link-action" href="/about">More about me</a></p>
       </section>
 
