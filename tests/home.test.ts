@@ -138,6 +138,7 @@ test('category tabs show the total and each category with posts; a category with
   const tabs = html.match(/<nav class="text-tabs" aria-label="Filter writing">[\s\S]*?<\/nav>/)?.[0] ?? '';
   expect(tabs).toContain('href="/#latest" aria-current="page"');
   expect(tabs).toContain('<span class="text-tab-label">All</span>');
+  expect(tabs).toContain('<span class="text-tab-label">All</span> <span class="text-tab-count">');
   expect(tabs).toContain('3<span class="visually-hidden"> posts</span>');
   expect(tabs.indexOf('Engineering')).toBeLessThan(tabs.indexOf('Hackathons'));
   expect(tabs).toContain('href="/?category=engineering#latest"');

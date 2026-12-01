@@ -94,7 +94,7 @@ test('a post with an unreadable updated date does not take the site down', async
 
 test('the consent strip, colophon and footer say what the spec says', async () => {
   const {html} = await fetchHome();
-  expect(html).toContain("Allow Google Analytics and this site's own log? Both stay off unless you say yes.");
+  expect(html).toContain("Allow Google Analytics and this site’s own log? Both stay off unless you say yes.");
   expect(html).toContain('id="cookie-accept">Allow</button>');
   expect(html).toContain('id="cookie-decline">No thanks</button>');
   expect(html).toContain('Set in Charis SIL and Sofia Sans. Built with Astro. Requests come in through a K3s cluster at home, which also holds the database. The app runs on an ARM server in the cloud.');
