@@ -136,27 +136,33 @@
   display: flex; flex-direction: column; min-width: 0; box-sizing: border-box; padding: var(--space-8);
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
 }
+.closing-title { padding-bottom: var(--space-3); border-bottom: 1px solid var(--border); }
 .closing-box > .title-sub { margin-bottom: var(--space-4); }
-.closing-about { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4) var(--space-5); }
-.closing-about .closing-text { flex: 1 1 14rem; min-width: 0; max-width: var(--measure); }
+.closing-id { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-5); align-items: start; margin-block: 0 var(--space-4); }
 .closing-portrait {
-  flex: none; display: block; box-sizing: border-box; width: 96px; height: 96px; aspect-ratio: 1 / 1;
+  display: block; box-sizing: border-box; width: 112px; height: 112px; aspect-ratio: 1 / 1;
   object-fit: cover; border: 1px solid var(--border); border-radius: var(--r);
 }
-.closing-elsewhere { margin-top: var(--space-5); color: var(--ink-2); }
+.closing-name { min-width: 0; }
+.closing-name p { margin: 0; }
+.closing-role { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); }
+.closing-rows { margin-top: 0; }
+.closing-rows .label-row:first-child { border-top: 1px solid var(--border); }
+.closing-rows dd { text-wrap: pretty; }
 /* The last row sits on the bottom edge so both boxes end on one line; the padding keeps a gap in one column. */
-.closing-more { margin: auto 0 0; padding-top: var(--space-3); font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); }
+.closing-more { margin: auto 0 0; padding-top: var(--space-4); font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); }
 .closing-newsletter { margin-top: var(--space-4); }
 .topics-line { margin-top: var(--space-6); color: var(--ink-2); }
 .closing-box .topics-line { margin-bottom: auto; }
 /* A topic never breaks inside its name; the comma follows the link with no space, so it stays attached. */
 .topics-line a, .topics-rest a { white-space: nowrap; }
 .topics-more { margin-top: var(--space-2); }
+.topics-summary::marker, .topics-summary::-webkit-details-marker { color: var(--ink-3); }
 .topics-summary { display: list-item; padding-block: var(--space-1); font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); cursor: pointer; }
 .topics-rest { display: block; margin-top: var(--space-2); color: var(--ink-2); font: 400 var(--fs-small)/var(--lh-small) var(--font-text); }
 
 @media (pointer: coarse) {
-  .topics-line, .topics-rest, .closing-elsewhere { line-height: 2; }
+  .topics-line, .topics-rest { line-height: 2; }
   .topics-summary { padding-block: var(--space-3); }
 }
 @media (max-width: 900px) {
@@ -165,9 +171,8 @@
 @media (max-width: 639px) {
   .closing-box { padding: var(--space-5); }
 }
-/* On phones the portrait floats at the start of the paragraph and the text wraps under it. */
+/* On phones the portrait shrinks; it stays a grid cell. */
 @media (max-width: 479px) {
-  .closing-about { display: flow-root; }
-  .closing-portrait { float: left; width: 72px; height: 72px; margin: 0 var(--space-4) var(--space-2) 0; }
-  .closing-about .closing-text { max-width: none; }
+  .closing-id { gap: var(--space-4); }
+  .closing-portrait { width: 72px; height: 72px; }
 }

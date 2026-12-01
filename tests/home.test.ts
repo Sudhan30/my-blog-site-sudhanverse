@@ -1,4 +1,5 @@
 import {expect, test} from 'bun:test';
+import {readFileSync} from 'node:fs';
 import {renderPage, renderPages, renderRealPages, type FixturePost} from './helpers';
 import {SELECTED_WORK} from '../src/lib/selected-work';
 import {HOME_DESCRIPTION, SOCIAL, TAGLINE} from '../src/lib/site';
@@ -196,12 +197,16 @@ test('the home page has no noindex without a query, and has it with one', async 
 test('the closing band: about box, portrait, exact paragraph, links, and the email box', async () => {
   const {html} = await renderPage([{slug: 'a', tags: ['k3s']}], '/');
   const about = html.match(/<section class="closing-box" aria-labelledby="about-title">[\s\S]*?<\/section>/)?.[0] ?? '';
-  expect(about).toContain('<h2 class="title-sub" id="about-title">About me</h2>');
-  expect(about).toContain('src="/assets/images/author-portrait-400.jpg" alt="" width="96" height="96"');
-  expect(about).toContain('Every post here is a first hand build log. If it describes a system, I built it, on my own or with a hackathon team, and it ran.');
+  expect(about).toContain('<h2 class="title-sub closing-title" id="about-title">About me</h2>');
+  expect(about).toContain('src="/assets/images/author-portrait-400.jpg" alt="" width="112" height="112"');
+  expect(about).toContain('<p class="title-label">Sudharsana Rajasekaran</p>');
+  expect(about).toContain('<p class="closing-role">Staff Data Engineer</p>');
+  expect(about).toMatch(/<dt>Writes<\/dt>\s*<dd>Every post here is a first hand build log\. If it describes a system, I built it, on my own or with a hackathon team, and it ran\.<\/dd>/);
+  expect(about).toMatch(/<dt>Elsewhere<\/dt>/);
   for (const name of ['Portfolio', 'GitHub', 'LinkedIn']) expect(about).toContain(`>${name}</a>`);
   expect(about).toContain('<a class="link-action" href="/about">More about me</a>');
-  expect(about).not.toContain('<dl');
+  expect(about).toContain('<dl class="label-rows label-rows-side label-rows-label closing-rows"');
+  expect(about).not.toContain('float');
   const email = html.match(/<section class="closing-box" aria-labelledby="email-title">[\s\S]*?<\/section>/)?.[0] ?? '';
   expect(email).toContain('New posts by email');
   expect(email).toContain('A short email when a new post is published.');
@@ -326,11 +331,16 @@ test('with a query the tab counts follow the matches and a category hides only a
   expect(plain.html).not.toContain('category=hackathon');
 });
 
-test('the closing about box lists Elsewhere as a sentence and More about me on its own line', async () => {
+test('the closing about box has the Elsewhere row as an inline list and More about me as the foot line', async () => {
   const {html} = await renderPage([{slug: 'a'}], '/');
   const about = html.match(/<section class="closing-box" aria-labelledby="about-title">[\s\S]*?<\/section>/)?.[0] ?? '';
-  expect(about).toContain('<span>Elsewhere:</span>');
-  expect(about).toMatch(/<ul class="inline-list">\s*<li><a class="link-inline" href="[^"]+" target="_blank" rel="noopener">Portfolio<\/a><\/li>/);
+  expect(about).not.toContain('<span>Elsewhere:</span>');
+  expect(about).toMatch(/<dt>Elsewhere<\/dt>\s*<dd>\s*<ul class="inline-list">\s*<li><a class="link-inline" href="[^"]+" target="_blank" rel="noopener">Portfolio<\/a><\/li>/);
   expect(about).not.toContain('link-list');
   expect(about).toContain('<p class="closing-more"><a class="link-action" href="/about">More about me</a></p>');
+});
+
+test('the topics disclosure marker is themed in the quiet ink', () => {
+  const css = readFileSync(new URL('../src/styles/home.css', import.meta.url), 'utf8');
+  expect(css).toMatch(/\.topics-summary::marker,\s*\.topics-summary::-webkit-details-marker\s*\{\s*color: var\(--ink-3\)/);
 });
