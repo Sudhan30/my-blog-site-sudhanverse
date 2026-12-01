@@ -35,7 +35,14 @@ const widget = renderPostInteractiveWidget(post.slug);
 const showContents = headings.filter(h => h.level === 2).length >= 3;
 
 // The body is split at the first h2: introduction, then the playground, then the rest.
-const splitAt = html.indexOf('<h2');
+const NEST = /<(\/?)(blockquote|details|ul|ol|aside|div|table|figure)\b/g;
+const depthBefore = (index: number) => {
+  let depth = 0;
+  for (const m of html.slice(0, index).matchAll(NEST)) depth += m[1] ? -1 : 1;
+  return depth;
+};
+let splitAt = html.indexOf('<h2');
+while (splitAt !== -1 && depthBefore(splitAt) !== 0) splitAt = html.indexOf('<h2', splitAt + 1);
 const intro = splitAt === -1 ? html : html.slice(0, splitAt);
 const rest = splitAt === -1 ? '' : html.slice(splitAt);
 
@@ -73,7 +80,7 @@ const coverIsDiagram = !!post.cover && /\.svg(\?|$)/i.test(post.cover);
     <article class="article register-grid" data-category={post.category}>
       <header class="article-head">
         <Breadcrumb items={[{label: 'Writing', href: '/#latest'}, {label: category.name, href: `/category/${category.slug}`}]} />
-        <h1 class:list={['title-display', 'article-title', titleIsLong && 'is-long']}>{displayText(post.title)}</h1>
+        <h1 class:list={['title-display', 'article-title', titleIsLong && 'is-long']}>{displayText(post.title).split(' ').map((word, index) => <>{index > 0 && ' '}{word.length > 1 && word.includes('-') ? <span class="nb">{word}</span> : word}</>)}</h1>
         <p class="lead article-lead">{displayText(post.excerpt)}</p>
       </header>
 

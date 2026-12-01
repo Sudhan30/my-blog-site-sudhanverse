@@ -9,6 +9,7 @@
   overflow-wrap: break-word;
 }
 html[data-theme='dark'] .prose { line-height: 1.62; }
+@media (prefers-color-scheme: dark) { html:not([data-theme]) .prose { line-height: 1.62; } }
 
 /* Guard: nothing inside prose may fall back to the Astryx element faces. It has no
    specificity, so every rule below still wins. */
@@ -80,7 +81,8 @@ html[data-theme='dark'] .prose { line-height: 1.62; }
     padding-right: 0.5em;
   }
   .heading-anchor::after { inset: -8px 0 -8px -8px; }
-  .heading-anchor[data-copied='true']::after { inset: auto auto auto 100%; }
+  .heading-anchor[data-copied='true'] .heading-anchor-icon { visibility: hidden; }
+  .heading-anchor[data-copied='true']::after { inset: auto 0.5em auto auto; padding-left: 0; }
 }
 
 /* Lists: hanging markers in the quiet ink */
@@ -99,17 +101,18 @@ html[data-theme='dark'] .prose { line-height: 1.62; }
 /* Rule: a hairline. One right before a heading would stack on the heading's own space. */
 .prose hr { margin: 2.2em 0; border: 0; border-top: 1px solid var(--border); }
 .prose hr:has(+ :is(h2, h3)) { display: none; }
+#article-content > .prose > hr:last-child { display: none; }
 
 /* Links inside prose read as inline links (markdown links carry .link-inline already;
    this covers anchors written as raw HTML). */
-.prose a:not([class]) {
+.prose a:is(.link-inline, :not([class])) {
   color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--accent);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.18em;
 }
-.prose a:not([class]):hover { color: var(--accent); text-decoration-thickness: 2px; }
+.prose a:is(.link-inline, :not([class])):hover { color: var(--accent); text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 
 /* Callouts: one quiet style. Only the caution title takes the warning ink. */
 .callout {
@@ -229,6 +232,7 @@ html[data-theme='dark'] .shiki, html[data-theme='dark'] .shiki span { color: var
   cursor: pointer;
 }
 .transcript[open] > summary { margin-bottom: 4px; }
+.transcript > summary::marker { color: var(--ink-3); }
 .transcript > :last-child { margin-bottom: 16px; }
 .transcript p strong:first-child {
   margin-right: 6px;
@@ -237,7 +241,7 @@ html[data-theme='dark'] .shiki, html[data-theme='dark'] .shiki span { color: var
   color: var(--ink-3);
 }
 @media (pointer: coarse) {
-  .transcript > summary { display: flex; align-items: center; min-height: 44px; padding-block: 0; }
+  .transcript > summary { padding-block: 11px; }
 }
 
 /* End mark: one square after the last element */

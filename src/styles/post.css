@@ -22,6 +22,7 @@
 /* ---------- Header stack ---------- */
 .article-head { min-width: 0; }
 .article-title { max-width: var(--wide); margin-top: var(--space-4); }
+.article-title .nb { white-space: nowrap; }
 .article-lead { margin-top: var(--space-6); }
 
 /* ---------- Register column: facts ---------- */
@@ -33,7 +34,7 @@
 @media (pointer: coarse) {
   /* Grow the hit area to 44px without moving the rows. */
   .facts a { position: relative; }
-  .facts a::after { content: ''; position: absolute; inset: -12px 0; }
+  .facts a::after { content: ''; position: absolute; inset: -13px 0; }
 }
 
 /* Under 1160px the facts sit under the standfirst, two per line from 480px. */
@@ -99,11 +100,15 @@
     overflow-y: auto; overscroll-behavior: contain;
     scrollbar-width: thin;
   }
+  /* "Contents" stays in view while the list scrolls under it. */
+  .contents-summary { position: sticky; top: 0; z-index: 1; background: var(--ground); }
+  /* A facts column taller than a short body: the spare height goes to the body row. */
+  .article { grid-template-rows: auto auto auto 1fr auto; }
 }
 
 /* ---------- Key facts ---------- */
 .keyfacts { margin-top: var(--space-8); }
-.keyfacts-list { display: grid; gap: var(--space-4); margin: var(--space-3) 0 0; padding: 0; list-style: none; max-width: var(--measure); }
+.keyfacts-list { display: grid; gap: var(--space-4); margin: var(--space-2) 0 0; padding: var(--space-4) 0 0; border-top: 1px solid var(--border); list-style: none; max-width: var(--measure); }
 .keyfacts-line { display: block; font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink-2); overflow-wrap: break-word; }
 .keyfacts-key { display: block; font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); }
 .keyfacts-item:not(:has(.keyfacts-key)) .keyfacts-line { color: var(--ink); }
@@ -149,7 +154,7 @@
 .end-meta {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: var(--space-2) var(--space-6);
-  padding-top: var(--space-4); border-top: 1px solid var(--border);
+  padding-bottom: var(--space-4); border-bottom: 1px solid var(--border);
 }
 .end-published { flex: 1 1 22rem; min-width: 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); }
 .end-author { margin-top: var(--space-8); max-width: var(--measure); }
@@ -167,7 +172,7 @@
   border: 0; border-radius: var(--r); background: var(--sunken); color: var(--ink);
   overflow: hidden;
 }
-.zoom-dialog::backdrop { background: rgb(10 14 22 / 0.88); }
+.zoom-dialog::backdrop { background: rgb(10 14 22 / 0.88); } /* TODO: use a scrim token once Foundation adds one */
 .zoom-dialog[open] { display: block; }
 .zoom-body {
   max-height: 94vh; overflow: auto; overscroll-behavior: contain;

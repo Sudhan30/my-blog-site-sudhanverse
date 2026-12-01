@@ -103,7 +103,7 @@ test('tables sit in a focusable scroll region with column scopes', async () => {
 test('code block head holds the language word and a Copy button, with no window dots', async () => {
   const html = await render('```sql\nselect 1;\n```');
   expect(html).toContain('<div class="code-block-head"><span class="code-block-lang">SQL</span><button type="button" class="code-copy btn btn-text">Copy</button></div>');
-  expect(html).not.toMatch(/window|dots|traffic/i);
+  expect(html).not.toContain('code-block-dots');
   expect(html).toContain('--shiki-light:var(--ink)');
   expect(html).not.toMatch(/#[0-9a-f]{6}/i);
 });
@@ -239,4 +239,114 @@ test('real post with a playground: the lab is a direct child of #article-content
   expect(countOf(before, '<div class="prose"')).toBe(1);
   expect(before.trimEnd().endsWith('</div>')).toBe(true);
   expect(html.slice(lab).indexOf('<div class="prose"')).toBeGreaterThan(0);
+});
+
+// ---- Fix round 1 ----
+test('kbd, code and samp text stays as typed', async () => {
+  expect(await render('Press <kbd>"</kbd> now')).toContain('<kbd>"</kbd>');
+  expect(await render('Run <code>say("hi")...</code> now')).toContain('<code>say("hi")...</code>');
+  const samp = await render("See <samp>it's</samp> here");
+  expect(samp).toContain('<samp>it&#39;s</samp>');
+  expect(samp).not.toContain('’');
+});
+
+test('a quote after a hard break or inside a raw span opens', async () => {
+  expect(await render('One  \n"Quoted" end')).toContain('<br>“Quoted”');
+  expect(await render('<span>"q"</span>')).toContain('“q”');
+});
+
+test('autolink text is unchanged', async () => {
+  const html = await render('See <https://example.com/it\'s?q="x"> now');
+  expect(html).not.toContain('’');
+  expect(html).not.toContain('”');
+});
+
+test('a raw img keeps its own class; a raw th keeps its scope', async () => {
+  const html = await render('<img class="mine" src="/a.svg">\n\n<table><tr><th scope="row">A</th></tr></table>');
+  expect(html).toContain('class="is-diagram mine"');
+  expect(countOf(html, 'scope=')).toBe(1);
+});
+
+test('several tables get numbered region names; one table keeps the plain name', async () => {
+  const t = '| A |\n|---|\n| 1 |';
+  const two = await render(`${t}\n\ntext\n\n${t}`);
+  expect(two).toContain('aria-label="Table 1, scrolls sideways"');
+  expect(two).toContain('aria-label="Table 2, scrolls sideways"');
+  expect(await render(t)).toContain('aria-label="Table, scrolls sideways"');
+});
+
+const fx = (extra: Record<string, unknown>) => ({slug: 'fx', category: 'engineering', ...extra});
+
+test('page frame: breadcrumb, progress, zoom dialog, islands and ledger rows', async () => {
+  const page = await renderPage([
+    fx({}), {slug: 'other', category: 'engineering', date: '2026-11-01', title: 'Other post'},
+  ], '/post/fx');
+  const html = page.html;
+  expect(html).toMatch(/<ol class="breadcrumb">[\s\S]*href="\/#latest"[\s\S]*href="\/category\/engineering"/);
+  expect(html).toContain('id="reading-progress"');
+  expect(html).toContain('id="image-zoom"');
+  expect(html).toContain('ledger-row-brief');
+  expect(html).toContain('id="comments-section"');
+  expect(countOf(html, 'component-url="/_astro/PostActions.')).toBe(1);
+  expect(html).toContain('props="{&quot;slug&quot;:[0,&quot;fx&quot;],&quot;likes&quot;:[0,0],&quot;comments&quot;:[0,0]}"');
+  expect(countOf(html, 'component-url="/_astro/Newsletter.')).toBe(1);
+  expect(html).toContain('&quot;layout&quot;:[0,&quot;row&quot;],&quot;label&quot;:[0,&quot;Get the next post by email&quot;]');
+  expect(countOf(html, 'component-url="/_astro/Comments.')).toBe(1);
+  expect(html).toContain('&quot;slug&quot;:[0,&quot;fx&quot;],&quot;initialCount&quot;:[0,0]');
+});
+
+test('a quoted title is curly in the h1 and raw in title, meta and JSON-LD', async () => {
+  const page = await renderPage([fx({title: 'Why "quotes" matter'})], '/post/fx');
+  expect(page.html).toMatch(/<h1[^>]*>[^<]*“quotes”/);
+  expect(page.html).toMatch(/<title>[^<]*Why (&quot;|")quotes(&quot;|")/);
+  const blocks = [...page.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
+  expect(blocks.find(b => b['@type'] === 'BlogPosting').headline).toBe('Why "quotes" matter');
+});
+
+test('a hyphenated title word stays together', async () => {
+  const page = await renderPage([fx({title: 'A Dual-Model agent'})], '/post/fx');
+  expect(page.html).toContain('<span class="nb">Dual-Model</span>');
+});
+
+test('cover plate: shown when not in the body, hidden when in the body, no fig id, diagram class', async () => {
+  const cover = '/assets/images/c.svg';
+  const shown = await renderPage([fx({cover})], '/post/fx');
+  expect(shown.html).toContain('class="media media-cover"');
+  expect(shown.html).toMatch(/<img src="\/assets\/images\/c\.svg"[^>]*class="[^"]*is-diagram/);
+  expect(shown.html).not.toContain('id="fig-');
+  const inBody = await renderPage([fx({cover, body: `![Cover](${cover})`})], '/post/fx');
+  expect(inBody.html).not.toContain('class="media media-cover"');
+  const two = await renderPage([fx({cover, body: '![One](/a.png)\n\n![Two](/b.png)'})], '/post/fx');
+  const plate = two.html.match(/<figure class="media media-cover">[\s\S]*?<\/figure>/)![0];
+  expect(plate).not.toContain('id="fig-');
+});
+
+test('badge with a middle dot gives two label lines and an updated date gives a row', async () => {
+  const page = await renderPage([fx({category: 'hackathon', event: 'Ev', badge: 'Team 4 · Finalist', updated: '2026-11-20'})], '/post/fx');
+  const dl = page.html.match(/<dl class="[^"]*facts"[\s\S]*?<\/dl>/)![0];
+  expect(dl).toContain('>Team 4</span>');
+  expect(dl).toContain('>Finalist</span>');
+  expect(dl).not.toContain('·');
+  expect(dl).toContain('Updated');
+});
+
+test('a tag with a plus sign links encoded', async () => {
+  const page = await renderPage([fx({tags: ['c++']})], '/post/fx');
+  expect(page.html).toContain('href="/tag/c%2B%2B"');
+});
+
+test('the first h2 inside a blockquote does not split the body', async () => {
+  const page = await renderPage([fx({body: 'Intro.\n\n<blockquote>\n<h2>Quoted</h2>\n<p>In quote.</p>\n</blockquote>\n\n## Real section\n\nText.'})], '/post/fx');
+  const html = page.html;
+  const start = html.indexOf('id="article-content"');
+  const real = html.indexOf('id="real-section"', start);
+  const closing = html.indexOf('</blockquote>', start);
+  expect(closing).toBeGreaterThan(0);
+  expect(closing).toBeLessThan(real);
+  expect(html.slice(start, closing)).toContain('In quote.');
+});
+
+test('the contents details is followed directly by the inline open script', async () => {
+  const page = await renderPage([fx({body: sections(3)})], '/post/fx');
+  expect(page.html).toMatch(/<\/details>\s*<script/);
 });

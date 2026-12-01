@@ -163,6 +163,8 @@ function normalizeLang(raw?: string): { lang: string; label: string } {
 // by walking both strings together: smartypants only swaps one quote character for
 // another and turns "..." into one ellipsis character.
 const OTHER = "QZXO";
+const RAW_OPEN = /^<(code|kbd|samp|pre|script|style)\b/i;
+const RAW_CLOSE = /^<\/(code|kbd|samp|pre|script|style)\s*>/i;
 const decodeQuotes = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
 function smoothInline(tokens: Tokens.Generic[] | undefined): void {
@@ -170,17 +172,30 @@ function smoothInline(tokens: Tokens.Generic[] | undefined): void {
     const leaves: Tokens.Generic[] = [];
     const parts: string[] = [];
     const owner: (Tokens.Generic | null)[] = [];
+    // Text between raw <code>, <kbd>, <samp>, <pre>, <script> or <style> tags stays as typed.
+    let raw = 0;
+    const skip = (text: string) => { parts.push(text); owner.push(null); };
     const gather = (list: Tokens.Generic[]) => {
         for (const t of list) {
-            if (t.type === "text" && !t.tokens) {
+            if (t.type === "html") {
+                const tag = String(t.raw);
+                if (RAW_OPEN.test(tag)) { raw++; skip(OTHER); }
+                else if (RAW_CLOSE.test(tag)) { raw = Math.max(0, raw - 1); skip(""); }
+                else skip(""); // an inline tag has no text of its own
+            } else if (raw > 0) {
+                skip("");
+            } else if (t.type === "br") {
+                skip("\n"); // a hard break is white space, not a word
+            } else if (t.type === "link" && !String(t.raw).startsWith("[")) {
+                skip(OTHER); // an autolink shows its own URL: leave it as typed
+            } else if (t.type === "text" && !t.tokens) {
                 leaves.push(t);
                 parts.push(decodeQuotes(t.text));
                 owner.push(t);
             } else if (t.tokens && ["em", "strong", "link", "del", "text"].includes(t.type)) {
                 gather(t.tokens as Tokens.Generic[]);
             } else {
-                parts.push(OTHER);
-                owner.push(null);
+                skip(OTHER);
             }
         }
     };
@@ -294,16 +309,25 @@ export async function renderMarkdown(content: string): Promise<{ html: string; h
     });
 
     // Tables scroll sideways in a focusable region; header cells say which column they head
+    const tableCount = (html.match(/<table>/g) ?? []).length;
+    let tableIndex = 0;
     html = html
-        .replace(/<table>/g, '<div class="table-wrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table>')
+        .replace(/<table>/g, () => {
+            tableIndex++;
+            const name = tableCount > 1 ? `Table ${tableIndex}, scrolls sideways` : "Table, scrolls sideways";
+            return `<div class="table-wrap" tabindex="0" role="region" aria-label="${name}"><table>`;
+        })
         .replace(/<\/table>/g, "</table></div>")
-        .replace(/<th(?=[ >])/g, '<th scope="col"');
+        .replace(/<th(?![^>]*\bscope=)(?=[ >])/g, '<th scope="col"');
 
     // Cache-bust local SVG diagrams so CDN and mobile browsers fetch the self-contained colorful SVGs
     html = html.replace(/(src="\/assets\/images\/[^"?]+\.svg)(?:\?[^"]*)?(")/g, "$1?v=2026111901$2");
 
     // An svg is a diagram: Foundation draws it light in the light theme
-    html = html.replace(/<img (?=[^>]*src="[^"]*\.svg(?:\?[^"]*)?")/g, '<img class="is-diagram" ');
+    html = html.replace(/<img (?=[^>]*src="[^"]*\.svg(?:\?[^"]*)?")([^>]*)>/g, (_m, rest: string) =>
+        /\sclass="/.test(` ${rest}`)
+            ? `<img ${rest.replace(/(^|\s)class="/, '$1class="is-diagram ')}>`
+            : `<img class="is-diagram" ${rest}>`);
 
     // A paragraph holding only images becomes figure plates. The alt text is the caption.
     // With two or more captioned figures each gets an id and a numbered caption link.

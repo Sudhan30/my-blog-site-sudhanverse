@@ -72,7 +72,8 @@ if (contents && content) {
     if (contents.scrollHeight <= contents.clientHeight + 1) return;
     const box = contents.getBoundingClientRect();
     const item = link.getBoundingClientRect();
-    if (item.top < box.top + 40) contents.scrollTop += item.top - box.top - 40;
+    const inset = (contents.querySelector('summary')?.offsetHeight ?? 32) + 8; // room for the pinned "Contents" line
+    if (item.top < box.top + inset) contents.scrollTop += item.top - box.top - inset;
     else if (item.bottom > box.bottom - 16) contents.scrollTop += item.bottom - box.bottom + 16;
   };
 
@@ -100,7 +101,10 @@ if (contents && content) {
       else link.removeAttribute('aria-current');
     });
     place(current);
-    if (current >= 0 && wide.matches) keepInView(links[current]);
+    if (wide.matches) {
+      if (current >= 0) keepInView(links[current]);
+      else contents.scrollTop = 0; // above the first section: show the list from its start
+    }
   };
 
   let queued = false;
@@ -128,7 +132,7 @@ if (zoom && zoomImg) {
   let trigger: HTMLButtonElement | undefined;
   const zoomable = document.querySelectorAll<HTMLImageElement>('#article-content img, .media-cover img');
   zoomable.forEach(image => {
-    if (image.closest('a, button')) return;
+    if (image.closest('a, button') || !image.closest('figure, .media-box')) return;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'zoom-trigger';
