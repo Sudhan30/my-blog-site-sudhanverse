@@ -21,9 +21,7 @@ if (!process.argv[2]) {
 mkdirSync(out, { recursive: true });
 
 const MAX_BYTES = 600 * 1024;
-const PLATE = '#edf2f6';
 const LINE = '#d3dae1';
-const INK = '#454d5d';
 
 const font = readFileSync(join(root, 'node_modules/@fontsource/sofia-sans/files/sofia-sans-latin-600-normal.woff2')).toString('base64');
 const data = (name) => `data:image/png;base64,${readFileSync(join(src, name)).toString('base64')}`;
@@ -31,13 +29,12 @@ const data = (name) => `data:image/png;base64,${readFileSync(join(src, name)).to
 const css = (W, H) => `
 @font-face { font-family: 'Sofia Sans'; font-weight: 600; src: url(data:font/woff2;base64,${font}) format('woff2'); }
 * { box-sizing: border-box; margin: 0; }
-html, body { width: ${W}px; height: ${H}px; background: ${PLATE}; overflow: hidden; }
+html, body { width: ${W}px; height: ${H}px; background: transparent; overflow: hidden; }
 .tile { position: absolute; overflow: hidden; }
 .tile img { display: block; max-width: none; }
 /* The border sits on top of the image so the image keeps its exact size. */
 .tile::after { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border: 2px solid ${LINE}; border-radius: inherit; pointer-events: none; }
 .tile.cut::after { bottom: -200px; border-bottom: none; border-radius: 40px 40px 0 0; }
-.cap { position: absolute; font: 600 34px/34px 'Sofia Sans', sans-serif; color: ${INK}; text-align: center; white-space: nowrap; }
 `;
 
 // Story cover: tall screens, top aligned, running off the bottom edge.
@@ -66,20 +63,17 @@ function micJob() {
   const W = 1920, H = 1080;
   const PILL = { x: 128, y: 1346, w: 824, h: 248 };
   const states = [['recording', 'Recording'], ['transcribing', 'Transcribing'], ['polishing', 'Polishing'], ['done', 'Done'], ['error', 'Error']];
-  const colGap = 56, capGap = 16, capH = 34;
-  const cellH = PILL.h + capGap + capH;
-  const free = H - 3 * cellH; // split into top margin, two gaps, bottom margin (equal top and bottom)
-  const m = Math.floor(free / 4); // 46: margins and gaps (46 or 47) read as one even rhythm
-  const gapRow = free - 2 * m; // total of the two gaps
-  const gaps = [Math.ceil(gapRow / 2), Math.floor(gapRow / 2)];
-  const rowTop = [m, m + cellH + gaps[0], m + 2 * cellH + gaps[0] + gaps[1]];
+  const colGap = 56;
+  // Three rows of tiles, no captions: top margin, two gaps and bottom margin are all equal.
+  const free = H - 3 * PILL.h;
+  const m = free / 4; // 84
+  const rowTop = [m, 2 * m + PILL.h, 3 * m + 2 * PILL.h];
   const left = (W - (2 * PILL.w + colGap)) / 2;
-  const cells = states.map(([key, label], i) => {
+  const cells = states.map(([key], i) => {
     const row = Math.floor(i / 2), col = i % 2;
     const x = i === 4 ? (W - PILL.w) / 2 : left + col * (PILL.w + colGap);
     const y = rowTop[row];
-    return `<div class="tile" style="left:${x}px;top:${y}px;width:${PILL.w}px;height:${PILL.h}px;border-radius:28px"><img src="${data(`floating-mic-${key}-light.png`)}" alt="" style="position:absolute;width:1080px;height:2340px;left:${-PILL.x}px;top:${-PILL.y}px"></div>
-      <div class="cap" style="left:${x}px;top:${y + PILL.h + capGap}px;width:${PILL.w}px">${label}</div>`;
+    return `<div class="tile" style="left:${x}px;top:${y}px;width:${PILL.w}px;height:${PILL.h}px;border-radius:28px"><img src="${data(`floating-mic-${key}-light.png`)}" alt="" style="position:absolute;width:1080px;height:2340px;left:${-PILL.x}px;top:${-PILL.y}px"></div>`;
   }).join('');
   return { file: 'floating-mic-2026-12.png', W, H, html: `<style>${css(W, H)}</style>${cells}` };
 }
@@ -97,7 +91,7 @@ try {
     await page.setContent(`<!doctype html><html><body>${job.html}</body></html>`);
     await page.evaluate(() => document.fonts.ready);
     const raw = join(tmp, 'raw.png');
-    await page.screenshot({ path: raw });
+    await page.screenshot({ path: raw, omitBackground: true });
     await page.close();
     const target = join(out, job.file);
     // Shrink the pixel width in steps, then quantise, until the file fits.

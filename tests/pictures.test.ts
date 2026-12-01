@@ -1,4 +1,5 @@
 import {describe, expect, test} from 'bun:test';
+import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {existsSync, readFileSync, statSync} from 'node:fs';
 import {join, resolve} from 'node:path';
@@ -31,6 +32,21 @@ describe('BabbleScribe pictures (spec section 10)', () => {
     expect(statSync(file).size).toBeLessThan(600 * 1024);
     // the provenance text chunk written by the design tool; a rerun of the composite script drops it
     expect(readFileSync(file).includes('impeccable:prompt')).toBe(true);
+  });
+
+  test.each(NEW)('%s has an alpha channel and a transparent corner pixel', name => {
+    const buf = readFileSync(join(DIR, name));
+    const {width, height} = pngSize(join(DIR, name));
+    const colorType = buf[25];
+    // 3 is palette (alpha comes from a tRNS chunk), 4 and 6 carry alpha in each pixel
+    expect([3, 4, 6]).toContain(colorType);
+    if (colorType === 3) expect(buf.includes('tRNS')).toBe(true);
+    const px = execFileSync('convert', [join(DIR, name), '-format', '%[fx:p{0,0}.a]%[fx:p{' + (width - 1) + ',' + (height - 1) + '}.a]', 'info:'], {encoding: 'utf8'});
+    expect(px).toBe('00');
+  });
+
+  test('the origin text says the ground is transparent', () => {
+    for (const name of NEW) expect(readFileSync(join(DIR, name)).includes('transparent ground')).toBe(true);
   });
 
   test('the old pictures stay in place, byte for byte (they are live link previews)', () => {
