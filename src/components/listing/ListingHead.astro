@@ -5,13 +5,13 @@ import Breadcrumb from '../Breadcrumb.astro';
 interface Props {
   crumbs: {label: string; href?: string}[];
   title: string;
-  lead: string;
+  lead?: string;
 }
 const {crumbs, title, lead} = Astro.props;
 ---
 <header class="listing-head register-offset">
   <Breadcrumb items={crumbs} />
   <h1 class:list={['title-display', 'listing-title', title.length > 60 && 'is-long']}>{title}</h1>
-  <p class="lead listing-lead">{lead}</p>
+  {lead && <p class="lead listing-lead">{lead}</p>}
   <div class="listing-extra"><slot /></div>
 </header>

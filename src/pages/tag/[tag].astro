@@ -6,8 +6,15 @@ import {CATEGORY_META, getPostsByTag} from '../../../server/lib/posts';
 import {topicName, topicTitle} from '../../lib/topics';
 
 // Use the param as Astro gives it. Never call decodeURIComponent: a lone "%" would throw a 500.
-const tag = Astro.params.tag || '';
-const posts = tag ? await getPostsByTag(tag) : [];
+const given = Astro.params.tag || '';
+const safeDecode = (value: string) => { try { return decodeURIComponent(value); } catch { return value; } };
+let tag = given;
+let posts = tag ? await getPostsByTag(tag) : [];
+// Astro leaves %2B, %26 and %2F encoded in params, so a tag such as "c++" needs one more decode.
+if (posts.length === 0 && given) {
+  tag = safeDecode(given);
+  posts = tag === given ? [] : await getPostsByTag(tag);
+}
 if (posts.length === 0) return Astro.rewrite('/404');
 const count = posts.length === 1 ? '1 post on this topic.' : `${posts.length} posts on this topic.`;
 const description = `${posts.length === 1 ? '1 post' : `${posts.length} posts`} on ${topicName(tag)}.`;

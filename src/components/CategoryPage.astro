@@ -11,7 +11,8 @@ interface Props { category: PostCategory }
 const {category} = Astro.props;
 const [posts, index] = await Promise.all([getPostsByCategory(category), getPostIndex()]);
 const meta = CATEGORY_META[category];
-const sentence = describeCategory(category, posts.length);
+const empty = posts.length === 0;
+const sentence = empty ? 'Nothing here yet.' : describeCategory(category, posts.length);
 const order: PostCategory[] = ['engineering', 'hackathon', 'open-source'];
 const tabs = [
   {href: '/#latest', label: 'All', count: index.posts.length},
@@ -23,14 +24,14 @@ const tabs = [
   })),
 ];
 ---
-<Base title={meta.name} description={sentence} url={`/category/${meta.slug}`} noIndex={posts.length === 0}>
+<Base title={meta.name} description={sentence} url={`/category/${meta.slug}`} noIndex={empty}>
   <div class="container page">
-    <ListingHead crumbs={[{label: 'Writing', href: '/#latest'}, {label: meta.name}]} title={meta.name} lead={sentence}>
+    <ListingHead crumbs={[{label: 'Writing', href: '/#latest'}, {label: meta.name}]} title={meta.name} lead={empty ? undefined : sentence}>
       <TextTabs label="Browse writing" tabs={tabs} />
     </ListingHead>
     <div class="listing-body">
       {posts.length === 0
-        ? <div class="register-offset"><EmptyNote>Nothing here yet. <a class="link-action in-text" href="/#latest">Browse all writing</a>.</EmptyNote></div>
+        ? <div class="register-offset"><EmptyNote>Nothing here yet.</EmptyNote><a class="link-action listing-all" href="/#latest">All writing</a></div>
         : category === 'hackathon'
           ? <HackathonTable posts={posts} />
           : <YearGroups posts={posts} />}

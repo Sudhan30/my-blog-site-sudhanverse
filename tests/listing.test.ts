@@ -42,6 +42,7 @@ test('the category sentence handles one and many', async () => {
   const one = await renderPage([posts[0]], '/category/engineering');
   expect(one.html).toContain('1 build log: apps, AI systems and the infrastructure behind my sites.');
   expect(many.html).toContain('aria-label="Browse writing"');
+  expect(many.html).toContain('<a href="/category/engineering" aria-current="page">');
 });
 
 test('rows are grouped by year, newest first', async () => {
@@ -50,6 +51,14 @@ test('rows are grouped by year, newest first', async () => {
   const y2025 = html.indexOf('id="year-2025"');
   expect(y2026).toBeGreaterThan(-1);
   expect(y2025).toBeGreaterThan(y2026);
+  const groups = html.split('<section class="listing-group"').slice(1);
+  expect(groups.length).toBe(2);
+  expect(groups[0]).toContain('id="year-2026"');
+  expect(groups[0]).toContain('/post/one');
+  expect(groups[0]).toContain('/post/three');
+  expect(groups[0]).not.toContain('/post/two');
+  expect(groups[1]).toContain('id="year-2025"');
+  expect(groups[1]).toContain('/post/two');
   expect(html.indexOf('/post/one')).toBeLessThan(html.indexOf('/post/three'));
   expect(html.indexOf('/post/three')).toBeLessThan(html.indexOf('/post/two'));
 });
@@ -67,6 +76,10 @@ test('the hackathons table has a caption, six scoped headers, the Result rule an
   expect(track).toContain('Track 1: Tokens');
   expect(html).toContain('aria-label="Watch the HealthForce demo"');
   expect(html).not.toContain('·');
+  const list = html.slice(html.indexOf('<ul class="ledger hack-list">'));
+  expect(list).toContain('<strong class="meta-strong">1st Place Winner</strong>');
+  expect(list).toContain('>Watch the demo</a>');
+  expect(list).toContain('aria-label="Watch the demo of HealthForce"');
 });
 
 test('a tag page title uses the topic name and counts posts', async () => {
@@ -78,6 +91,8 @@ test('a tag page title uses the topic name and counts posts', async () => {
   expect(html).toContain('All writing');
   const one = await renderPage(posts, '/tag/android');
   expect(one.html).toContain('2 posts on this topic.');
+  const spaced = await renderPage([{slug: 'sp', title: 'Spaced', date: '2026-02-01', tags: ['a b']}], '/tag/a%20b');
+  expect(spaced.html).toContain('href="https://blog.sudharsana.dev/tag/a%20b"');
   const single = await renderPage([posts[0]], '/tag/android');
   expect(single.html).toContain('1 post on this topic.');
 });
@@ -92,13 +107,15 @@ const BIO = 'Sudharsana Rajasekaran is a Staff Data Engineer who builds data pla
 test('about holds the exact copy, every ledger link and the privacy rows', async () => {
   const page = await renderPage(posts, '/about');
   expect(page.status).toBe(200);
-  const html = page.html.replace(/&#39;/g, "'");
+  const norm = (text: string) => text.replace(/&#39;|’/g, "'");
+  const full = norm(page.html);
+  const html = full.slice(full.indexOf('<main'), full.indexOf('</main>'));
   expect(html).toContain(INTRO);
   expect(html).toContain(FIRST_HAND);
   expect(html).toContain(BIO);
   expect(html).toContain('Short bio');
   for (const row of ABOUT_LEDGER) {
-    expect(html).toContain(`<dt>${row.label}</dt>`);
+    expect(html).toContain(`<dt>${norm(row.label)}</dt>`);
     for (const item of row.items) for (const part of item.parts) {
       if (typeof part === 'string') continue;
       const href = part.slug ? `/post/${part.slug}` : part.href!;
@@ -109,6 +126,13 @@ test('about holds the exact copy, every ledger link and the privacy rows', async
   for (const label of ['Google Analytics', "This site's own log", 'Likes and comments']) expect(html).toContain(`<dt>${label}</dt>`);
   expect(html).toContain('alt="Illustrated portrait of Sudharsana Rajasekaran"');
   expect(html).toContain('Analytics are off unless you allowed them. Turn on JavaScript to change this.');
+  expect(html).toContain('Only with your OK. IP addresses are anonymised.');
+  expect(html).toContain('A page counter without cookies, added by the network in front of this site. It loads on every visit.');
+  expect(html).toContain('A random ID and the name you choose are kept in this browser.');
+  expect(html).toContain('Set in Charis SIL, Sofia Sans, Sofia Sans Condensed, Sofia Sans Semi Condensed, Commit Mono and Tiro Tamil, all under the SIL Open Font License 1.1.');
+  expect(html).not.toContain('All five');
+  expect(html).toContain('As of December 2026.');
+  expect((html.match(/target="_blank" rel="noopener"/g) || []).length).toBeGreaterThanOrEqual(3);
 });
 
 test('about never names an employer', async () => {
@@ -125,6 +149,15 @@ test('404 for a hostile path is escaped and keeps its pinned strings', async () 
   expect(page.html).toContain('Page not found');
   expect(page.html).toContain('This dependency did not resolve.');
   expect(page.html).toContain('href="/#latest"');
+  expect(page.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+  expect(page.html).toContain('data-open-search hidden');
+});
+
+test('404 echoes the path without a trailing slash and keeps the canonical a valid URL', async () => {
+  const page = await renderPage(posts, '/post/missing');
+  expect(page.html).toContain('<code class="missing-path">/post/missing</code>');
+  const odd = await renderPage(posts, '/tag/100%25');
+  expect(odd.html).not.toMatch(/<link rel="canonical" href="[^"]*%(?![0-9A-Fa-f]{2})/);
 });
 
 test('404 lists at most five posts, newest first', async () => {

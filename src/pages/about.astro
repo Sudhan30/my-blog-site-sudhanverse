@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import LabelRows from '../components/LabelRows.astro';
+import {displayText} from '../lib/punctuation';
 import {ABOUT_LEDGER, HOSTING_NOTE, type AboutLink} from '../lib/site';
 
 const intro = "I'm Sudharsana Rajasekaran, a Staff Data Engineer. I build data platforms for a living. Outside of work I build things and write them up here: AI agents with hackathon teams, an Android app for private voice typing, and the cluster this blog is served through.";
@@ -18,7 +19,7 @@ const hrefOf = (link: AboutLink) => (link.slug ? `/post/${link.slug}` : link.hre
       <div class="register-side about-portrait-cell">
         <img class="about-portrait" src="/assets/images/author-portrait-400.jpg" width="200" height="200" alt="Illustrated portrait of Sudharsana Rajasekaran" />
       </div>
-      <p class="lead about-intro">{intro}</p>
+      <p class="lead about-intro">{displayText(intro)}</p>
       <p class="about-body">{firstHand}</p>
     </div>
 
@@ -50,7 +51,7 @@ const hrefOf = (link: AboutLink) => (link.slug ? `/post/${link.slug}` : link.hre
       <div class="register-offset"><h2 class="title-section" id="privacy-title">Privacy</h2></div>
       <LabelRows width="register" class="about-privacy">
         <div class="label-row"><dt>Google Analytics</dt><dd><span class="label-line">Only with your OK. IP addresses are anonymised.</span></dd></div>
-        <div class="label-row"><dt>This site's own log</dt><dd><span class="label-line">Only with your OK. Pages viewed, the referring page, links clicked, scroll depth, time on page, browser and window size, under a random ID stored in this browser.</span></dd></div>
+        <div class="label-row"><dt>{displayText("This site's own log")}</dt><dd><span class="label-line">Only with your OK. Pages viewed, the referring page, links clicked, scroll depth, time on page, browser and window size, under a random ID stored in this browser.</span></dd></div>
         <div class="label-row"><dt>Cloudflare Web Analytics</dt><dd><span class="label-line">A page counter without cookies, added by the network in front of this site. It loads on every visit.</span></dd></div>
         <div class="label-row"><dt>Likes and comments</dt><dd><span class="label-line">A random ID and the name you choose are kept in this browser.</span></dd></div>
       </LabelRows>
@@ -62,7 +63,7 @@ const hrefOf = (link: AboutLink) => (link.slug ? `/post/${link.slug}` : link.hre
 
     <section class="about-section register-offset" aria-labelledby="colophon-title">
       <h2 class="title-section" id="colophon-title">Colophon</h2>
-      <p class="about-body">Set in Charis SIL, Sofia Sans, Sofia Sans Condensed and Semi Condensed, Commit Mono and Tiro Tamil. All five typefaces are under the SIL Open Font License 1.1.</p>
+      <p class="about-body">Set in Charis SIL, Sofia Sans, Sofia Sans Condensed, Sofia Sans Semi Condensed, Commit Mono and Tiro Tamil, all under the SIL Open Font License 1.1.</p>
       <p class="about-body">Built with Astro.</p>
       <p class="about-body">{HOSTING_NOTE} As of December 2026.</p>
     </section>
@@ -81,7 +82,12 @@ const hrefOf = (link: AboutLink) => (link.slug ? `/post/${link.slug}` : link.hre
       button.textContent = on ? 'Turn analytics off' : 'Turn analytics on';
       button.hidden = false;
     };
-    button.addEventListener('click', () => consent.set(consent.get() === 'accepted' ? 'declined' : 'accepted'));
+    button.addEventListener('click', () => {
+      history.replaceState(null, '', '#privacy');
+      consent.set(consent.get() === 'accepted' ? 'declined' : 'accepted');
+    });
+    for (const id of ['cookie-accept', 'cookie-decline']) document.getElementById(id)?.addEventListener('click', () => setTimeout(render, 0));
+    window.addEventListener('storage', event => { if (event.key === 'cookieConsent') render(); });
     render();
   }
 </script>

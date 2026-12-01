@@ -60,12 +60,12 @@ const entries = posts.map(post => {
         <div class="ledger-body">
           <a class="link-list hack-build-link" href={`/post/${entry.post.slug}`}><span class="ledger-title">{displayText(entry.post.title)}</span></a>
           {entry.post.excerpt && <span class="ledger-summary">{displayText(entry.post.excerpt)}</span>}
-          <p class="meta-line hack-meta">
+          {(entry.event || entry.result.length > 0 || entry.demo) && <p class="meta-line hack-meta">
             {[{text: entry.event, strong: false}, {text: entry.result.join(', '), strong: true}].filter(part => part.text).map((part, i) => (
               <>{i > 0 && ', '}{part.strong ? <strong class="meta-strong">{part.text}</strong> : <span>{part.text}</span>}</>
             ))}
-            {entry.demo && <>{(entry.event || entry.result.length > 0) && ', '}<a class="link-action in-text" href={entry.demo} aria-label={`Watch the ${entry.build} demo`}>Watch the demo</a></>}
-          </p>
+            {entry.demo && <>{(entry.event || entry.result.length > 0) && ', '}<a class="link-action in-text" href={entry.demo} aria-label={`Watch the demo of ${entry.build}`}>Watch the demo</a></>}
+          </p>}
         </div>
       </div>
     </li>
