@@ -1,23 +1,26 @@
 ---
-// The hackathon builds twice: a real table from 720px, ledger rows below it. CSS shows one
+// The hackathon builds twice: a real table from 1024px, ledger rows below it. CSS shows one
 // of the two, so assistive technology reads one. Result and Track follow the spec: a badge that
 // names a placing is the Result; any other badge joins the rest of the event under Track or entry.
-import {dateIso, dateShort} from '../../lib/format';
-import {isResultBadge, splitLines} from '../../lib/facts';
-import {displayText} from '../../lib/punctuation';
+import {dateIso, dateShort, summaryText} from '../../lib/format';
+import {isRedundantBadge, isResultBadge, splitLines} from '../../lib/facts';
+import {displayText, smartPunctuation} from '../../lib/punctuation';
 interface Row {slug: string; title: string; date: string; excerpt?: string; event?: string; badge?: string; video?: string}
 interface Props {posts: Row[]}
 const {posts} = Astro.props;
 const entries = posts.map(post => {
   const parts = post.event ? splitLines(post.event) : [];
   const result = isResultBadge(post.badge) ? splitLines(post.badge as string) : [];
-  const other = post.badge && !isResultBadge(post.badge) ? splitLines(post.badge) : [];
+  // A badge that only repeats the Track is not printed twice.
+  const trackText = parts.slice(1).join(' ');
+  const other = post.badge && !isResultBadge(post.badge) && !isRedundantBadge(post.badge, trackText) ? splitLines(post.badge) : [];
   return {
     post,
     event: parts[0] || '',
     track: [...parts.slice(1), ...other],
     result,
     build: post.title.split(':')[0].trim(),
+    excerpt: post.excerpt ? smartPunctuation(post.excerpt) : '',
     demo: post.video ? `/post/${post.slug}#recording` : '',
   };
 });
@@ -40,10 +43,10 @@ const entries = posts.map(post => {
         <tr>
           <td class="hack-date"><time datetime={dateIso(entry.post.date)}>{dateShort(entry.post.date)}</time></td>
           <td>{entry.event}</td>
-          <td>
+          <th scope="row">
             <a class="link-list hack-build-link" href={`/post/${entry.post.slug}`}><span class="ledger-title hack-build-title">{displayText(entry.post.title)}</span></a>
-            {entry.post.excerpt && <p class="text-small hack-summary">{displayText(entry.post.excerpt)}</p>}
-          </td>
+            {entry.excerpt && <p class="text-small hack-summary">{summaryText(entry.excerpt, 72)}</p>}
+          </th>
           <td>{entry.track.map(line => <span class="hack-line">{line}</span>)}</td>
           <td class="hack-result">{entry.result.map(line => <span class="hack-line">{line}</span>)}</td>
           <td>{entry.demo && <a class="link-action" href={entry.demo} aria-label={`Watch the ${entry.build} demo`}>Watch</a>}</td>
@@ -59,7 +62,7 @@ const entries = posts.map(post => {
         <time class="ledger-date" datetime={dateIso(entry.post.date)}>{dateShort(entry.post.date)}</time>
         <div class="ledger-body">
           <a class="link-list hack-build-link" href={`/post/${entry.post.slug}`}><span class="ledger-title">{displayText(entry.post.title)}</span></a>
-          {entry.post.excerpt && <span class="ledger-summary">{displayText(entry.post.excerpt)}</span>}
+          {entry.excerpt && <span class="ledger-summary">{summaryText(entry.excerpt, 140)}</span>}
           {(entry.event || entry.result.length > 0 || entry.demo) && <p class="meta-line hack-meta">
             {[{text: entry.event, strong: false}, {text: entry.result.join(', '), strong: true}].filter(part => part.text).map((part, i) => (
               <>{i > 0 && ', '}{part.strong ? <strong class="meta-strong">{part.text}</strong> : <span>{part.text}</span>}</>
