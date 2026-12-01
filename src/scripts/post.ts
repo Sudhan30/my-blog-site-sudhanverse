@@ -33,7 +33,7 @@ content?.querySelectorAll('figure.code-block, pre').forEach(node => {
   btn.addEventListener('click', async () => {
     const code = pre.querySelector('code');
     try {
-      await navigator.clipboard.writeText(code ? code.innerText : pre.innerText);
+      await navigator.clipboard.writeText(code ? (code as HTMLElement).innerText : (pre as HTMLElement).innerText);
       btn.textContent = 'Copied';
       btn.dataset.copied = 'true';
       setTimeout(() => {

@@ -1,0 +1,25 @@
+/* Legacy PostRow fallback (for tag pages) */
+.post-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-border); width: 100%; }
+.post-row { border-bottom: 1px solid var(--color-border); }
+.post-row-link { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); gap: 8px 32px; align-items: start; padding: 22px 0; }
+.card-meta { display: flex; flex-direction: column; gap: 4px; font: 500 13px var(--font-family-code); color: var(--muted); }
+.row-category { color: var(--color-accent); font: 600 0.74rem var(--font-family-code); text-transform: uppercase; letter-spacing: 0.04em; }
+.post-row-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.post-row-title-line { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.card-title { margin: 0; font-family: var(--font-family-display); font-size: 1.35rem; line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; }
+.post-row-link:hover .card-title { color: var(--color-accent); }
+.card-excerpt { margin: 0; max-width: 68ch; color: var(--color-text-secondary); font-size: 15px; line-height: 1.6; }
+.post-row-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+
+/* ---------- Listing & Category Pages ---------- */
+.page { padding-top: 40px; }
+.page-head { margin-bottom: 32px; }
+.page-title { margin: 16px 0 0; font-family: var(--font-family-display); font-size: clamp(2rem, 4.5vw, 2.85rem); line-height: 1.08; letter-spacing: -0.04em; font-weight: 800; }
+.page-lede { margin: 12px 0 0; max-width: 62ch; color: var(--color-text-secondary); font-size: 1.05rem; }
+.tag-name { color: var(--color-accent); }
+.empty { padding: 48px 0; }
+
+
+@media (max-width: 639px) {
+  .post-row-link { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}

@@ -1,0 +1,57 @@
+.cmd-palette {
+  display: flex; flex-direction: column;
+  background: var(--color-background-card);
+  color: var(--color-text-primary);
+  border-radius: 12px;
+}
+.cmd-input-row { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--color-border); }
+.cmd-search-icon { color: var(--muted); }
+.cmd-input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--color-text-primary); font: 400 15px var(--font-family-body); outline: none; }
+.cmd-list { max-height: 360px; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+.cmd-item { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 8px; transition: background 0.12s; }
+.cmd-item:hover, .cmd-item.is-active { background: var(--color-accent-muted); }
+.cmd-item.is-active .cmd-item-title { color: var(--color-accent); }
+.cmd-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cmd-item-title { font-weight: 600; font-size: 14px; color: var(--color-text-primary); }
+.cmd-item-meta { font: 500 12px var(--font-family-code); color: var(--muted); white-space: nowrap; }
+.cmd-item-sub { margin: 0; font-size: 13px; color: var(--color-text-secondary); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.cmd-empty { margin: 0; padding: 24px 12px; text-align: center; font-size: 14px; color: var(--muted); }
+.cmd-footer { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-top: 1px solid var(--color-border); font-size: 12px; color: var(--muted); }
+
+/* Comments */
+.comments { margin-top: 56px; }
+.comments-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.comments-head h2 { margin: 0; font-family: var(--font-family-display); font-size: 1.35rem; letter-spacing: -0.02em; font-weight: 700; }
+.comments-count { color: var(--muted); font-weight: 400; }
+.comment-summary { margin-bottom: 20px; padding: 16px 18px; border: 1px solid var(--eng-indigo-border); border-radius: 12px; background: var(--color-accent-muted); }
+.comment-summary p { margin: 0; }
+.comment-summary-label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--color-accent); }
+.comment-summary-text { margin-top: 8px !important; font-size: 15px; }
+.comment-summary-meta { margin-top: 8px !important; font-size: 12px; color: var(--muted); }
+.comment-form { display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-background-surface); }
+.comment-form-actions, .feedback-actions { display: flex; justify-content: flex-end; align-items: center; gap: 16px; }
+.comment-list { margin-top: 8px; }
+.comment { padding: 18px 0; border-bottom: 1px solid var(--color-border); }
+.comment-meta { display: flex; align-items: center; gap: 10px; }
+.comment-avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--color-background-muted); font-size: 11px; font-weight: 600; color: var(--color-text-secondary); }
+.comment-author { font-weight: 500; font-size: 14px; }
+.comment-date { font-size: 13px; color: var(--muted); }
+.comment-like { margin-left: auto; }
+.comment-text { margin: 8px 0 0 38px; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-empty { padding: 28px 0; color: var(--muted); font-size: 15px; }
+.comment-pages { display: flex; justify-content: center; margin-top: 20px; }
+.feedback-form { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 16px; }
+.feedback-actions { justify-content: space-between; }
+.feedback-actions .form-note { margin: 0; }
+
+
+@media (max-width: 639px) {
+  .comment-text { margin-left: 0; }
+}
+
+/* Kept last on purpose: this rule originally came after every other rule in site.css and
+   it overrides the padding of `.page` (a container too) on phones. Moving it earlier would
+   change pixels. The container rewrite in base.css replaces it. */
+@media (max-width: 639px) {
+  .container { padding: 0 16px; }
+}
