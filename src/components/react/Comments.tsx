@@ -1,12 +1,12 @@
-import {useCallback, useEffect, useId, useRef, useState, type FormEvent} from 'react';
+import {useCallback, useEffect, useId, useRef, useState, type FocusEvent, type FormEvent} from 'react';
 import {Button} from '@astryxdesign/core/Button';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {Shell} from './Shell';
 import {TextButton} from './TextButton';
-import {getClientId, peekClientId, previousNames, rememberName, resolveDisplayName, storage, timeAgo} from './client';
+import {getClientId, peekClientId, peekDisplayName, previousNames, rememberName, resolveDisplayName, storage, timeAgo} from './client';
 import {setCommentCount} from './engagement';
-import {EMPTY_COMMENT, EMPTY_LINE, LOAD_ERROR, PER_PAGE, SORTS, SUMMARY_TITLE, pageLabel, postError, showThreadControls, summaryMeta, type PostError, type Sort} from './thread';
+import {EMPTY_COMMENT, EMPTY_LINE, LOAD_ERROR, NAME_HINT, PER_PAGE, SORTS, SUMMARY_TITLE, pageLabel, postError, showThreadControls, summaryMeta, type PostError, type Sort} from './thread';
 
 type Comment = {id: number; display_name?: string; content?: string; created_at: string; like_count?: number; user_liked?: boolean};
 type Page = {page: number; total: number; totalPages: number};
@@ -73,11 +73,26 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
   useEffect(() => {
     load(1, 'recent');
     loadSummary();
-    resolveDisplayName().then(n => {
-      setAlias(n);
-      setName(n);
-    });
+    // A stored name shows at once. A new one is asked for only when the reader starts a comment.
+    const saved = peekDisplayName();
+    if (saved) {
+      setAlias(saved);
+      setName(saved);
+    }
   }, [load, loadSummary]);
+
+  // The alias of a reader who starts a comment. Overlapping calls share one request.
+  const ensureName = useCallback(async (): Promise<string> => {
+    const n = await resolveDisplayName();
+    setAlias(n);
+    setName(current => current || n);
+    return n;
+  }, []);
+
+  const startComment = (ev: FocusEvent<HTMLFormElement>) => {
+    const field = (ev.target as unknown as HTMLInputElement).name;
+    if (field === 'name' || field === 'comment') void ensureName();
+  };
 
   // A failed load must be seen: bring its line into the window (usually it already is).
   useEffect(() => {
@@ -131,10 +146,10 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
       return;
     }
     const custom = name.trim();
-    const finalName = custom || alias || 'Anonymous';
-    setBusy(true);
+        setBusy(true);
     setError(null);
     try {
+      const finalName = custom || alias || (await ensureName()) || 'Anonymous';
       const res = await fetch(`${base}/comments`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -204,11 +219,12 @@ export default function Comments({slug, initialCount}: {slug: string; initialCou
 
         {empty && <p className="comments-empty text-small">{EMPTY_LINE}</p>}
 
-        <form className="comment-form" onSubmit={submit} noValidate>
+        <form className="comment-form" onSubmit={submit} onFocus={startComment} noValidate>
           <TextInput
             ref={nameRef}
             label="Name"
-            description={alias ? `Posting as ${alias}. Change it here if you like.` : undefined}
+            placeholder="Name"
+            description={alias ? `Posting as ${alias}. Change it here if you like.` : NAME_HINT}
             htmlName="name"
             autoComplete="nickname"
             value={name}

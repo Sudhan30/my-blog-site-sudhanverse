@@ -39,3 +39,6 @@ export function postError(status: number | null): PostError {
   if (status === 409) return {text: 'That name is already used by another reader. Choose a different name.', field: 'name'};
   return {text: 'The comment was not posted. Check your connection and try again.', field: null};
 }
+
+/** The hint under the name field before a name is picked. */
+export const NAME_HINT = 'Leave it empty and a name is picked for you.';

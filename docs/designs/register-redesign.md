@@ -471,3 +471,5 @@ Each is 16 by 9, 2400px wide at most, screens with a 1px border and 28px corner 
 * Key facts use the stacked label rows (a lead is the label, each value line prints on its own line with its first letter in upper case); items without a lead follow as one plain list. This replaces the run in a sentence.
 * The search match tint is a mix of the accent, not a second hue. Ledger titles are capped at the reading measure on every page.
 * The hackathons table has one Entry column (result first, then track and entry lines), so no row shows an empty cell.
+* The home author box carries the name and role with a Writes row and an Elsewhere row, in the Selected work grammar (design finish review).
+* A display name is generated only when a reader starts a comment.

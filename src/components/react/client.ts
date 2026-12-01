@@ -58,11 +58,27 @@ export function rememberName(name: string) {
 const ADJECTIVES = ['Swift', 'Clever', 'Brave', 'Silent', 'Noble', 'Wild', 'Cosmic', 'Ancient', 'Mystic', 'Golden', 'Silver', 'Crystal', 'Thunder', 'Shadow', 'Lunar', 'Solar', 'Arctic', 'Tropical', 'Desert', 'Ocean', 'Forest', 'Mountain', 'Storm', 'Blazing', 'Frozen', 'Radiant', 'Nimble', 'Fierce', 'Gentle', 'Majestic'];
 const ANIMALS = ['Fox', 'Owl', 'Bear', 'Wolf', 'Hawk', 'Lynx', 'Deer', 'Seal', 'Puma', 'Crow', 'Orca', 'Ibis', 'Wren', 'Dove', 'Hare', 'Newt', 'Frog', 'Moth', 'Pike', 'Swan', 'Koala', 'Panda', 'Otter', 'Eagle', 'Raven', 'Bison', 'Cobra', 'Finch', 'Crane', 'Viper', 'Tiger', 'Lion', 'Leopard', 'Cheetah', 'Jaguar', 'Panther', 'Falcon', 'Sparrow', 'Robin', 'Dolphin', 'Whale', 'Shark', 'Penguin', 'Albatross', 'Pelican', 'Heron', 'Stork', 'Phoenix', 'Dragon', 'Griffin', 'Pegasus'];
 
-/** The reader's alias: saved one, else one from the server's local model, else a random one. */
-export async function resolveDisplayName(): Promise<string> {
-  const saved = read('blog-display-name');
-  if (saved) return saved;
+/** The stored alias, or '' when this browser has none. Never asks the server. */
+export function peekDisplayName(): string {
+  return read('blog-display-name') || '';
+}
 
+let pendingName: Promise<string> | null = null;
+
+/**
+ * The reader's alias: saved one, else one from the server's local model, else a random one.
+ * Call it only when the reader starts a comment. Calls that overlap share one request.
+ */
+export function resolveDisplayName(): Promise<string> {
+  const saved = peekDisplayName();
+  if (saved) return Promise.resolve(saved);
+  pendingName ??= generateDisplayName().finally(() => {
+    pendingName = null;
+  });
+  return pendingName;
+}
+
+async function generateDisplayName(): Promise<string> {
   let name = '';
   try {
     const res = await fetch('/api/generate-name', {signal: AbortSignal.timeout(8000)});

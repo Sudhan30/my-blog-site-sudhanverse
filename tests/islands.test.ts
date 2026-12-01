@@ -27,7 +27,7 @@ import Feedback from '../src/components/react/Feedback';
 import Newsletter from '../src/components/react/Newsletter';
 import PostActions from '../src/components/react/PostActions';
 import {isApplePlatform} from '../src/components/react/search';
-import {getClientId, peekClientId} from '../src/components/react/client';
+import {getClientId, peekClientId, peekDisplayName, resolveDisplayName} from '../src/components/react/client';
 import {renderRealPages} from './helpers';
 
 const entry = (over: Partial<SearchEntry> & {slug: string}): SearchEntry => ({
@@ -398,4 +398,53 @@ test('a bad newsletter address moves focus to the field, and dialogs hand focus 
     expect(source).toContain('rememberFocus()');
     expect(source).toContain('restoreFocus.current()');
   }
+});
+
+test('a display name is asked for only when a reader starts a comment', async () => {
+  const savedStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const savedFetch = globalThis.fetch;
+  const store = new Map<string, string>();
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v)},
+  });
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls++;
+    await new Promise(done => setTimeout(done, 10));
+    return new Response(JSON.stringify({name: 'Quiet-Heron-00001'}));
+  }) as typeof fetch;
+  try {
+    // Peeking never asks and never stores.
+    expect(peekDisplayName()).toBe('');
+    expect(calls).toBe(0);
+    expect(store.has('blog-display-name')).toBe(false);
+    // Focus and submit can overlap: one request, one stored name.
+    const [a, b] = await Promise.all([resolveDisplayName(), resolveDisplayName()]);
+    expect([a, b]).toEqual(['Quiet-Heron-00001', 'Quiet-Heron-00001']);
+    expect(calls).toBe(1);
+    expect(store.get('blog-display-name')).toBe('Quiet-Heron-00001');
+    // A stored name needs no request.
+    expect(peekDisplayName()).toBe('Quiet-Heron-00001');
+    expect(await resolveDisplayName()).toBe('Quiet-Heron-00001');
+    expect(calls).toBe(1);
+  } finally {
+    globalThis.fetch = savedFetch;
+    if (savedStorage) Object.defineProperty(globalThis, 'localStorage', savedStorage);
+    else delete (globalThis as {localStorage?: unknown}).localStorage;
+  }
+});
+
+test('the comment form starts with an empty Name field, a hint, and no name request in the markup', async () => {
+  const html = renderToStaticMarkup(createElement(Comments, {slug: 'a', initialCount: 0}));
+  expect(html).toContain('placeholder="Name"');
+  expect(html).toContain('Leave it empty and a name is picked for you.');
+  expect(html).not.toContain('Posting as');
+  const source = await readFile('src/components/react/Comments.tsx', 'utf8');
+  // Mounting only reads the stored name; the server is asked on focus or submit.
+  const mount = source.slice(source.indexOf('useEffect(() => {'), source.indexOf('// The alias of a reader'));
+  expect(mount).toContain('peekDisplayName()');
+  expect(mount).not.toContain('resolveDisplayName');
+  expect(source).toContain("field === 'name' || field === 'comment'");
+  expect(source).toContain('await ensureName()');
 });
