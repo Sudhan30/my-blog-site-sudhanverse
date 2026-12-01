@@ -143,18 +143,22 @@ const hasPosts = index.posts.length > 0;
       </section>
 
       <section class="closing-box" aria-labelledby="email-title">
-        <h2 class="title-sub" id="email-title">New posts by email</h2>
+        <h2 class="title-sub closing-title" id="email-title">New posts by email</h2>
         <p class="text-small closing-text">A short email when a new post is published.</p>
         <div class="closing-newsletter"><Newsletter client:idle /></div>
         {topics.length > 0 && (
-          <div class="text-small topics-line" id="topics">
-            <span>Browse by topic:</span>{" "}
-            <ul class="inline-list">
-              {topTopics.map(tag => <li><a class="link-inline" href={topicHref(tag)}>{topicName(tag)}</a></li>)}
-            </ul>
-          </div>
+          <LabelRows width="label" layout="side" class="closing-rows closing-rows-end">
+            <div class="label-row" id="topics">
+              <dt>Topics</dt>
+              <dd>
+                <ul class="inline-list topics-line">
+                  {topTopics.map(tag => <li><a class="link-inline" href={topicHref(tag)}>{topicName(tag)}</a></li>)}
+                </ul>
+              </dd>
+            </div>
+          </LabelRows>
         )}
-        {moreTopics.length > 0 && (
+        {topics.length > 0 && moreTopics.length > 0 && (
           <details class="topics-more">
             <summary class="topics-summary">All {topics.length} topics</summary>
             <ul class="inline-list topics-rest">

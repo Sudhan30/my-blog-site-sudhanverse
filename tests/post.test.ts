@@ -1,4 +1,5 @@
 import {expect, test} from 'bun:test';
+import {readFileSync} from 'node:fs';
 import {renderMarkdown} from '../server/lib/markdown';
 import {renderPages, renderRealPages} from './helpers';
 
@@ -207,6 +208,8 @@ test('key facts: keyless items follow the rows as one plain list', async () => {
   const only = await renderPage([{slug: 'kf4', highlights: ['Just a sentence']}], '/post/kf4');
   expect(only.html).toContain('<li>Just a sentence</li>');
   expect(only.html).not.toContain('keyfacts-rows');
+  const css = readFileSync(new URL('../src/styles/post.css', import.meta.url), 'utf8');
+  expect(css.match(/\.keyfacts-list \{[^}]*\}/)?.[0] ?? '').toMatch(/list-style:\s*disc/);
 });
 
 test('the standfirst goes through smartPunctuation', async () => {
