@@ -26,7 +26,7 @@ import Icon from '../components/Icon.astro';
 import Feedback from '../components/react/Feedback.tsx';
 import CommandSearch, {type SearchEntry} from '../components/react/CommandSearch.tsx';
 import {CATEGORY_META, getPostIndex} from '../../server/lib/posts';
-import {AUTHOR, COLOPHON_FONTS, COLOPHON_POST, HOSTING_NOTE, PERSON, SITE_NAME, SITE_URL, SOCIAL, TAGLINE} from '../lib/site';
+import {AUTHOR, COLOPHON_FONTS, COLOPHON_POST, HOME_DESCRIPTION, HOSTING_NOTE, PERSON, SITE_NAME, SITE_URL, SOCIAL, TAGLINE} from '../lib/site';
 import {readingMinutes} from '../lib/format';
 
 interface Props {
@@ -48,11 +48,14 @@ const safeJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
 const blogLd = safeJson({
   '@context': 'https://schema.org',
   '@type': 'Blog',
-  name: TAGLINE,
-  description,
+  name: SITE_NAME,
+  description: HOME_DESCRIPTION,
   url: SITE_URL,
   author: PERSON,
 });
+// The default share card is used when a page has no cover or the cover is an svg (link previews do not show svg).
+const useDefaultCard = !ogImage || /\.svg(\?|#|$)/i.test(ogImage);
+const shareImage = useDefaultCard ? SITE_URL + '/og-2026-12.png' : ogImage;
 const postIndex = await getPostIndex();
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 let postSlug = '';
@@ -149,13 +152,15 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
     <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={SITE_NAME} />
-    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta property="og:image" content={shareImage} />
+    {useDefaultCard && <meta property="og:image:width" content="1200" />}
+    {useDefaultCard && <meta property="og:image:height" content="630" />}
     <meta property="og:locale" content="en_US" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
-    {ogImage && <meta name="twitter:image" content={ogImage} />}
+    <meta name="twitter:image" content={shareImage} />
 
     <link rel="preload" as="font" type="font/woff2" href={charisUrl} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={displayUrl} crossorigin />
@@ -374,7 +379,7 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
           </ul>
           <div class="menu-extras">
             <a href="/rss.xml" class="menu-extra"><Icon name="rss" /> RSS feed</a>
-            <button type="button" class="menu-extra" id="theme-toggle-menu" aria-label="Toggle light and dark theme">
+            <button type="button" class="menu-extra" id="theme-toggle-menu" aria-label="Dark theme" aria-pressed="false">
               <Icon name="sun" class="icon sun-icon" /><Icon name="moon" class="icon moon-icon" /> Theme
             </button>
           </div>
@@ -383,7 +388,7 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
         <div class="header-actions">
           <CommandSearch client:idle items={searchItems} />
           <a href="/rss.xml" class="icon-btn header-wide" aria-label="RSS feed" title="RSS feed"><Icon name="rss" /></a>
-          <button type="button" class="icon-btn header-wide" id="theme-toggle" aria-label="Toggle light and dark theme">
+          <button type="button" class="icon-btn header-wide" id="theme-toggle" aria-label="Dark theme" aria-pressed="false">
             <Icon name="sun" class="icon sun-icon" /><Icon name="moon" class="icon moon-icon" />
           </button>
           <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="main-nav">

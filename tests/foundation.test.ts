@@ -350,3 +350,44 @@ test('the shared helper renders the real posts', async () => {
   const pages = await renderRealPages(['/']);
   expect(pages['/'].status).toBe(200);
 });
+
+const DEFAULT_CARD = 'https://blog.sudharsana.dev/og-2026-12.png';
+const metaOf = (html: string, attr: string, name: string) => html.match(new RegExp(`<meta ${attr}="${name}" content="([^"]*)"`))?.[1];
+
+test('pages without a raster cover use the default share card with its size', async () => {
+  const pages = await fetchPages(['/', '/category/engineering', '/about', '/post/svgy', '/post/rastery'], false, [
+    {slug: 'svgy', cover: '/assets/images/x.svg'},
+    {slug: 'rastery', cover: '/assets/images/x.png'},
+  ]);
+  for (const path of ['/', '/category/engineering', '/about', '/post/svgy']) {
+    const {html} = pages[path];
+    expect(metaOf(html, 'property', 'og:image'), path).toBe(DEFAULT_CARD);
+    expect(metaOf(html, 'name', 'twitter:image'), path).toBe(DEFAULT_CARD);
+    expect(metaOf(html, 'property', 'og:image:width'), path).toBe('1200');
+    expect(metaOf(html, 'property', 'og:image:height'), path).toBe('630');
+  }
+  const own = pages['/post/rastery'].html;
+  expect(metaOf(own, 'property', 'og:image')).toBe('https://blog.sudharsana.dev/assets/images/x.png');
+  expect(metaOf(own, 'name', 'twitter:image')).toBe('https://blog.sudharsana.dev/assets/images/x.png');
+  expect(own).not.toContain('og:image:width');
+});
+
+test('the Blog structured data names the site and describes the home page on every page', async () => {
+  const pages = await fetchPages(['/', '/about', '/post/note']);
+  for (const [path, {html}] of Object.entries(pages)) {
+    const blog = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
+      .map(m => JSON.parse(m[1]))
+      .find(block => block['@type'] === 'Blog');
+    expect(blog.name, path).toBe('Sudharsana Rajasekaran, Engineering Blog');
+    expect(blog.description, path).toStartWith('Build logs by Sudharsana Rajasekaran, Staff Data Engineer');
+  }
+});
+
+test('both theme toggles are named Dark theme and carry aria-pressed', async () => {
+  const {html} = await fetchHome();
+  for (const id of ['theme-toggle', 'theme-toggle-menu']) {
+    const tag = html.match(new RegExp(`<button[^>]*id="${id}"[^>]*>`))?.[0] ?? '';
+    expect(tag, id).toContain('aria-label="Dark theme"');
+    expect(tag, id).toContain('aria-pressed="false"');
+  }
+});

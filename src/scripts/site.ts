@@ -2,6 +2,15 @@
 
 const root = document.documentElement;
 
+// Both toggles report whether the dark theme is on. The boot script fires blog-theme on load and on a system change.
+const themeButtons = ['theme-toggle', 'theme-toggle-menu'].map(id => document.getElementById(id));
+const syncPressed = () => {
+  const dark = root.getAttribute('data-theme') === 'dark';
+  themeButtons.forEach(button => button?.setAttribute('aria-pressed', String(dark)));
+};
+window.addEventListener('blog-theme', syncPressed);
+syncPressed();
+
 // Theme toggle: an explicit choice is remembered; otherwise the system setting wins.
 const toggleTheme = () => {
   const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
