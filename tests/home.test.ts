@@ -25,6 +25,7 @@ test('Selected work links the right posts, label and name, and the foot line lin
     expect(box).toContain(`<dt>${row.label}</dt>`);
     expect(box).toContain(`<a class="link-action in-text" href="/post/${row.slug}">${row.name}</a>`);
   }
+  expect(box).toContain('Anthropic\u00a0×\u00a0Snowflake');
   expect(box).toContain('All 4 posts');
   expect(box).toContain('href="#latest"');
   expect(box.replace(/href="[^"]*"/g, '')).not.toMatch(/#\w/);
@@ -40,7 +41,7 @@ test('Selected work skips rows that do not resolve, keeps the heading, and is ab
   const bare = none.html.match(/<aside class="hero-box"[\s\S]*?<\/aside>/)?.[0] ?? '';
   expect(bare).toContain('Selected work');
   expect(bare).not.toContain('label-row');
-  expect(bare).toContain('1 post');
+  expect(bare).toContain('<a class="link-action" href="#latest">1 post</a>');
 
   const empty = await renderPage([], '/');
   expect(empty.status).toBe(200);
@@ -160,7 +161,8 @@ test('a selected category tab is current and the filter form keeps the hidden ca
   expect(form).toContain('name="q"');
   expect(form).toContain('maxlength="160"');
   expect(form).toContain('type="search"');
-  expect(form).toContain('<label class="visually-hidden" for="archive-search">');
+  expect(form).toContain('<label class="visually-hidden" for="archive-search">Search titles and topics</label>');
+  expect(form).toContain('placeholder="Search titles and topics"');
   expect(form).toContain('>Filter</button>');
   expect(html).toContain('<section class="archive" id="latest" aria-labelledby="archive-title">');
   expect(html).toContain('<h2 class="title-section" id="archive-title">Writing</h2>');
@@ -171,10 +173,10 @@ test('result lines keep the pinned strings and the query is escaped', async () =
   const pages = await renderPages(posts, ['/?q=agent', '/?q=nothing', '/?category=engineering&q=agent', '/?q=%22%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E', '/?q=%E0%A4%A']);
   expect(pages['/?q=agent'].html).toContain('1 article matching');
   expect(pages['/?q=agent'].html).toContain('name="robots" content="noindex, follow"');
-  expect(pages['/?q=agent'].html).toContain('href="/#latest">Clear search');
+  expect(pages['/?q=agent'].html).toContain('<a class="link-action in-text" href="/#latest">Clear search</a>');
   expect(pages['/?category=engineering&q=agent'].html).toContain('href="/?category=engineering#latest">Clear search');
   expect(pages['/?q=nothing'].html).toContain('No articles matching');
-  expect(pages['/?q=nothing'].html).toContain('class="empty-note');
+  expect(pages['/?q=nothing'].html).toMatch(/<p class="empty-note[^"]*">Try fewer words or another category\.<\/p>/);
   expect(pages['/?q=nothing'].html).not.toContain('class="card"');
   const hostile = pages['/?q=%22%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E'];
   expect(hostile.status).toBe(200);
@@ -269,9 +271,9 @@ test('the real home page shows the four Selected work rows and links no empty ca
 
 test('nothing sits above the hero h1 or the featured title, and frontmatter separators are never printed', async () => {
   const {html} = await renderPage([{slug: 'feat', featured: true, badge: 'Squad 7 · BigQuery', highlights: ['Scale: 1 · 2 · 3']}], '/');
-  expect(html).toMatch(/<div class="hero-copy">\s*<h1 /);
+  expect(html).toMatch(/<section class="hero" aria-labelledby="hero-title">\s*<div class="hero-copy">\s*<h1 /);
   const box = html.match(/<section class="feature-story"[\s\S]*?<\/section>/)?.[0] ?? '';
-  expect(box).toMatch(/<div class="feature-copy">\s*<h2 class="feature-title"/);
+  expect(box).toMatch(/^<section class="feature-story" aria-labelledby="feature-title">\s*<div class="feature-box">\s*<div class="feature-copy">\s*<h2 class="feature-title"/);
   expect(box).not.toContain('·');
   expect(box).toContain('<span>Squad 7</span>, <span>BigQuery</span>');
   expect(box).toContain('<li>Scale: 1, 2, 3</li>');
