@@ -82,12 +82,17 @@ const hrefOf = (link: AboutLink) => (link.slug ? `/post/${link.slug}` : link.hre
       button.textContent = on ? 'Turn analytics off' : 'Turn analytics on';
       button.hidden = false;
     };
-    button.addEventListener('click', () => {
-      history.replaceState(null, '', '#privacy');
+    button.addEventListener('click', event => {
+      // The page reloads. For a keyboard press (detail 0) the history state survives the reload and puts focus back on this button.
+      history.replaceState(event.detail === 0 ? {analyticsToggle: true} : null, '', '#privacy');
       consent.set(consent.get() === 'accepted' ? 'declined' : 'accepted');
     });
     for (const id of ['cookie-accept', 'cookie-decline']) document.getElementById(id)?.addEventListener('click', () => setTimeout(render, 0));
     window.addEventListener('storage', event => { if (event.key === 'cookieConsent') render(); });
     render();
+    if (history.state && history.state.analyticsToggle) {
+      history.replaceState(null, '', '#privacy');
+      button.focus();
+    }
   }
 </script>
