@@ -32,7 +32,7 @@ function renderBabbleScribeWidget(): string {
   return `
     <section class="interactive-lab" id="babblescribe-lab" aria-labelledby="babblescribe-lab-title">
       <h2 class="title-sub lab-title" id="babblescribe-lab-title">Try BabbleScribe’s cleanup and routing</h2>
-      <p class="lab-lead">Try a dictation with a spoken correction, then change the network to see where your voice goes.</p>
+      <p class="lab-lead">Pick a dictation with a spoken correction, then change the network to see where your voice goes.</p>
 
       <div class="lab-tabs" role="tablist" aria-label="BabbleScribe playground modes">
         <button type="button" class="lab-tab active" role="tab" id="bf-tab-correction" aria-selected="true" aria-controls="bf-panel-correction" data-bf-tab="correction">Self-correction verifier (62/63)</button>
@@ -42,7 +42,7 @@ function renderBabbleScribeWidget(): string {
       <div class="lab-panel active" role="tabpanel" id="bf-panel-correction" aria-labelledby="bf-tab-correction" data-bf-panel="correction">
         <p class="lab-note">Tap a real dictation below to watch how BabbleScribe’s updated cleanup instructions and shape-aware negation guardrail handle mid sentence corrections without losing true negations.</p>
 
-        <div class="lab-choices" role="group" aria-label="Dictation test cases">
+        <div class="lab-choices lab-choices-pairs" role="group" aria-label="Dictation test cases">
           <button type="button" class="btn btn-secondary lab-choice active" aria-pressed="true" data-bf-case="0">
             <span class="lab-choice-name">Number repair</span>
             <span class="lab-choice-sample">“20 minutes? No, no. 10 minutes.”</span>
@@ -83,8 +83,8 @@ function renderBabbleScribeWidget(): string {
         </div>
       </div>
 
-      <div class="lab-panel" role="tabpanel" id="bf-panel-routing" aria-labelledby="bf-tab-routing" data-bf-panel="routing" hidden>
-        <p class="lab-note">Simulate network conditions or turn on the hardware-enforced privacy switch, <strong>“Phone &amp; my server only”</strong>, to see how BabbleScribe routes your voice across providers.</p>
+      <div class="lab-panel" role="tabpanel" id="bf-panel-routing" aria-labelledby="bf-tab-routing" data-bf-panel="routing">
+        <p class="lab-note">Simulate network conditions or turn on the hardware-enforced privacy switch, <strong>“Phone and my server only”</strong>, to see how BabbleScribe routes your voice across providers.</p>
 
         <div class="lab-controls">
           <div class="lab-choices" role="group" aria-label="Network simulation">
@@ -94,28 +94,25 @@ function renderBabbleScribeWidget(): string {
           </div>
           <label class="lab-check">
             <input type="checkbox" id="bf-privacy-switch">
-            <span class="lab-check-label">“Phone &amp; my server only”</span>
+            <span class="lab-check-label">“Phone and my server only”</span>
           </label>
         </div>
 
         <ol class="lab-nodes" id="bf-nodes-grid">
-          <li class="lab-node bf-node active-route" data-node="server">
-            <p class="lab-node-step">Priority 1</p>
-            <h3 class="lab-col-title">Home GPU server</h3>
+          <li class="lab-node active-route" data-node="server">
+            <h3 class="lab-col-title"><span class="lab-node-step">Priority 1:</span> Home GPU server</h3>
             <p class="lab-node-state" id="bf-badge-server">Active handler</p>
             <p class="lab-reason">Whisper large-v3, a tuned speech model and local Gemma cleanup over a verified LAN or Tailscale IP.</p>
           </li>
 
-          <li class="lab-node bf-node" data-node="cloud">
-            <p class="lab-node-step">Priority 2</p>
-            <h3 class="lab-col-title">BYO cloud key</h3>
+          <li class="lab-node" data-node="cloud">
+            <h3 class="lab-col-title"><span class="lab-node-step">Priority 2:</span> BYO cloud key</h3>
             <p class="lab-node-state" id="bf-badge-cloud">Standby fallback</p>
             <p class="lab-reason">Direct to Groq, OpenAI or OpenRouter with a Keystore key. No middleman of mine.</p>
           </li>
 
-          <li class="lab-node bf-node" data-node="phone">
-            <p class="lab-node-step">Priority 3</p>
-            <h3 class="lab-col-title">On-phone model</h3>
+          <li class="lab-node" data-node="phone">
+            <h3 class="lab-col-title"><span class="lab-node-step">Priority 3:</span> On-phone model</h3>
             <p class="lab-node-state" id="bf-badge-phone">Offline ready</p>
             <p class="lab-reason">Local Whisper, Parakeet or Moonshine (about 100 MB). Runs 100% offline on Android ARM64.</p>
           </li>
@@ -134,6 +131,7 @@ function renderBabbleScribeWidget(): string {
           // Tab switching
           const tabs = Array.from(lab.querySelectorAll('[data-bf-tab]'));
           const panels = lab.querySelectorAll('[data-bf-panel]');
+          panels.forEach(p => { p.hidden = !p.classList.contains('active'); });
           function selectTab(tab) {
             const target = tab.getAttribute('data-bf-tab');
             tabs.forEach(t => {
@@ -163,6 +161,26 @@ function renderBabbleScribeWidget(): string {
             });
           });
 
+          // Tamil runs get lang="ta" so assistive technology switches voice (WCAG 3.1.2).
+          const TAMIL_RUN = /([\\u0B80-\\u0BFF](?:[\\u0B80-\\u0BFF0-9 ,]*[\\u0B80-\\u0BFF])?)/;
+          function appendText(el, text) {
+            text.split(TAMIL_RUN).forEach((part, i) => {
+              if (!part) return;
+              if (i % 2) {
+                const span = document.createElement('span');
+                span.lang = 'ta';
+                span.textContent = part;
+                el.appendChild(span);
+              } else {
+                el.appendChild(document.createTextNode(part));
+              }
+            });
+          }
+          function setText(el, text) {
+            el.textContent = '';
+            appendText(el, text);
+          }
+
           // Show a pass, fail or neutral word, then the sentence.
           function setReason(el, tag, kind, text) {
             el.textContent = '';
@@ -170,7 +188,7 @@ function renderBabbleScribeWidget(): string {
             word.className = 'lab-verdict' + (kind ? ' lab-' + kind : '');
             word.textContent = tag;
             el.appendChild(word);
-            el.appendChild(document.createTextNode(' ' + text));
+            appendText(el, ' ' + text);
           }
 
           // Self-correction scenarios
@@ -229,10 +247,10 @@ function renderBabbleScribeWidget(): string {
                 b.classList.toggle('active', b === btn);
                 b.setAttribute('aria-pressed', String(b === btn));
               });
-              rawEl.textContent = c.raw;
-              oldOutEl.textContent = c.oldOut;
+              setText(rawEl, c.raw);
+              setText(oldOutEl, c.oldOut);
               setReason(oldWhyEl, c.oldTag, c.oldKind, c.oldWhy);
-              newOutEl.textContent = c.newOut;
+              setText(newOutEl, c.newOut);
               setReason(newWhyEl, c.newTag, c.newKind, c.newWhy);
             });
           });
@@ -274,7 +292,7 @@ function renderBabbleScribeWidget(): string {
                 badgeCloud.textContent = 'Blocked (privacy switch)';
                 nodePhone.classList.add('active-route');
                 badgePhone.textContent = 'Active fallback';
-                statusEl.innerHTML = '<strong>Route trace:</strong> Home GPU server unreachable. Cloud skipped because <strong>“Phone &amp; my server only”</strong> is on. Handed off to <strong>On-phone model</strong> (zero bytes left the device).';
+                statusEl.innerHTML = '<strong>Route trace:</strong> Home GPU server unreachable. Cloud skipped because <strong>“Phone and my server only”</strong> is on. Handed off to <strong>On-phone model</strong> (zero bytes left the device).';
               } else {
                 nodeCloud.classList.add('active-route');
                 badgeCloud.textContent = 'Active fallback';
@@ -333,7 +351,7 @@ function renderHealthForceWidget(): string {
       </div>
 
       <div class="lab-stage" id="hf-stage">
-        <div class="lab-compare hf-grid">
+        <div class="lab-compare">
           <div class="lab-col">
             <h3 class="lab-col-title" id="hf-role-title">Paramedic voice input (Unit 42)</h3>
             <p class="lab-output" id="hf-voice-input">“Unconscious male, mid-40s, wallet ID says Marcus Vance, BP 82/50, laceration left flank, ETA 4 minutes.”</p>
@@ -363,14 +381,14 @@ function renderHealthForceWidget(): string {
             {
               title: 'ER attending physician (trauma bay arrival)',
               voice: '“He’s here. Pull off the gauze and hang blood.”',
-              rbac: 'Zero-repetition handoff: the doctor never says the patient’s name or blood group. The agent binds to the active trauma bay 2 context.',
+              rbac: 'Zero-repetition handoff: The doctor never says the patient’s name or blood group. The agent binds to the active trauma bay 2 context.',
               out: 'Verified order prepared: 2 units AB+ packed RBC. Stat type and crossmatch. Contradiction check: clear.',
               detail: 'The Cortex Agent pulls AB+ from the matched Synthea chart and translates “hang blood” into a structured, type-specific transfusion order.'
             },
             {
               title: 'Trauma nurse (bedside administration)',
               voice: '“Confirming unit serial AB-4092 at bedside. Any medication conflicts before we start infusion?”',
-              rbac: 'Closed-loop verification: the nurse sees exact unit compatibility, dosage checklist, and allergy blocks in real time.',
+              rbac: 'Closed-loop verification: The nurse sees exact unit compatibility, dosage checklist, and allergy blocks in real time.',
               out: 'Infusion verified: AB+ compatible. Ceftriaxone flagged (penicillin cross-reactivity warning), switched to aztreonam.',
               detail: 'All three roles operated on one shared patient state in Snowflake without a single manual chart re-lookup.'
             }
@@ -526,15 +544,15 @@ function renderTextToSqlWidget(): string {
             {
               qOut: "SELECT COUNT(*) AS likes FROM likes WHERE created_at >= NOW() - INTERVAL '7 days';",
               qCode: true,
-              qWhy: 'Boundary check: validator enforces SELECT-only, injects LIMIT 100, and executes under read-only Postgres role (readonly_agent) with 5s timeout.',
+              qWhy: 'Boundary check: Validator enforces SELECT-only, injects LIMIT 100, and executes under read-only Postgres role (readonly_agent) with 5s timeout.',
               s2Title: '2. Gemma conversational synthesis',
               aOut: '“In the last 7 days, your blog received 14 new likes and 6 approved reader comments, led by the BabbleScribe launch post.”',
               aWhy: 'Replaced a 5-step SSH, kubectl exec, psql ritual with a 2-second natural language answer running 100% on local homelab GPU.'
             },
             {
-              qOut: 'Blocked by the SQL boundary: mutating keyword ‘DROP’ rejected before database connection.',
+              qOut: 'Blocked by the SQL boundary: Mutating keyword ‘DROP’ rejected before database connection.',
               qCode: false,
-              qWhy: 'Defense in depth: even if the regex or AST guard were bypassed, the database role ‘readonly_agent’ has zero write or DDL privileges on blog_db.',
+              qWhy: 'Defense in depth: Even if the regex or AST guard were bypassed, the database role ‘readonly_agent’ has zero write or DDL privileges on blog_db.',
               s2Title: '2. Safe refusal response',
               aOut: '“I only have read-only access to query metrics and cannot modify or drop tables.”',
               aWhy: 'Zero risk of accidental or prompt-injected data loss.'
