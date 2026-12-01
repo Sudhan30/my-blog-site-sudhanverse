@@ -7,7 +7,7 @@ excerpt: "I'm a lazy typist who would rather call than text. Then life got busy,
 slug: why-i-built-babblescribe
 readTime: 5
 featured: true
-cover: /assets/images/babblescribe/screens.png
+cover: /assets/images/babblescribe/story-cover-2026-12.png
 badge: "Coming soon to Google Play"
 event: "Android 11+ · Free · No account"
 highlights:
