@@ -1,5 +1,5 @@
 import {expect, test} from 'bun:test';
-import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
+import {mkdtemp, mkdir, writeFile, rm, readdir, readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -9,7 +9,7 @@ const entry = pathToFileURL(resolve('dist/server/entry.mjs')).href;
 
 type Page = {status: number; html: string; csp: string};
 
-async function fetchPages(paths: string[], odd = false): Promise<Record<string, Page>> {
+async function fetchPages(paths: string[], odd = false, extra: Record<string, string> = {}): Promise<Record<string, Page>> {
   const directory = await mkdtemp(join(tmpdir(), 'blog-foundation-test-'));
   let processUnderTest;
   try {
@@ -17,6 +17,7 @@ async function fetchPages(paths: string[], odd = false): Promise<Record<string, 
     await mkdir(posts, {recursive: true});
     await writeFile(join(posts, 'note.md'), ['---', 'title: note', 'category: engineering', 'date: 2026-11-10', 'updated: soon', '---', 'A build note.'].join('\n'));
     if (odd) await writeFile(join(posts, 'odd.md'), ['---', 'title: odd', 'category: engineering', 'date: soon', 'tags: android', '---', 'Odd front matter.'].join('\n'));
+    for (const [name, text] of Object.entries(extra)) await writeFile(join(posts, name), text);
     const run = `import {createServer} from 'node:http'; import {handler} from ${JSON.stringify(entry)};
       const server=createServer(handler); server.listen(0,'127.0.0.1',async()=>{
         try {const out={}; for (const path of ${JSON.stringify(paths)}) {const res=await fetch('http://127.0.0.1:'+server.address().port+path); const html=await res.text();
@@ -106,12 +107,126 @@ test('consent ids, storage key, privacy links and the copyright line are served'
   expect(html).toContain(`&copy; 2025 to ${new Date().getFullYear()} Sudharsana Rajasekaran `);
 });
 
-test('aria-current marks Writing on / and Engineering on its category page', async () => {
-  const pages = await fetchPages(['/', '/category/engineering']);
-  expect(pages['/'].html).toMatch(/<a href="\/#latest"[^>]*aria-current="page"/);
-  expect(pages['/'].html).not.toMatch(/<a href="\/category\/engineering"[^>]*aria-current/);
-  expect(pages['/category/engineering'].html).toMatch(/<a href="\/category\/engineering"[^>]*aria-current="page"/);
-  expect(pages['/category/engineering'].html).not.toMatch(/<a href="\/#latest"[^>]*aria-current/);
+const header = (html: string) => html.slice(html.indexOf('<header'), html.indexOf('</header>'));
+const hackathon = ['---', 'title: hack', 'category: hackathon', 'date: 2026-11-11', '---', 'A hackathon build.'].join('\n');
+
+test('aria-current marks the right header link on each kind of page', async () => {
+  const pages = await fetchPages(['/', '/category/engineering', '/category/hackathons', '/post/note', '/post/hack'], false, {'hack.md': hackathon});
+  const nav = (path: string) => header(pages[path].html);
+  const current = (path: string) => [...nav(path).matchAll(/<a href="([^"]+)"[^>]*aria-current="page"/g)].map((m) => m[1]);
+  expect(current('/')).toEqual(['/#latest']);
+  expect(current('/category/engineering')).toEqual(['/category/engineering']);
+  expect(current('/category/hackathons')).toEqual(['/category/hackathons']);
+  expect(current('/post/note')).toEqual(['/category/engineering']);
+  expect(current('/post/hack')).toEqual(['/category/hackathons']);
+});
+
+test('built stylesheets never inline a font as a data URL', async () => {
+  const directory = resolve('dist/client/_astro');
+  const files = (await readdir(directory)).filter((f) => f.endsWith('.css'));
+  expect(files.length).toBeGreaterThan(0);
+  for (const file of files) {
+    const css = await readFile(join(directory, file), 'utf-8');
+    expect(css).not.toContain('url(data:font');
+    expect(css).not.toContain('url("data:font');
+  }
+});
+
+test('the home page ships the skip link, theme colours, icons, menu theme button and footer links', async () => {
+  const {html} = await fetchHome();
+  expect(html).toContain('<a href="#main" class="skip-link">Skip to content</a>');
+  expect(html).toMatch(/<meta name="theme-color" content="#f8fafd"/);
+  expect(html).toMatch(/<meta name="theme-color" content="#1a1f29"/);
+  expect(html).toMatch(/<link rel="icon" type="image\/png" sizes="32x32"/);
+  expect(html).toMatch(/<link rel="icon" type="image\/png" sizes="192x192"/);
+  expect(html).toMatch(/<link rel="apple-touch-icon"/);
+  expect(html).toContain('id="theme-toggle-menu"');
+  const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
+  expect(footer).toContain('<a href="/about" class="link-list">About</a>');
+  expect(footer).toContain('Send feedback');
+  expect(html).toMatch(/<section id="cookie-consent"[^>]*\shidden>/);
+  expect(html).toContain('class="btn btn-secondary" id="cookie-accept"');
+  expect(html).toContain('class="btn btn-secondary" id="cookie-decline"');
+});
+
+test('the consent script gates analytics on the stored choice', async () => {
+  const {html} = await fetchHome();
+  const marker = html.indexOf("var KEY = 'cookieConsent'");
+  const start = html.lastIndexOf('<script', marker);
+  const source = html.slice(html.indexOf('>', start) + 1, html.indexOf('</script>', marker));
+
+  function run(stored: string | null) {
+    const local = new Map<string, string>(stored ? [['cookieConsent', stored]] : []);
+    const session = new Map<string, string>();
+    const store = (m: Map<string, string>) => ({
+      getItem: (k: string) => (m.has(k) ? m.get(k)! : null),
+      setItem: (k: string, v: string) => void m.set(k, String(v)),
+      removeItem: (k: string) => void m.delete(k),
+    });
+    const handlers: Record<string, () => void> = {};
+    const element = (id: string) => ({id, hidden: false, addEventListener: (_t: string, fn: () => void) => void (handlers[id] = fn)});
+    const elements: Record<string, ReturnType<typeof element>> = {};
+    const appended: any[] = [];
+    let reloads = 0;
+    const doc: any = {
+      cookie: '', title: 't', referrer: '',
+      getElementById: (id: string) => (elements[id] ??= element(id)),
+      createElement: () => ({}),
+      head: {appendChild: (node: any) => void appended.push(node)},
+      addEventListener() {}, querySelectorAll: () => [],
+    };
+    const win: any = {
+      addEventListener() {}, dataLayer: [], innerWidth: 1024, innerHeight: 768, scrollY: 0,
+      location: {hostname: 'blog.example.dev', pathname: '/', reload: () => void reloads++},
+    };
+    win.window = win;
+    const fn = new Function('window', 'document', 'localStorage', 'sessionStorage', 'navigator', `with (window) { ${source.replace('(function () {', '(function () { var location = window.location;')} }`);
+    fn(win, doc, store(local), store(session), {userAgent: 'test'});
+    return {win, local, session, appended, elements, handlers, reloads: () => reloads};
+  }
+
+  // No choice: the strip shows, nothing loads, nothing is stored.
+  const none = run(null);
+  expect(none.elements['cookie-consent'].hidden).toBe(false);
+  expect(none.appended.length).toBe(0);
+  expect(none.local.size).toBe(0);
+  expect(none.session.size).toBe(0);
+  expect(none.win.telemetry).toBeUndefined();
+
+  // Accepted earlier: the analytics script loads and the ids are stored.
+  const yes = run('accepted');
+  expect(yes.elements['cookie-consent'].hidden).toBe(false);
+  expect(yes.appended.length).toBe(1);
+  expect(yes.appended[0].src).toContain('googletagmanager.com/gtag/js?id=G-F2C1BRDZDW');
+  expect(yes.local.has('blog_user_id')).toBe(true);
+  expect(yes.session.has('blog_session_id')).toBe(true);
+
+  // Declined earlier: nothing loads, no ids.
+  const no = run('declined');
+  expect(no.appended.length).toBe(0);
+  expect(no.local.has('blog_user_id')).toBe(false);
+  expect(no.win.telemetry).toBeUndefined();
+
+  // Choosing Allow on the strip starts analytics at once.
+  const click = run(null);
+  click.handlers['cookie-accept']();
+  expect(click.local.get('cookieConsent')).toBe('accepted');
+  expect(click.appended.length).toBe(1);
+
+  // Declining after accepting removes the ids, sets the disable flag and reloads.
+  expect(yes.win['ga-disable-G-F2C1BRDZDW']).toBeUndefined();
+  yes.win.__analyticsConsent.set('declined');
+  expect(yes.local.get('cookieConsent')).toBe('declined');
+  expect(yes.local.has('blog_user_id')).toBe(false);
+  expect(yes.session.has('blog_session_id')).toBe(false);
+  expect(yes.win['ga-disable-G-F2C1BRDZDW']).toBe(true);
+  expect(yes.reloads()).toBe(1);
+
+  // Declining with no earlier acceptance only records the choice.
+  const fresh = run(null);
+  fresh.win.__analyticsConsent.set('declined');
+  expect(fresh.local.get('cookieConsent')).toBe('declined');
+  expect(fresh.reloads()).toBe(0);
 });
 
 test('the RSS channel carries the title and description', async () => {
@@ -124,4 +239,12 @@ test('a post with a bad date or a string tag does not break the site', async () 
   const {html, status} = (await fetchPages(['/'], true))['/'];
   expect(status).toBe(200);
   expect(html).toContain('odd');
+});
+
+test('a post with numeric excerpt, event, badge and highlights does not break the site', async () => {
+  const numbers = ['---', 'title: numbers', 'category: hackathon', 'date: 2026-11-09', 'excerpt: 42', 'event: 2026', 'badge: 7', 'highlights:', '  - 5', '---', 'Numbers in front matter.'].join('\n');
+  const pages = await fetchPages(['/', '/post/numbers'], false, {'numbers.md': numbers});
+  expect(pages['/'].status).toBe(200);
+  expect(pages['/'].html).toContain('numbers');
+  expect(pages['/post/numbers'].status).toBe(200);
 });

@@ -1,4 +1,7 @@
 import {describe, expect, test} from 'bun:test';
+import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
 
 // Dates must not shift with the machine's zone: run everything as Los Angeles.
 process.env.TZ = 'America/Los_Angeles';
@@ -7,7 +10,7 @@ import {dateYear, dateDay, dateLong, dateShort, readingMinutes, readingTime} fro
 import {isResultBadge, isStatusBadge, postFacts, splitHighlight, splitLines} from '../src/lib/facts';
 import {SELECTED_WORK, resolveSelectedWork} from '../src/lib/selected-work';
 import {TOPIC_NAME_MAP, orderTopics, topicName, topicTitle} from '../src/lib/topics';
-import {noBreakSymbols, smartPunctuation} from '../src/lib/punctuation';
+import {displayText, noBreakSymbols, smartPunctuation} from '../src/lib/punctuation';
 import {HOME_DESCRIPTION, RSS_DESCRIPTION, TAGLINE, ABOUT_LEDGER, COLOPHON_POST, HOSTING_NOTE} from '../src/lib/site';
 import {CATEGORY_META, describeCategory, getAllPosts} from '../server/lib/posts';
 
@@ -149,6 +152,12 @@ describe('categories', () => {
     expect(describeCategory('engineering', 7)).toBe('7 build logs: apps, AI systems and the infrastructure behind my sites.');
     expect(describeCategory('hackathon', 3)).toBe('3 hackathon builds, written up with what worked and what broke.');
   });
+  test('a count of one is grammatical, a count of zero or more keeps the plural', () => {
+    expect(describeCategory('engineering', 1)).toBe('1 build log: apps, AI systems and the infrastructure behind my sites.');
+    expect(describeCategory('hackathon', 1)).toBe('1 hackathon build, written up with what worked and what broke.');
+    expect(describeCategory('engineering', 0)).toBe('0 build logs: apps, AI systems and the infrastructure behind my sites.');
+    expect(describeCategory('hackathon', 2)).toBe('2 hackathon builds, written up with what worked and what broke.');
+  });
 });
 
 describe('topics', () => {
@@ -239,5 +248,74 @@ describe('pinned strings and maps', () => {
     ]);
     expect(ABOUT_LEDGER.map(r => r.label)).toEqual(['Elsewhere', 'Work', 'Hackathons', 'Android', 'AI systems', 'Infrastructure']);
     expect(JSON.stringify(ABOUT_LEDGER[1])).toBe('{"label":"Work","items":[{"parts":["Staff Data Engineer. I build data platforms."]}]}');
+  });
+});
+
+describe('more helper cases', () => {
+  test('displayText keeps a no break space on each side of a multiplication sign', () => {
+    expect(displayText('A \u00d7 B')).toBe('A\u00a0\u00d7\u00a0B');
+  });
+  test('status and result badges', () => {
+    expect(isStatusBadge('Released v1')).toBe(true);
+    expect(isStatusBadge('Available on F-Droid')).toBe(true);
+    expect(isStatusBadge('Unavailable')).toBe(false);
+    expect(isResultBadge('Winner')).toBe(true);
+    expect(isResultBadge('Workplace Safety Track')).toBe(false);
+  });
+  test('a hackathon post files under Hackathons and shows its reading time in words', () => {
+    const rows = postFacts({...bare, category: 'hackathon', readTime: 9});
+    const filed = rows.find(f => f.label === 'Filed under')!;
+    expect(filed.href).toBe('/category/hackathons');
+    expect(rows.find(f => f.label === 'Reading time')!.lines).toEqual(['9 minutes']);
+  });
+  test('a dash gets a no break space before it', () => {
+    expect(noBreakSymbols('A \u2013 B')).toBe('A\u00a0\u2013 B');
+  });
+  test('tag lookup ignores case', () => {
+    expect(topicName('K3S')).toBe('K3s');
+    expect(topicTitle('k3s')).toBe('K3s');
+  });
+});
+
+// The loader reads content/posts under the working directory, so run it in a throwaway one.
+async function loadFixturePosts(files: Record<string, string>): Promise<any[]> {
+  const directory = await mkdtemp(join(tmpdir(), 'blog-loader-test-'));
+  try {
+    await mkdir(join(directory, 'content', 'posts'), {recursive: true});
+    for (const [name, text] of Object.entries(files)) await writeFile(join(directory, 'content', 'posts', name), text);
+    const source = resolve('server/lib/posts.ts');
+    const run = `import {getAllPosts} from ${JSON.stringify(source)}; process.stdout.write('@@' + JSON.stringify(await getAllPosts()));`;
+    const child = Bun.spawn([process.execPath, '-e', run], {cwd: directory, stdout: 'pipe', stderr: 'inherit'});
+    const out = await new Response(child.stdout).text();
+    expect(await child.exited).toBe(0);
+    return JSON.parse(out.slice(out.lastIndexOf('@@') + 2));
+  } finally {
+    await rm(directory, {recursive: true, force: true});
+  }
+}
+
+describe('post loader types', () => {
+  test('numeric front matter values are coerced and never throw', async () => {
+    const posts = await loadFixturePosts({
+      'numbers.md': ['---', 'title: 42', 'slug: 7', 'excerpt: 42', 'event: 2026', 'badge: 1', 'highlights:', '  - 5', '  - "Key: value"', 'date: 2026-11-10', '---', 'Body text of the post.'].join('\n'),
+    });
+    const post = posts[0];
+    expect(post.title).toBe('42');
+    expect(post.slug).toBe('7');
+    expect(post.excerpt).toBe('Body text of the post....');
+    expect(post.event).toBe('2026');
+    expect(post.badge).toBe('1');
+    expect(post.highlights).toEqual(['5', 'Key: value']);
+    expect(() => postFacts(post)).not.toThrow();
+    expect(() => post.highlights.map(splitHighlight)).not.toThrow();
+  });
+  test('missing badge and event stay undefined, a string excerpt is kept, a valid updated date arrives', async () => {
+    const posts = await loadFixturePosts({
+      'plain.md': ['---', 'title: Plain', 'excerpt: A short one.', 'date: 2026-11-10', 'updated: 2026-11-12', '---', 'Body.'].join('\n'),
+    });
+    expect(posts[0].badge).toBeUndefined();
+    expect(posts[0].event).toBeUndefined();
+    expect(posts[0].excerpt).toBe('A short one.');
+    expect(posts[0].updated).toBe('2026-11-12T00:00:00.000Z');
   });
 });
