@@ -210,7 +210,10 @@ test('the closing band: about box, portrait, exact paragraph, links, and the ema
   const email = html.match(/<section class="closing-box" aria-labelledby="email-title">[\s\S]*?<\/section>/)?.[0] ?? '';
   expect(email).toContain('New posts by email');
   expect(email).toContain('A short email when a new post is published.');
-  expect(email).toContain('Browse by topic:');
+  expect(email).toContain('<h2 class="title-sub closing-title" id="email-title">');
+  expect(email).not.toContain('Browse by topic:');
+  expect(email).toMatch(/<dt>Topics<\/dt>\s*<dd>\s*<ul class="inline-list topics-line">/);
+  expect(email).toContain('<dl class="label-rows label-rows-side label-rows-label closing-rows closing-rows-end"');
 });
 
 test('topics: eight most used by count then name, display names, raw tags in the URL, the rest in a disclosure', async () => {
@@ -221,7 +224,7 @@ test('topics: eight most used by count then name, display names, raw tags in the
     {slug: 'p4', tags: ['ai-agents']},
   ];
   const {html} = await renderPage(posts, '/');
-  const line = html.match(/<div class="text-small topics-line"[\s\S]*?<\/div>/)?.[0] ?? '';
+  const line = html.match(/<ul class="inline-list topics-line">[\s\S]*?<\/ul>/)?.[0] ?? '';
   const names = [...line.matchAll(/<a class="link-inline" href="\/tag\/([^"]+)">([^<]+)<\/a>/g)].map(m => [m[1], m[2]]);
   expect(names.length).toBe(8);
   // Count descending, then alphabetical by tag.
@@ -231,9 +234,10 @@ test('topics: eight most used by count then name, display names, raw tags in the
   expect(names[4][1]).toBe('GCP');
   expect(names[5][1]).toBe('Google Cloud');
   expect(names[7][1]).toBe('plain tag');
-  expect(line).toContain('<ul class="inline-list">');
   const more = html.match(/<details class="topics-more">[\s\S]*?<\/details>/)?.[0] ?? '';
   expect(more).toContain('All 11 topics');
+  // The disclosure is the foot of the email box, after the Topics row.
+  expect(html.indexOf('<dt>Topics</dt>')).toBeLessThan(html.indexOf('<details class="topics-more">'));
   expect(more).toContain('href="/tag/rare-a">rare a</a>');
   expect(more).toContain('href="/tag/sql">SQL</a>');
   expect(line).not.toContain('rare-a');
@@ -241,9 +245,10 @@ test('topics: eight most used by count then name, display names, raw tags in the
 
 test('no disclosure when eight topics or fewer exist, and no topic block when there are none', async () => {
   const few = (await renderPage([{slug: 'a', tags: ['x', 'y']}], '/')).html;
-  expect(few).toContain('Browse by topic:');
+  expect(few).toContain('<dt>Topics</dt>');
   expect(few).not.toContain('topics-more');
   const none = (await renderPage([{slug: 'a'}], '/')).html;
+  expect(none).not.toContain('<dt>Topics</dt>');
   expect(none).not.toContain('Browse by topic:');
 });
 
