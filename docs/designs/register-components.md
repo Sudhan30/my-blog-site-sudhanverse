@@ -66,3 +66,18 @@ Shell classes (owned by Foundation, not for packages to restyle): `.consent`, `.
 * **Pictures and checks:** the two BabbleScribe posts (image references and alt text only), `public/assets/images/babblescribe/`, `scripts/visual-check.mjs`.
 * **Nobody but Foundation edits:** `tests/featured-home.test.ts`, `src/layouts/Base.astro`, `src/lib/`, `server/lib/posts.ts`, `src/scripts/site.ts`, `tokens.css`, `base.css`, `shell.css`, `components.css`, `package.json`, `bun.lock`. A needed change is reported, not made.
 * Never import a stylesheet from a page file (all partials load from `Base.astro`; `labs.css` on the post page is the one exception). `archive-rows` and `feature-story` are test hooks: keep them in markup, never select on them.
+
+## 8. Test helper (`tests/helpers.ts`)
+
+Page tests need a prior `bun run build`; the helper spawns `dist/server/entry.mjs` with `DATABASE_URL` empty and no network.
+
+* `type FixturePost = {slug: string; body?: string; [frontmatterKey: string]: unknown}`: every key except `slug` and `body` is written as front matter with `JSON.stringify`. Defaults: `title` is the slug, `category` is `engineering`, `date` is `2026-11-10`, `body` is `A build note.`. The file is `<slug>.md`; `slug` is not written to front matter unless you pass `frontmatterSlug`.
+* `type Page = {status: number; html: string; headers: Record<string, string>}`.
+* `renderPages(posts, paths) -> Record<path, Page>` and `renderPage(posts, path) -> Page`: write the posts to a temp `content/posts`, serve, fetch each path exactly as given (no normalising, no redirect following), clean up.
+* `REAL_POSTS_DIR` and `renderRealPages(paths)`: the same against the repo's real `content/posts`.
+
+```ts
+import {renderPage} from './helpers';
+const page = await renderPage([{slug: 'a', category: 'hackathon', badge: 'Winner'}], '/post/a');
+expect(page.status).toBe(200);
+```

@@ -1,41 +1,16 @@
 import {expect, test} from 'bun:test';
-import {mkdtemp, mkdir, writeFile, rm, readdir, readFile} from 'node:fs/promises';
-import {tmpdir} from 'node:os';
+import {readdir, readFile} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
-
-// Needs a prior `bun run build`: it spawns dist/server/entry.mjs, like featured-home.test.ts.
-const entry = pathToFileURL(resolve('dist/server/entry.mjs')).href;
+import {renderPage, renderPages, renderRealPages, type FixturePost} from './helpers';
 
 type Page = {status: number; html: string; csp: string};
 
-async function fetchPages(paths: string[], odd = false, extra: Record<string, string> = {}): Promise<Record<string, Page>> {
-  const directory = await mkdtemp(join(tmpdir(), 'blog-foundation-test-'));
-  let processUnderTest;
-  try {
-    const posts = join(directory, 'content', 'posts');
-    await mkdir(posts, {recursive: true});
-    await writeFile(join(posts, 'note.md'), ['---', 'title: note', 'category: engineering', 'date: 2026-11-10', 'updated: soon', '---', 'A build note.'].join('\n'));
-    if (odd) await writeFile(join(posts, 'odd.md'), ['---', 'title: odd', 'category: engineering', 'date: soon', 'tags: android', '---', 'Odd front matter.'].join('\n'));
-    for (const [name, text] of Object.entries(extra)) await writeFile(join(posts, name), text);
-    const run = `import {createServer} from 'node:http'; import {handler} from ${JSON.stringify(entry)};
-      const server=createServer(handler); server.listen(0,'127.0.0.1',async()=>{
-        try {const out={}; for (const path of ${JSON.stringify(paths)}) {const res=await fetch('http://127.0.0.1:'+server.address().port+path); const html=await res.text();
-          out[path]={status: res.status, html, csp: res.headers.get('content-security-policy') || ''};}
-          process.stdout.write('\\n@@RESULT@@' + JSON.stringify(out));}
-        finally {server.closeAllConnections(); server.close();}
-      });`;
-    processUnderTest = Bun.spawn([process.execPath, '-e', run], {
-      cwd: directory, env: {...process.env, DATABASE_URL: '', BLOG_SCHEMA_MANAGED_EXTERNALLY: ''},
-      stdout: 'pipe', stderr: 'inherit',
-    });
-    const out = await new Response(processUnderTest.stdout).text();
-    expect(await processUnderTest.exited).toBe(0);
-    return JSON.parse(out.slice(out.lastIndexOf('@@RESULT@@') + '@@RESULT@@'.length));
-  } finally {
-    processUnderTest?.kill();
-    await rm(directory, {recursive: true, force: true});
-  }
+// The base fixture: one engineering post with an unreadable updated date, plus optional odd ones.
+async function fetchPages(paths: string[], odd = false, extra: FixturePost[] = []): Promise<Record<string, Page>> {
+  const posts: FixturePost[] = [{slug: 'note', updated: 'soon'}];
+  if (odd) posts.push({slug: 'odd', date: 'soon', tags: 'android', body: 'Odd front matter.'});
+  const rendered = await renderPages([...posts, ...extra], paths);
+  return Object.fromEntries(Object.entries(rendered).map(([path, page]) => [path, {status: page.status, html: page.html, csp: page.headers['content-security-policy'] || ''}]));
 }
 
 async function fetchHome(): Promise<Page> {
@@ -108,10 +83,10 @@ test('consent ids, storage key, privacy links and the copyright line are served'
 });
 
 const header = (html: string) => html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-const hackathon = ['---', 'title: hack', 'category: hackathon', 'date: 2026-11-11', '---', 'A hackathon build.'].join('\n');
+const hackathon: FixturePost = {slug: 'hack', category: 'hackathon', date: '2026-11-11', body: 'A hackathon build.'};
 
 test('aria-current marks the right header link on each kind of page', async () => {
-  const pages = await fetchPages(['/', '/category/engineering', '/category/hackathons', '/post/note', '/post/hack'], false, {'hack.md': hackathon});
+  const pages = await fetchPages(['/', '/category/engineering', '/category/hackathons', '/post/note', '/post/hack'], false, [hackathon]);
   const nav = (path: string) => header(pages[path].html);
   const current = (path: string) => [...nav(path).matchAll(/<a href="([^"]+)"[^>]*aria-current="page"/g)].map((m) => m[1]);
   expect(current('/')).toEqual(['/#latest']);
@@ -242,9 +217,21 @@ test('a post with a bad date or a string tag does not break the site', async () 
 });
 
 test('a post with numeric excerpt, event, badge and highlights does not break the site', async () => {
-  const numbers = ['---', 'title: numbers', 'category: hackathon', 'date: 2026-11-09', 'excerpt: 42', 'event: 2026', 'badge: 7', 'highlights:', '  - 5', '---', 'Numbers in front matter.'].join('\n');
-  const pages = await fetchPages(['/', '/post/numbers'], false, {'numbers.md': numbers});
+  const numbers: FixturePost = {slug: 'numbers', category: 'hackathon', date: '2026-11-09', excerpt: 42, event: 2026, badge: 7, highlights: [5], body: 'Numbers in front matter.'};
+  const pages = await fetchPages(['/', '/post/numbers'], false, [numbers]);
   expect(pages['/'].status).toBe(200);
   expect(pages['/'].html).toContain('numbers');
   expect(pages['/post/numbers'].status).toBe(200);
+});
+
+test('the shared helper renders a fixture post page', async () => {
+  const page = await renderPage([{slug: 'helper-check', title: 'Helper check title'}], '/post/helper-check');
+  expect(page.status).toBe(200);
+  expect(page.html).toContain('Helper check title');
+  expect(page.headers['content-type']).toContain('text/html');
+});
+
+test('the shared helper renders the real posts', async () => {
+  const pages = await renderRealPages(['/']);
+  expect(pages['/'].status).toBe(200);
 });
