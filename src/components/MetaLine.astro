@@ -1,21 +1,29 @@
 ---
-// A short line of facts (date, reading time, event). Parts are spans spaced by gap,
-// never joined by a printed separator. Empty parts are dropped.
-type Part = string | {text: string; datetime?: string} | null | undefined | false;
+// A short line of facts (date, reading time, event) as a comma list: "Engineering, Dec 1, 2026, 5 min".
+// The comma is printed between parts. A part may be strong (full ink, 600) to lead with a result or a category.
+// Empty parts are dropped.
+type Part = string | {text: string; datetime?: string; strong?: boolean} | null | undefined | false;
 interface Props {
   parts: Part[];
   class?: string;
 }
 const {parts, class: extra} = Astro.props;
 const items = parts
-  .filter((part): part is string | {text: string; datetime?: string} => !!part)
+  .filter((part): part is string | {text: string; datetime?: string; strong?: boolean} => !!part)
   .map(part => (typeof part === 'string' ? {text: part} : part))
   .filter(part => part.text);
 ---
 {items.length > 0 && (
   <p class:list={['meta-line', extra]}>
-    {items.map(part => part.datetime
-      ? <time datetime={part.datetime}>{part.text}</time>
-      : <span>{part.text}</span>)}
+    {items.map((part, i) => (
+      <>
+        {i > 0 && ', '}
+        {part.strong
+          ? <strong class="meta-strong">{part.text}</strong>
+          : part.datetime
+            ? <time datetime={part.datetime}>{part.text}</time>
+            : <span>{part.text}</span>}
+      </>
+    ))}
   </p>
 )}

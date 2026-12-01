@@ -3,8 +3,8 @@ import {describe, expect, test} from 'bun:test';
 // Dates must not shift with the machine's zone: run everything as Los Angeles.
 process.env.TZ = 'America/Los_Angeles';
 
-import {dateDay, dateLong, dateShort, readingTime} from '../src/lib/format';
-import {isResultBadge, isStatusBadge, postFacts, splitHighlight} from '../src/lib/facts';
+import {dateDay, dateLong, dateShort, readingMinutes, readingTime} from '../src/lib/format';
+import {isResultBadge, isStatusBadge, postFacts, splitHighlight, splitLines} from '../src/lib/facts';
 import {SELECTED_WORK, resolveSelectedWork} from '../src/lib/selected-work';
 import {orderTopics, topicName, topicTitle} from '../src/lib/topics';
 import {noBreakSymbols, smartPunctuation} from '../src/lib/punctuation';
@@ -93,6 +93,11 @@ describe('splitHighlight', () => {
     expect(splitHighlight(edge).key).toBe('x'.repeat(39));
     expect(splitHighlight('x'.repeat(40) + ': value').key).toBeNull();
   });
+  test('a colon with no space after it is not a key', () => {
+    expect(splitHighlight('Ratio 3:1 against the baseline').key).toBeNull();
+    expect(splitHighlight('Runs at 10:30 every night').key).toBeNull();
+    expect(splitHighlight('https://example.com/x').key).toBeNull();
+  });
   test('only the first colon counts and a plain item stays whole', () => {
     expect(splitHighlight('Time: 10:30 start')).toEqual({key: 'Time', lines: ['10:30 start']});
     expect(splitHighlight('No key here')).toEqual({key: null, lines: ['No key here']});
@@ -118,7 +123,7 @@ describe('real content', () => {
     const named = [
       ...SELECTED_WORK.map(row => row.slug),
       COLOPHON_POST.slug,
-      ...ABOUT_LEDGER.flatMap(row => row.items.flatMap(item => (item.link?.slug ? [item.link.slug] : []))),
+      ...ABOUT_LEDGER.flatMap(row => row.items.flatMap(item => item.parts.flatMap(part => (typeof part !== 'string' && part.slug ? [part.slug] : [])))),
     ];
     expect(named.length).toBeGreaterThan(10);
     const missing = named.filter(slug => !slugs.has(slug));
@@ -180,6 +185,31 @@ describe('punctuation', () => {
   test('no break spaces around a multiplication sign and before a dash', () => {
     expect(noBreakSymbols('Anthropic × Snowflake')).toBe('Anthropic × Snowflake');
     expect(noBreakSymbols('Queries — fast')).toBe('Queries — fast');
+    expect(noBreakSymbols('a - b')).toBe('a\u00a0- b');
     expect(noBreakSymbols('plain words')).toBe('plain words');
+  });
+});
+
+describe('helper edge cases', () => {
+  test('reading time is never below one minute', () => {
+    expect(readingMinutes({readTime: 0.4})).toBe(1);
+    expect(readingTime({readTime: 0.4})).toBe('1 min');
+  });
+  test('a null date formats as nothing', () => {
+    expect(dateShort(null)).toBe('');
+    expect(dateLong(undefined)).toBe('');
+  });
+  test('placed counts as a result', () => {
+    expect(isResultBadge('Placed 2nd')).toBe(true);
+  });
+  test('splitLines drops stray dots', () => {
+    expect(splitLines('A · · B')).toEqual(['A', 'B']);
+    expect(splitLines('A ·B')).toEqual(['A', 'B']);
+    expect(splitLines('·')).toEqual([]);
+  });
+  test('a bad date makes no Published or Updated row', () => {
+    const labels = postFacts({date: 'nope', updated: 'also nope', category: 'engineering'}).map(f => f.label);
+    expect(labels).not.toContain('Published');
+    expect(labels).not.toContain('Updated');
   });
 });

@@ -30,16 +30,19 @@
 .ledger-date { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .ledger-body { display: grid; gap: var(--space-1); min-width: 0; }
 .ledger-title {
-  font: 700 var(--fs-h3)/var(--lh-h3) var(--font-head); text-wrap: balance;
+  font: 700 var(--fs-title)/var(--lh-title) var(--font-head); text-wrap: balance;
   text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.18em;
 }
-.ledger-summary { font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink-2); text-wrap: pretty; }
+.ledger-summary {
+  font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink-2); text-wrap: pretty;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.ledger-row-brief .ledger-summary { -webkit-line-clamp: 1; }
 .ledger-meta { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .ledger-link:hover .ledger-title,
 .ledger-link:focus-visible .ledger-title { text-decoration-line: underline; }
 @media (min-width: 720px) {
   .ledger-link { grid-template-columns: var(--label-col) minmax(0, 1fr); }
-  .ledger-title { font-size: var(--fs-title); line-height: var(--lh-title); }
 }
 
 /* ---------- Text tabs ---------- */
@@ -47,10 +50,12 @@
 .text-tabs a {
   display: inline-flex; align-items: center; gap: var(--space-2); min-height: 28px;
   font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); text-decoration: none;
-  text-underline-offset: 6px; text-decoration-thickness: 2px; text-decoration-color: transparent;
 }
-.text-tabs a:hover, .text-tabs a:focus-visible { color: var(--ink); text-decoration-line: underline; text-decoration-thickness: 1px; text-decoration-color: var(--accent); }
-.text-tabs a[aria-current='page'] { color: var(--ink); text-decoration-line: underline; text-decoration-thickness: 2px; text-decoration-color: var(--accent); }
+.text-tabs a .text-tab-label { text-underline-offset: 6px; text-decoration-thickness: 2px; text-decoration-color: transparent; }
+.text-tabs a:hover, .text-tabs a:focus-visible { color: var(--ink); }
+.text-tabs a:hover .text-tab-label, .text-tabs a:focus-visible .text-tab-label { text-decoration-line: underline; text-decoration-thickness: 1px; text-decoration-color: var(--accent); }
+.text-tabs a[aria-current='page'] { color: var(--ink); }
+.text-tabs a[aria-current='page'] .text-tab-label { text-decoration-line: underline; text-decoration-thickness: 2px; text-decoration-color: var(--accent); }
 .text-tab-count { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink-3); }
 @media (pointer: coarse) {
   .text-tabs a { min-height: 44px; }
@@ -58,9 +63,12 @@
 
 /* ---------- Meta line ---------- */
 .meta-line {
-  display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin: 0;
+  margin: 0;
   font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3);
 }
+
+/* The lead fact of a meta line (a result, a category) in full ink */
+.meta-strong { font-weight: 600; color: var(--ink); }
 
 /* ---------- Breadcrumb ---------- */
 .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-3); }

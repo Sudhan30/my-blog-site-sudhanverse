@@ -3,7 +3,6 @@ import {AUTHOR} from './site';
 import {dateIso, dateLong, readingTime} from './format';
 import {CATEGORY_META, type PostCategory} from '../../server/lib/posts';
 
-const SEPARATOR = ' · ';
 
 export interface Fact {
   label: string;
@@ -30,11 +29,11 @@ export interface FactsInput {
 
 /** Split on " · " into trimmed, non empty lines. */
 export const splitLines = (value: string): string[] =>
-  value.split(SEPARATOR).map(part => part.trim()).filter(Boolean);
+  value.split(/\s+·\s+|\s*·\s+|\s+·\s*/).map(part => part.trim()).filter(part => part && !/^·+$/.test(part));
 
 /** A hackathon result: the badge names a winner, a place or a finalist. Never inferred otherwise. */
 export const isResultBadge = (badge?: string): boolean =>
-  !!badge && /\b(winners?|places?|finalists?)\b/i.test(badge);
+  !!badge && /\b(winners?|places?|placed|finalists?)\b/i.test(badge);
 
 /** A status for a non hackathon post. */
 export const isStatusBadge = (badge?: string): boolean =>
@@ -47,7 +46,7 @@ export const isStatusBadge = (badge?: string): boolean =>
 export function splitHighlight(text: string): {key: string | null; lines: string[]} {
   const trimmed = (text || '').trim();
   const colon = trimmed.indexOf(':');
-  if (colon > 0 && colon < 40) {
+  if (colon > 0 && colon < 40 && /\s/.test(trimmed.charAt(colon + 1))) {
     return {key: trimmed.slice(0, colon).trim(), lines: splitLines(trimmed.slice(colon + 1))};
   }
   return {key: null, lines: splitLines(trimmed)};
@@ -61,8 +60,10 @@ export function postFacts(post: FactsInput): Fact[] {
   };
 
   add('Written by', AUTHOR, {href: '/about'});
-  facts.push({label: 'Published', lines: [dateLong(post.date)], datetime: dateIso(post.date)});
-  if (post.updated) facts.push({label: 'Updated', lines: [dateLong(post.updated)], datetime: dateIso(post.updated)});
+  const published = dateLong(post.date);
+  if (published) facts.push({label: 'Published', lines: [published], datetime: dateIso(post.date)});
+  const updated = post.updated ? dateLong(post.updated) : '';
+  if (updated) facts.push({label: 'Updated', lines: [updated], datetime: dateIso(post.updated as string)});
   facts.push({label: 'Reading time', lines: [readingTime(post, 'long')]});
   const category = CATEGORY_META[post.category];
   if (category) add('Filed under', category.name, {href: `/category/${category.slug}`});

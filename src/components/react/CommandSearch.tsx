@@ -101,7 +101,7 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
         type="button"
         className="cmd-trigger"
         onClick={() => setOpen(true)}
-        aria-label="Search articles (Command K)"
+        aria-label="Search"
         title="Search articles (⌘K)"
       >
         <svg className="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -109,7 +109,7 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
           <path d="m21 21-4.3-4.3" />
         </svg>
         <span className="cmd-trigger-label">Search</span>
-        <kbd className="kbd-hint">⌘K</kbd>
+        <kbd className="kbd-hint" aria-hidden="true">⌘K</kbd>
       </button>
 
       {open !== null && (

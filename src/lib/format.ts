@@ -6,25 +6,27 @@ type DateInput = string | number | Date;
 const SHORT: Intl.DateTimeFormatOptions = {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'};
 const LONG: Intl.DateTimeFormatOptions = {month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC'};
 
-const format = (value: DateInput, options: Intl.DateTimeFormatOptions): string => {
+const format = (value: DateInput | null | undefined, options: Intl.DateTimeFormatOptions): string => {
+  if (value === null || value === undefined) return '';
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-US', options);
 };
 
 /** "Dec 1, 2026": cards and rows. */
-export const dateShort = (value: DateInput): string => format(value, SHORT);
+export const dateShort = (value: DateInput | null | undefined): string => format(value, SHORT);
 
 /** "December 1, 2026": a post's own page. */
-export const dateLong = (value: DateInput): string => format(value, LONG);
+export const dateLong = (value: DateInput | null | undefined): string => format(value, LONG);
 
 /** "Dec 1": the date column of a ledger row, grouped under its year. */
-export const dateDay = (value: DateInput): string => format(value, {month: 'short', day: 'numeric', timeZone: 'UTC'});
+export const dateDay = (value: DateInput | null | undefined): string => format(value, {month: 'short', day: 'numeric', timeZone: 'UTC'});
 
 /** The year of a date in UTC, as a string ("2026"). */
-export const dateYear = (value: DateInput): string => format(value, {year: 'numeric', timeZone: 'UTC'});
+export const dateYear = (value: DateInput | null | undefined): string => format(value, {year: 'numeric', timeZone: 'UTC'});
 
 /** The calendar date in UTC as "2026-12-01", for a `datetime` attribute. */
-export const dateIso = (value: DateInput): string => {
+export const dateIso = (value: DateInput | null | undefined): string => {
+  if (value === null || value === undefined) return '';
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
 };
@@ -36,7 +38,7 @@ interface Readable {
 
 /** Whole minutes: the post's own `readTime`, else an estimate from the excerpt, never below 1. */
 export function readingMinutes(post: Readable): number {
-  if (post.readTime && post.readTime > 0) return Math.round(post.readTime);
+  if (post.readTime && post.readTime > 0) return Math.max(1, Math.round(post.readTime));
   const words = (post.excerpt || '').split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.ceil((words * 10) / 200));
 }

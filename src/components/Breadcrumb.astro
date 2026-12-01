@@ -1,5 +1,5 @@
 ---
-// "Writing / Engineering": plain list links. The last item is the current page and is not a link.
+// "Writing / Engineering": plain list links. An item with an href is a link; a last item without one is the current page.
 interface Item {
   label: string;
   href?: string;
@@ -13,7 +13,7 @@ const {items} = Astro.props;
   <ol class="breadcrumb">
     {items.map((item, index) => (
       <li>
-        {item.href && index < items.length - 1
+        {item.href
           ? <a href={item.href} class="link-list">{item.label}</a>
           : <span aria-current={index === items.length - 1 ? 'page' : undefined}>{item.label}</span>}
       </li>

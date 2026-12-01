@@ -13,6 +13,15 @@ const stamp = '2026-12';
 const INK = '#182233';
 const GROUND = '#f8fafd';
 
+// A one image ICO that wraps the PNG (supported by every current browser and feed reader).
+const icoFromPng = (png, size) => {
+  const head = Buffer.alloc(22);
+  head.writeUInt16LE(1, 2); head.writeUInt16LE(1, 4);
+  head[6] = size; head[7] = size; head.writeUInt16LE(1, 10); head.writeUInt16LE(32, 12);
+  head.writeUInt32LE(png.length, 14); head.writeUInt32LE(22, 18);
+  return Buffer.concat([head, png]);
+};
+
 const html = size => `<!doctype html><html><head><style>
 @font-face { font-family: 'Favicon Font'; font-weight: 700; src: url(data:font/woff2;base64,${font}) format('woff2'); }
 html, body { margin: 0; background: transparent; }
@@ -37,6 +46,7 @@ try {
     const png = await page.screenshot({omitBackground: true, clip: {x: 0, y: 0, width: size, height: size}});
     const out = join(root, 'public', `favicon-${stamp}-${size}.png`);
     writeFileSync(out, png);
+    if (size === 32) writeFileSync(join(root, 'public', 'favicon.ico'), icoFromPng(png, size));
     console.log('wrote', out, png.length, 'bytes');
     await page.close();
   }

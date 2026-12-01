@@ -7,17 +7,20 @@ import {pathToFileURL} from 'node:url';
 // Needs a prior `bun run build`: it spawns dist/server/entry.mjs, like featured-home.test.ts.
 const entry = pathToFileURL(resolve('dist/server/entry.mjs')).href;
 
-async function fetchHome(): Promise<{html: string; csp: string}> {
+type Page = {status: number; html: string; csp: string};
+
+async function fetchPages(paths: string[]): Promise<Record<string, Page>> {
   const directory = await mkdtemp(join(tmpdir(), 'blog-foundation-test-'));
   let processUnderTest;
   try {
     const posts = join(directory, 'content', 'posts');
     await mkdir(posts, {recursive: true});
-    await writeFile(join(posts, 'note.md'), ['---', 'title: note', 'category: engineering', 'date: 2026-11-10', '---', 'A build note.'].join('\n'));
+    await writeFile(join(posts, 'note.md'), ['---', 'title: note', 'category: engineering', 'date: 2026-11-10', 'updated: soon', '---', 'A build note.'].join('\n'));
     const run = `import {createServer} from 'node:http'; import {handler} from ${JSON.stringify(entry)};
       const server=createServer(handler); server.listen(0,'127.0.0.1',async()=>{
-        try {const res=await fetch('http://127.0.0.1:'+server.address().port+'/'); const html=await res.text();
-          process.stdout.write(JSON.stringify({html, csp: res.headers.get('content-security-policy') || ''}));}
+        try {const out={}; for (const path of ${JSON.stringify(paths)}) {const res=await fetch('http://127.0.0.1:'+server.address().port+path); const html=await res.text();
+          out[path]={status: res.status, html, csp: res.headers.get('content-security-policy') || ''};}
+          process.stdout.write(JSON.stringify(out));}
         finally {server.closeAllConnections(); server.close();}
       });`;
     processUnderTest = Bun.spawn([process.execPath, '-e', run], {
@@ -31,6 +34,10 @@ async function fetchHome(): Promise<{html: string; csp: string}> {
     processUnderTest?.kill();
     await rm(directory, {recursive: true, force: true});
   }
+}
+
+async function fetchHome(): Promise<Page> {
+  return (await fetchPages(['/']))['/'];
 }
 
 test('the CSP no longer allows the Google Fonts hosts', async () => {
@@ -50,4 +57,38 @@ test('the home page does not link to Google Fonts and preloads three self hosted
     expect(tag).toMatch(/href="\/_astro\/[^"]+\.woff2"/);
     expect(tag).toContain('crossorigin');
   }
+});
+
+test('a post with an unreadable updated date does not take the site down', async () => {
+  const {html, status} = await fetchHome();
+  expect(status).toBe(200);
+  expect(html).toContain('note');
+});
+
+test('the consent strip, colophon and footer say what the spec says', async () => {
+  const {html} = await fetchHome();
+  expect(html).toContain('Allow analytics on this site? It stays off unless you say yes.');
+  expect(html).toContain('id="cookie-accept">Allow</button>');
+  expect(html).toContain('id="cookie-decline">No thanks</button>');
+  expect(html).toContain('Set in Charis SIL and Sofia Sans. Built with Astro. Requests come in through a K3s cluster at home, which also holds the database. The app runs on an ARM server in the cloud.');
+  expect(html).toMatch(/<a href="\/post\/k3s-blog-architecture"[^>]*>How the cluster was built \(2025\)<\/a>/);
+  const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
+  expect(footer).toContain('Engineering');
+  expect(footer).not.toContain('/category/hackathons');
+  // The header nav drops a category with no posts too.
+  expect(html).not.toContain('/category/hackathons');
+});
+
+test('a count of one reads as "post" to a screen reader', async () => {
+  const {html} = await fetchHome();
+  expect(html).toContain('<span class="visually-hidden"> post</span>');
+  expect(html).not.toContain('<span class="visually-hidden"> posts</span>');
+});
+
+test('/about returns 200 with About marked current', async () => {
+  const pages = await fetchPages(['/about', '/sitemap.xml']);
+  expect(pages['/about'].status).toBe(200);
+  expect(pages['/about'].html).toMatch(/<a href="\/about"[^>]*aria-current="page"/);
+  expect(pages['/sitemap.xml'].html).toContain('https://blog.sudharsana.dev/about');
+  expect(pages['/sitemap.xml'].html).not.toContain('/category/open-source');
 });

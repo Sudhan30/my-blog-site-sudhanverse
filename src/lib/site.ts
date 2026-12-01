@@ -31,48 +31,47 @@ export const SOCIAL = {
 export type AboutLink = {text: string; href?: string; slug?: string; external?: boolean};
 export interface AboutLedgerRow {
   label: string;
-  /** Each entry is one line; `before` and `after` are plain text around the link. */
-  items: {before?: string; link?: AboutLink; after?: string}[];
+  /** Each item is one line: plain strings and links in reading order. */
+  items: {parts: (string | AboutLink)[]}[];
 }
 export const ABOUT_LEDGER: readonly AboutLedgerRow[] = [
   {
     label: 'Elsewhere',
     items: [
-      {link: {text: 'Portfolio', href: 'https://sudharsana.dev', external: true}, after: ' (sudharsana.dev)'},
-      {link: {text: 'GitHub', href: SOCIAL.github, external: true}, after: ' (sudhan30)'},
-      {link: {text: 'LinkedIn', href: SOCIAL.linkedin, external: true}, after: ' (sudharsanarajasekaran)'},
-      {link: {text: 'RSS', href: '/rss.xml'}},
+      {parts: [{text: 'Portfolio', href: 'https://sudharsana.dev', external: true}, ' (sudharsana.dev)']},
+      {parts: [{text: 'GitHub', href: SOCIAL.github, external: true}, ' (sudhan30)']},
+      {parts: [{text: 'LinkedIn', href: SOCIAL.linkedin, external: true}, ' (sudharsanarajasekaran)']},
+      {parts: [{text: 'RSS', href: '/rss.xml'}]},
     ],
   },
-  {label: 'Work', items: [{before: 'Staff Data Engineer. I build data platforms.'}]},
+  {label: 'Work', items: [{parts: ['Staff Data Engineer. I build data platforms.']}]},
   {
     label: 'Hackathons',
     items: [
-      {link: {text: 'HealthForce', slug: 'healthforce-snowflake-anthropic-hackathon'}, after: ', first place with a team of three at the Anthropic × Snowflake Intelligence at Work Hackathon'},
-      {link: {text: 'Recall Storm', slug: 'recall-storm-gemini-hackathon'}, after: ', Gemini 4 Argon'},
-      {link: {text: 'Hearth', slug: 'hearth-housing-navigator-hackathon'}, after: ', Google Cloud Agents for Impact 2026'},
+      {parts: [{text: 'HealthForce', slug: 'healthforce-snowflake-anthropic-hackathon'}, ', first place with a team of three at the Anthropic × Snowflake Intelligence at Work Hackathon']},
+      {parts: [{text: 'Recall Storm', slug: 'recall-storm-gemini-hackathon'}, ', Gemini 4 Argon']},
+      {parts: [{text: 'Hearth', slug: 'hearth-housing-navigator-hackathon'}, ', Google Cloud Agents for Impact 2026']},
     ],
   },
   {
     label: 'Android',
     items: [
-      {before: 'BabbleScribe: ', link: {text: 'why I built it', slug: 'why-i-built-babblescribe'}, after: ' and '},
-      {link: {text: 'how it works', slug: 'babblescribe-private-voice-typing'}},
+      {parts: ['BabbleScribe: ', {text: 'why I built it', slug: 'why-i-built-babblescribe'}, ' and ', {text: 'how it works', slug: 'babblescribe-private-voice-typing'}]},
     ],
   },
   {
     label: 'AI systems',
     items: [
-      {before: 'A ', link: {text: 'chat system with memory and search', slug: 'building-ai-chat-system'}},
-      {before: 'A ', link: {text: 'text to SQL agent', slug: 'text-to-sql-agent'}, after: ' for it'},
+      {parts: ['A ', {text: 'chat system with memory and search', slug: 'building-ai-chat-system'}]},
+      {parts: ['A ', {text: 'text to SQL agent', slug: 'text-to-sql-agent'}, ' for it']},
     ],
   },
   {
     label: 'Infrastructure',
     items: [
-      {before: 'The ', link: {text: 'K3s cluster behind this blog', slug: 'k3s-blog-architecture'}},
-      {link: {text: 'Moving the portfolio to Firebase', slug: 'my-cloud-site'}},
-      {link: {text: 'Two sites, two paths', slug: 'two-sites-two-paths'}},
+      {parts: ['The ', {text: 'K3s cluster behind this blog', slug: 'k3s-blog-architecture'}]},
+      {parts: [{text: 'Moving the portfolio to Firebase', slug: 'my-cloud-site'}]},
+      {parts: [{text: 'Two sites, two paths', slug: 'two-sites-two-paths'}]},
     ],
   },
 ];

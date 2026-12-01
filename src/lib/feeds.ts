@@ -50,7 +50,8 @@ export async function sitemapResponse(): Promise<Response> {
 
   const urls = [
     entry(`${SITE_URL}/`, today, 'weekly', '1.0'),
-    ...Object.values(CATEGORY_META).map(cat => entry(`${SITE_URL}/category/${cat.slug}`, today, 'weekly', '0.9')),
+    entry(`${SITE_URL}/about`, today, 'monthly', '0.7'),
+    ...Object.values(CATEGORY_META).filter(cat => posts.some(post => post.category === cat.id)).map(cat => entry(`${SITE_URL}/category/${cat.slug}`, today, 'weekly', '0.9')),
     ...posts.map(post => entry(`${SITE_URL}/post/${post.slug}`, new Date(post.date).toISOString().split('T')[0], 'monthly', '0.8')),
     ...Array.from(new Set(posts.flatMap(p => p.tags))).map(tag => entry(`${SITE_URL}/tag/${encodeURIComponent(tag)}`, today, 'weekly', '0.6')),
   ];

@@ -66,13 +66,15 @@ const currentKey =
   : path === '/engineering' || path === '/category/engineering' || postCategory === 'engineering' ? 'engineering'
   : path === '/hackathons' || path === '/category/hackathons' || postCategory === 'hackathon' ? 'hackathons'
   : '';
-const nav = [
+const navAll = [
   {key: 'writing', href: '/#latest', label: 'Writing'},
-  {key: 'engineering', href: '/category/engineering', label: 'Engineering'},
-  {key: 'hackathons', href: '/category/hackathons', label: 'Hackathons'},
+  {key: 'engineering', href: '/category/engineering', label: 'Engineering', count: postIndex.categories.engineering},
+  {key: 'hackathons', href: '/category/hackathons', label: 'Hackathons', count: postIndex.categories.hackathon},
   {key: 'about', href: '/about', label: 'About'},
   {key: 'portfolio', href: SOCIAL.portfolio, label: 'Portfolio', external: true},
 ];
+// Like the footer, the nav does not link a category with no posts.
+const nav = navAll.filter(n => n.count === undefined || n.count > 0);
 const total = postIndex.posts.length;
 // Footer sections with counts. A section with no posts is not listed.
 const sections = [
@@ -184,6 +186,7 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
     <script is:inline>
       (function () {
         var KEY = 'cookieConsent';
+        var stopped = false;
         var GA_ID = 'G-F2C1BRDZDW';
         var banner = document.getElementById('cookie-consent');
 
@@ -214,8 +217,11 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
             if (value !== 'accepted' && value !== 'declined') return;
             var before = read();
             write(value);
+            banner.hidden = true;
             if (value === 'accepted') { location.reload(); return; }
             if (before === 'accepted') {
+              stopped = true;
+              if (window.telemetry) window.telemetry.events = [];
               try { localStorage.removeItem('blog_user_id'); } catch (e) {}
               try { sessionStorage.removeItem('blog_session_id'); } catch (e) {}
               expireGoogleCookies();
@@ -294,6 +300,7 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
             },
 
             trackEvent: function (name, data) {
+              if (stopped) return;
               data.userAgent = navigator.userAgent;
               data.viewport = { width: innerWidth, height: innerHeight };
               this.events.push({ name: name, timestamp: new Date().toISOString(), data: data });
@@ -301,6 +308,7 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
             },
 
             flush: function () {
+              if (stopped) return;
               if (!this.events.length) return;
               var body = JSON.stringify({
                 sessionId: this.sessionId,
@@ -321,11 +329,11 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
     </script>
 
     <noscript><style is:inline>
-      #theme-toggle, #theme-toggle-menu, #mobile-menu-btn, .cmd-trigger { display: none; }
+      #theme-toggle, #theme-toggle-menu, #mobile-menu-btn, .header-actions .cmd-trigger { display: none; }
       @media (max-width: 959px) {
         .header-inner { flex-wrap: wrap; padding-block: 8px; }
         .main-nav { position: static; display: block; order: 1; width: 100%; padding: 0; border: 0; box-shadow: none; }
-        .main-nav .nav-list { flex-flow: row wrap; }
+        .main-nav .nav-list { flex-flow: row wrap; gap: 0 var(--space-6); }
       }
     </style></noscript>
     <header class="site-header" id="site-header">
@@ -387,7 +395,7 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
               {sections.map(section => (
                 <li>
                   <a href={section.href} class="link-list">{section.label}</a>
-                  <span class="footer-count">{section.count}<span class="visually-hidden"> posts</span></span>
+                  <span class="footer-count">{section.count}<span class="visually-hidden">{section.count === 1 ? ' post' : ' posts'}</span></span>
                 </li>
               ))}
               <li><a href="/about" class="link-list">About</a></li>

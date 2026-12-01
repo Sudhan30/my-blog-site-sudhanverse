@@ -105,6 +105,7 @@ export async function getAllPosts(): Promise<Post[]> {
         const content = await readFile(filePath, "utf-8");
         const { data, content: body } = matter(content);
 
+        const updated = data.updated ? new Date(data.updated) : null;
         posts.push({
             slug: data.slug || file.replace(".md", ""),
             title: data.title || "Untitled",
@@ -126,7 +127,7 @@ export async function getAllPosts(): Promise<Post[]> {
             version: data.version,
             license: data.license,
             highlights: Array.isArray(data.highlights) ? data.highlights : [],
-            updated: data.updated ? new Date(data.updated).toISOString() : undefined
+            updated: updated && !Number.isNaN(updated.getTime()) ? updated.toISOString() : undefined
         });
     }
 
