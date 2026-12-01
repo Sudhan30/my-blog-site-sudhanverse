@@ -9,7 +9,7 @@ readTime: 5
 featured: true
 cover: /assets/images/babblescribe/story-cover-2026-12.png
 badge: "Coming soon to Google Play"
-event: "Android 11+ · Free · No account"
+event: "Android 11+"
 highlights:
   - "Works offline: speech models run on the phone, even with no signal"
   - "You choose where your words go: your phone, your own server, or a cloud key you bring"
