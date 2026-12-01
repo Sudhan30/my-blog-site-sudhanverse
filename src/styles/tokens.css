@@ -18,7 +18,7 @@
   --accent-hover: light-dark(#00458f, #aed0ff);
   --on-accent: light-dark(#ffffff, #1a1f29);
   --selection: light-dark(#b6d4ff, #2d5a94);
-  --mark: light-dark(#fae8a2, #675a29);
+  --mark: color-mix(in srgb, var(--accent) 18%, var(--surface));
   --warn: light-dark(#af2b25, #fda296);
   --ok: light-dark(#106c3e, #88d1a2);
   --scrim: light-dark(rgb(24 34 51 / 0.45), rgb(0 0 0 / 0.6)); /* behind dialogs */
