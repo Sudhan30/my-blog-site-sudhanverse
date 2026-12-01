@@ -13,6 +13,8 @@ export default defineConfig({
   // The origin check lives in src/middleware.ts (same allowlist as before the migration).
   security: {checkOrigin: false},
   devToolbar: {enabled: false},
+  // Never inline font files as data: URIs: the CSP font-src is 'self' only.
+  vite: {build: {assetsInlineLimit: 0}},
   redirects: {
     // Renamed post: fixed target, so this cannot become an open redirect.
     '/post/babbleflow-private-voice-dictation': {

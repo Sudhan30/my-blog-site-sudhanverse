@@ -7,7 +7,7 @@ excerpt: "I talk faster than I type, and I did not want every sentence going to 
 slug: babblescribe-private-voice-typing
 readTime: 7
 featured: true
-cover: /assets/images/babblescribe/screens.png
+cover: /assets/images/babblescribe/floating-mic-2026-12.png
 badge: "Coming soon to Google Play"
 event: "Android 11+ · ARM64"
 highlights:
@@ -20,7 +20,7 @@ I talk much faster than I type. On a phone the gap is worse, and it is worse aga
 
 So I built my own. **BabbleScribe** is private voice typing for Android. You speak, it writes, and you decide where your voice goes. It has no account, no ads and no analytics. If you read the first version of this post, the app was called BabbleFlow back then. Same app, new name, and it is now heading to Google Play.
 
-![BabbleScribe: Home, first run, History and the dark theme](/assets/images/babblescribe/screens.png)
+![BabbleScribe 0.33.2: Home, the first run choice, Notes, and Notes in the dark theme](/assets/images/babblescribe/app-screens-2026-12.png)
 
 *Screenshots are rendered from the app with made up notes.*
 
@@ -43,7 +43,7 @@ Recording inside the app is the easy part. The useful part is getting words into
 - **A voice keyboard.** A keyboard with a microphone and almost nothing else. Switch to it from HeliBoard, FUTO Keyboard or any keyboard with a mic key, talk, and the text lands in the field. It never records in password fields, never touches the clipboard, and treats incognito fields as private.
 - **A floating mic.** An optional pill that floats over other apps and types into the field you are in. It uses Android's Accessibility service, so it is off until you turn it on, and the privacy policy spells out what it reads and what it never reads.
 
-![The floating mic: recording, transcribing, polishing, done, and what it says when something fails](/assets/images/babblescribe/pill.png)
+![The floating mic in its five states: recording, transcribing, polishing, done (Copied), and an error asking you to try again](/assets/images/babblescribe/floating-mic-2026-12.png)
 
 ## Private by default, not by promise
 

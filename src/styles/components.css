@@ -1,0 +1,161 @@
+/* Shared primitives, written on the Register tokens only. Components: LabelRows, LedgerRow,
+   TextTabs, MetaLine, Breadcrumb, EmptyNote (src/components/). */
+
+/* ---------- Page frame, register grid, titles and text ---------- */
+/* Every page except home wraps its content in .container.page */
+.page { padding-block: var(--space-12) 0; }
+@media (max-width: 639px) { .page { padding-block: var(--space-8) 0; } }
+
+/* The register grid: a 13rem column and the main column, from 1160px. Children sit on the
+   main column unless they carry .register-side. .register-offset moves a lone block onto
+   the main column without a grid; it is declared after the type utilities so it can share
+   an element with them. Below 1160px everything is one column. */
+@media (min-width: 1160px) {
+  .register-grid { display: grid; grid-template-columns: var(--register) minmax(0, 1fr); column-gap: var(--register-gap); }
+  .register-grid > * { grid-column: 2; min-width: 0; }
+  .register-grid > .register-side { grid-column: 1; }
+}
+
+/* Titles and text. Margins are 0; the page sets the spacing. */
+.title-display { margin: 0; overflow-wrap: break-word; font: 700 var(--fs-display)/var(--lh-display) var(--font-display); color: var(--ink); text-wrap: balance; }
+/* A page title over 60 characters steps down on phones so it stays within four lines. */
+@media (max-width: 639px) { .title-display.is-long { font-size: var(--fs-display-long); } }
+.title-section { margin: 0; font: 700 var(--fs-h2)/var(--lh-h2) var(--font-head); color: var(--ink); text-wrap: balance; }
+.title-sub { margin: 0; font: 700 var(--fs-h3)/var(--lh-h3) var(--font-head); color: var(--ink); text-wrap: balance; }
+.title-label { margin: 0; font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); }
+.title-display + .lead { margin-top: var(--space-6); }
+.lead { margin: 0; max-width: var(--measure); font: 400 var(--fs-lead)/var(--lh-lead) var(--font-text); color: var(--ink-2); text-wrap: pretty; }
+.text-small { margin: 0; max-width: var(--measure-small); font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink-2); text-wrap: pretty; }
+
+/* After the utilities above: their margin: 0 has equal specificity and would reset this. */
+@media (min-width: 1160px) {
+  .register-offset { margin-inline-start: calc(var(--register) + var(--register-gap)); }
+}
+
+/* A list that reads as a sentence: items inline, commas drawn between them. The list is inline,
+   so set display: block on it when it must behave as a block. */
+.inline-list { display: inline; margin: 0; padding: 0; list-style: none; }
+.inline-list > li { display: inline; }
+.inline-list > li:not(:last-child)::after { content: ', '; }
+
+/* A native text field that matches the Astryx field (the home archive filter). */
+.field {
+  box-sizing: border-box; min-height: 40px; padding: 0 var(--space-3);
+  border: 1px solid var(--border-control); border-radius: var(--r);
+  background: var(--surface); color: var(--ink);
+  font: 400 var(--fs-meta)/1.2 var(--font-ui);
+}
+@media (pointer: coarse) { .field { min-height: 44px; font-size: var(--fs-small); } }
+
+/* Diagrams (any .svg figure or cover) are dark drawings; in the light theme they render as
+   light drawings. Applies on cards, in posts and in the zoom dialog. */
+html[data-theme='light'] img.is-diagram { filter: invert(1) hue-rotate(180deg) saturate(0.55); }
+@media (prefers-color-scheme: light) {
+  html:not([data-theme]) img.is-diagram { filter: invert(1) hue-rotate(180deg) saturate(0.55); }
+}
+
+/* ---------- LabelRows: label and value rows ---------- */
+.label-rows { margin: 0; padding: 0; }
+.label-row { display: grid; gap: var(--space-1) var(--space-6); padding-block: var(--space-3); border-top: 1px solid var(--border); }
+.label-row:last-child { border-bottom: 1px solid var(--border); }
+.label-rows dt { margin: 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-3); }
+.label-rows dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.label-line { display: block; }
+
+.label-rows-side { --label-w: var(--label-col); }
+.label-rows-side dd { font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink); }
+@media (min-width: 720px) {
+  .label-rows-side .label-row { grid-template-columns: var(--label-w) minmax(0, 1fr); gap: var(--space-6); align-items: baseline; }
+}
+/* The register width matches the register grid only where that grid exists (1160px and up). */
+@media (min-width: 1160px) {
+  .label-rows-side.label-rows-register .label-row { grid-template-columns: var(--register) minmax(0, 1fr); column-gap: var(--register-gap); }
+}
+
+.label-rows-stacked dd { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); }
+.label-rows-stacked .label-row { grid-template-columns: minmax(0, 1fr); }
+
+/* ---------- Ledger: dated entries, one link per row ---------- */
+.ledger { margin: 0; padding: 0; list-style: none; }
+.ledger-row { border-top: 1px solid var(--border); }
+.ledger-row:last-child { border-bottom: 1px solid var(--border); }
+.ledger-link {
+  display: grid; gap: var(--space-1) var(--space-6); padding-block: var(--space-4);
+  color: var(--ink); text-decoration: none;
+}
+.ledger-date { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.ledger-body { display: grid; gap: var(--space-1); min-width: 0; }
+.ledger-title {
+  font: 700 var(--fs-h2)/var(--lh-h2) var(--font-head); text-wrap: balance; max-width: var(--measure); overflow-wrap: break-word;
+  text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.18em;
+}
+@media (max-width: 639px) { .ledger-title { font-size: var(--fs-h3); line-height: var(--lh-h3); } }
+.ledger-summary {
+  font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink-2); text-wrap: pretty;
+  max-width: var(--measure-small);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.ledger-row-brief .ledger-summary { -webkit-line-clamp: 1; }
+/* The server already cuts the text at a word; on phones that is the only cut. */
+@media (max-width: 719px) {
+  .ledger-summary, .ledger-row-brief .ledger-summary { display: block; overflow: visible; -webkit-line-clamp: unset; }
+}
+/* Related rows must not outrank their section heading. */
+.ledger-row-brief .ledger-title { font-size: var(--fs-h3); line-height: var(--lh-h3); }
+
+.ledger-meta { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.ledger-link:focus-visible .ledger-title { text-decoration-line: underline; }
+@media (hover: hover) {
+  .ledger-link:hover .ledger-title { text-decoration-line: underline; }
+}
+@media (min-width: 720px) {
+  .ledger-link { grid-template-columns: var(--label-col) minmax(0, 1fr); align-items: baseline; }
+}
+/* Category and tag pages: dates sit in the register column. */
+@media (min-width: 1160px) {
+  .ledger-register .ledger-link { grid-template-columns: var(--register) minmax(0, 1fr); column-gap: var(--register-gap); }
+}
+
+/* ---------- Text tabs ---------- */
+.text-tabs ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); margin: 0; padding: 0; list-style: none; }
+.text-tabs a {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: 28px;
+  font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); text-decoration: none;
+}
+.text-tabs a .text-tab-label { text-underline-offset: 6px; text-decoration-thickness: 2px; text-decoration-color: transparent; }
+.text-tabs a:focus-visible { color: var(--ink); }
+.text-tabs a:focus-visible .text-tab-label { text-decoration-line: underline; text-decoration-thickness: 1px; text-decoration-color: var(--accent); }
+@media (hover: hover) {
+  .text-tabs a:hover { color: var(--ink); }
+  .text-tabs a:hover .text-tab-label { text-decoration-line: underline; text-decoration-thickness: 1px; text-decoration-color: var(--accent); }
+}
+.text-tabs a[aria-current='page'] { color: var(--ink); }
+.text-tabs a[aria-current='page'] .text-tab-label { text-decoration-line: underline; text-decoration-thickness: 2px; text-decoration-color: var(--accent); }
+.text-tab-count { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink-3); }
+@media (pointer: coarse) {
+  .text-tabs a { min-height: 44px; }
+}
+
+/* ---------- Meta line ---------- */
+.meta-line {
+  margin: 0;
+  font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3);
+}
+
+/* A short part never splits across lines ("Oct 23," then "2026", or "9" then "min"). Longer parts wrap between words. */
+.meta-part-short { white-space: nowrap; }
+
+/* The lead fact of a meta line (a result, a category) in full ink */
+.meta-strong { font-weight: 600; color: var(--ink); }
+
+/* ---------- Breadcrumb ---------- */
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-3); }
+.breadcrumb li { overflow-wrap: break-word; }
+.breadcrumb li + li::before { content: '/' / ''; margin-inline: var(--space-2); }
+.breadcrumb a { display: inline-flex; align-items: center; min-height: 28px; color: var(--ink-2); }
+@media (pointer: coarse) {
+  .breadcrumb a { min-height: 44px; }
+}
+
+/* ---------- Empty note ---------- */
+.empty-note { margin: 0; padding-block: var(--space-4); font: 400 var(--fs-small)/var(--lh-small) var(--font-text); color: var(--ink-2); }

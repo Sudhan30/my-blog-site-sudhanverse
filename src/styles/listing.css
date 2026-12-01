@@ -1,0 +1,116 @@
+/* Listing pages: category, hackathons, tag. Built on the Register tokens.
+   About and the 404 add their rules to this file later. */
+
+/* ---------- Head ---------- */
+.listing-head nav + .listing-title { margin-top: var(--space-4); }
+.listing-title { overflow-wrap: anywhere; }
+.listing-all { display: inline-block; margin-top: var(--space-4); }
+.listing-extra { margin-top: var(--space-8); }
+.listing-extra:empty { display: none; }
+.listing-body { margin-top: var(--space-12); }
+@media (max-width: 639px) { .listing-body { margin-top: var(--space-8); } }
+
+/* ---------- Year groups ---------- */
+.listing-group + .listing-group { margin-top: var(--space-14); }
+.listing-year { margin-bottom: var(--space-4); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* ---------- Hackathons ---------- */
+.hack-table-wrap { display: none; }
+.hack-list { display: block; }
+.hack-row { display: grid; gap: var(--space-1); padding-block: var(--space-4); }
+.hack-meta { margin-top: var(--space-1); }
+.hack-meta a { white-space: nowrap; }
+.hack-build-link { display: block; }
+
+/* The five column table needs 1024px; below that the ledger rows show. Only one is displayed. */
+@media (min-width: 1024px) {
+  .hack-table-wrap { display: block; }
+  .hack-list { display: none; }
+}
+
+.hack-table {
+  width: 100%; border-collapse: collapse; table-layout: auto;
+  font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.hack-table thead th {
+  padding: 0 var(--space-4) var(--space-3) 0; text-align: left; vertical-align: bottom;
+  font-weight: 600; white-space: nowrap; border-bottom: 1px solid var(--ink);
+}
+/* The Build cell is the row header and looks like a cell. */
+.hack-table td, .hack-table tbody th {
+  padding: var(--space-4) var(--space-4) var(--space-4) 0; vertical-align: top;
+  border-bottom: 1px solid var(--border); overflow-wrap: normal; word-break: normal;
+}
+.hack-table tbody th { font-weight: 400; text-align: left; }
+.hack-table thead th:last-child, .hack-table td:last-child { padding-right: 0; }
+.hack-date { white-space: nowrap; color: var(--ink-3); }
+.hack-result { font-weight: 600; }
+.hack-line { display: block; }
+.hack-line + .hack-line { margin-top: var(--space-1); }
+.hack-table tbody th { min-width: 12rem; width: 40%; }
+.hack-table td:nth-child(4) { min-width: 14rem; }
+.hack-table .hack-build-title { display: block; font: 700 var(--fs-h3)/var(--lh-h3) var(--font-head); max-width: none; text-wrap: balance; }
+.hack-list .ledger-title { display: block; text-wrap: balance; }
+.hack-summary {
+  margin-top: var(--space-1);
+}
+.hack-build-link:focus-visible .hack-build-title { text-decoration-line: underline; }
+@media (hover: hover) {
+  .hack-build-link:hover .hack-build-title { text-decoration-line: underline; }
+}
+
+/* From 1160px the table follows the register axis: the build title starts on the main column. */
+@media (min-width: 1160px) {
+  .hack-table { table-layout: fixed; }
+  .hack-table thead th:nth-child(1) { width: 7rem; }
+  .hack-table thead th:nth-child(2) { width: calc(var(--register) + var(--register-gap) - 7rem); }
+  .hack-table thead th:nth-child(4) { width: 30%; }
+  .hack-table thead th:nth-child(5) { width: 3rem; }
+  .hack-table thead th:nth-child(3) { width: auto; }
+  .hack-table td:nth-child(4) { min-width: 0; }
+  .hack-table tbody th { width: auto; min-width: 0; }
+}
+/* The ledger class dims visited links; only titles dim. */
+.hack-table-wrap a.link-action:visited, .hack-list a.link-action:visited { color: var(--ink); }
+.hack-table-wrap a.link-action:visited:hover, .hack-list a.link-action:visited:hover { color: var(--accent); }
+
+/* ---------- About ---------- */
+.about-top > .about-intro, .about-top > .about-body { margin-top: var(--space-6); }
+.about-portrait-cell { margin-top: var(--space-6); }
+.about-portrait {
+  display: block; width: 112px; height: 112px; aspect-ratio: 1 / 1; object-fit: cover;
+  border: 1px solid var(--border); border-radius: var(--r);
+}
+@media (min-width: 1160px) {
+  /* The portrait sits in the register column beside the lead. */
+  .about-top .about-portrait-cell { margin-top: var(--space-6); grid-row: 2 / span 2; }
+  .about-portrait { width: 200px; height: 200px; }
+}
+.about-intro { max-width: var(--measure); }
+.about-ledger dd, .about-privacy dd { max-width: var(--measure); text-wrap: pretty; }
+.about-ledger .label-line + .label-line { margin-top: var(--space-1); }
+.about-body { margin: 0; max-width: var(--measure); font: 400 var(--fs-body)/var(--lh-body) var(--font-text); color: var(--ink); text-wrap: pretty; }
+.about-ledger { margin-top: var(--space-14); }
+.about-section { margin-top: var(--space-16); }
+.about-section > .title-section + * { margin-top: var(--space-4); }
+.about-section > .about-body + .about-body { margin-top: var(--space-4); }
+.about-bio { user-select: text; }
+.about-consent { margin-top: var(--space-6); display: grid; gap: var(--space-4); justify-items: start; }
+.about-consent-btn[hidden] { display: none; }
+@media (max-width: 639px) {
+  .about-ledger { margin-top: var(--space-12); }
+  .about-section { margin-top: var(--space-12); }
+}
+
+/* ---------- 404 ---------- */
+.missing-path-line { margin: var(--space-3) 0 0; max-width: var(--measure); }
+.missing-path {
+  display: inline-block; max-width: 100%; padding: 2px 6px; border-radius: var(--r-sm);
+  background: var(--sunken); color: var(--ink); overflow-wrap: anywhere; word-break: break-all;
+  font: 400 var(--fs-code)/var(--lh-code) var(--font-code);
+}
+.missing-actions { margin-top: var(--space-8); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); }
+.missing-actions [data-open-search][hidden] { display: none; }
+.missing-newest { margin-top: var(--space-16); }
+.missing-newest-head { margin-bottom: var(--space-4); }
+@media (max-width: 639px) { .missing-newest { margin-top: var(--space-12); } }

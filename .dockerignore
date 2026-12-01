@@ -5,4 +5,8 @@ dist
 .github
 server/data
 *.log
-.env
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/credentials.json

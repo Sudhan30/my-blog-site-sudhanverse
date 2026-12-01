@@ -1,25 +1,32 @@
 ---
 import Base from '../../layouts/Base.astro';
-import {ArchiveTrail, ArchiveEmpty} from '../../components/react/ArchiveNavigation';
-import PostRow from '../../components/PostRow.astro';
-import {getPostsByTag} from '../../../server/lib/posts';
-import {getAllPostStats} from '../../../server/routes/api';
+import ListingHead from '../../components/listing/ListingHead.astro';
+import YearGroups from '../../components/listing/YearGroups.astro';
+import {CATEGORY_META, getPostsByTag} from '../../../server/lib/posts';
+import {topicName, topicTitle} from '../../lib/topics';
 
-const tag = decodeURIComponent(Astro.params.tag || '');
-const [posts, stats] = await Promise.all([getPostsByTag(tag), getAllPostStats()]);
+// Astro decodes the param more than once and leaves %2B, %26 and %2F encoded, so neither form is the real
+// tag. Decode the raw address segment exactly once: "c%2B%2B" is "c++", and "%2561ndroid" is the text
+// "%61ndroid", which names no tag, so a double encoded address is a 404 and never a duplicate page.
+const rawSegment = new URL(Astro.request.url).pathname.split('/')[2] || '';
+let tag = '';
+try { tag = decodeURIComponent(rawSegment); } catch { tag = ''; }
+const posts = tag ? await getPostsByTag(tag) : [];
+if (posts.length === 0) {
+  // The 404 page echoes the raw request path; a rewrite loses it, so keep it here.
+  (Astro.locals as Record<string, unknown>).missingPath = new URL(Astro.request.url).pathname;
+  return Astro.rewrite('/404');
+}
+const count = posts.length === 1 ? '1 post on this topic.' : `${posts.length} posts on this topic.`;
+const description = `${posts.length === 1 ? '1 post' : `${posts.length} posts`} on ${topicName(tag)}.`;
 ---
-<Base title={`Tag: ${tag}`} description={`Blog posts tagged with ${tag}`} url={`/tag/${encodeURIComponent(tag)}`}>
+<Base title={topicTitle(tag)} description={description} url={`/tag/${encodeURIComponent(tag)}`}>
   <div class="container page">
-    <header class="page-head">
-      <ArchiveTrail label={tag} />
-      <h1 class="page-title">Posts tagged <span class="tag-name">#{tag}</span></h1>
-      <p class="page-lede">{posts.length} post{posts.length === 1 ? '' : 's'}</p>
-    </header>
-    {posts.length > 0 ? (
-      <ul class="post-list">{posts.map(p => <PostRow post={p} stats={stats} />)}</ul>
-    ) : (
-      <ArchiveEmpty title="No posts found for this tag" description="Browse the archive to find another topic." />
-
-    )}
+    <ListingHead title={topicTitle(tag)} lead={count}>
+      <a class="link-action" href="/#latest">All writing</a>
+    </ListingHead>
+    <div class="listing-body">
+      <YearGroups posts={posts} meta={post => CATEGORY_META[post.category].name} />
+    </div>
   </div>
 </Base>

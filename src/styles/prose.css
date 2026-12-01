@@ -1,0 +1,264 @@
+/* Register prose: the reading text of a post and the markup server/lib/markdown.ts emits.
+   Written from scratch on tokens.css. Family, size and line height live on .prose itself. */
+
+.prose {
+  font-family: var(--font-text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+html[data-theme='dark'] .prose { line-height: 1.62; }
+@media (prefers-color-scheme: dark) { html:not([data-theme]) .prose { line-height: 1.62; } }
+
+/* Guard: nothing inside prose may fall back to the Astryx element faces. It has no
+   specificity, so every rule below still wins. */
+.prose :where(p, li, dd, blockquote, figcaption, td, th) { font: inherit; color: inherit; }
+
+/* Measure: text at the measure, wide blocks up to the wide width on the same left edge. */
+.prose > * { max-width: var(--measure); }
+.prose > :is(.prose-figure, .code-block, .table-wrap) { max-width: var(--wide); }
+#article-content > .prose:first-child > :first-child { margin-top: 0; }
+
+.prose p, .prose ul, .prose ol, .prose blockquote { margin: 0 0 0.9em; }
+.prose p { text-wrap: pretty; }
+.prose li { text-wrap: pretty; }
+.prose strong { font-weight: 700; }
+
+/* Headings */
+.prose :is(h2, h3) {
+  position: relative;
+  margin: 2.2em 0 0.5em;
+  font-family: var(--font-head);
+  font-weight: 700;
+  text-wrap: balance;
+  scroll-margin-top: 24px;
+}
+.prose h2 { font-size: var(--fs-h2); line-height: var(--lh-h2); }
+.prose h3 { font-size: var(--fs-h3); line-height: var(--lh-h3); }
+.prose h4 {
+  margin: 1.6em 0 0.4em;
+  font: 600 var(--fs-body)/1.3 var(--font-ui);
+  text-wrap: balance;
+}
+
+/* Heading anchors: they follow the heading text, and from 1160px hang in the left margin. */
+.heading-anchor {
+  position: relative;
+  display: inline-block;
+  margin-left: 0.4em;
+  vertical-align: middle;
+  line-height: 1;
+  color: var(--ink-3);
+  text-decoration: none;
+}
+.heading-anchor::after { content: ''; position: absolute; inset: -16px -10px; }
+.heading-anchor-icon { display: block; width: 0.62em; height: 0.62em; }
+.heading-anchor:hover { color: var(--ink); }
+.heading-anchor[data-copied='true']::after {
+  content: 'Copied';
+  inset: auto auto auto 100%;
+  padding-left: 8px;
+  white-space: nowrap;
+  font: 400 var(--fs-caption)/1 var(--font-ui);
+  color: var(--ink-2);
+}
+@media (hover: hover) {
+  .heading-anchor { opacity: 0; }
+  .prose-heading:hover .heading-anchor,
+  .heading-anchor:focus-visible,
+  .heading-anchor[data-copied='true'] { opacity: 1; }
+}
+@media (min-width: 1160px) {
+  .heading-anchor {
+    position: absolute;
+    right: 100%;
+    top: 0;
+    display: flex;
+    align-items: center;
+    height: 1.2em;
+    margin: 0;
+    padding-right: 0.5em;
+  }
+  .heading-anchor::after { inset: -8px 0 -8px -8px; }
+  .heading-anchor[data-copied='true'] .heading-anchor-icon { visibility: hidden; }
+  .heading-anchor[data-copied='true']::after { inset: auto 0.5em auto auto; padding-left: 0; }
+}
+
+/* Lists: hanging markers in the quiet ink */
+.prose ul, .prose ol { padding-left: 1.4em; }
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose li { margin: 0.35em 0; padding-left: 0.2em; }
+.prose li::marker { color: var(--ink-3); }
+.prose li > p { margin-bottom: 0.4em; }
+.prose li > :is(ul, ol) { margin: 0.35em 0 0; }
+
+/* Quote: Charis italic, indented, quieter ink, no stripe */
+.prose blockquote { padding-left: 1.5em; font-style: italic; color: var(--ink-2); }
+.prose blockquote > :last-child { margin-bottom: 0; }
+
+/* Rule: a hairline. One right before a heading would stack on the heading's own space. */
+.prose hr { margin: 2.2em 0; border: 0; border-top: 1px solid var(--border); }
+.prose hr:has(+ :is(h2, h3)) { display: none; }
+#article-content > .prose > hr:last-child { display: none; }
+
+/* Links inside prose read as inline links (markdown links carry .link-inline already;
+   this covers anchors written as raw HTML). */
+.prose a:is(.link-inline, :not([class])) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+.prose a:is(.link-inline, :not([class])):hover { color: var(--accent); text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+
+/* Callouts: one quiet style. Only the caution title takes the warning ink. */
+.callout {
+  margin: 1.6em 0;
+  padding: 16px 20px;
+  border-radius: var(--r);
+  background: var(--sunken);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+.prose .callout-title {
+  margin: 0 0 4px;
+  font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui);
+  color: var(--ink);
+}
+.prose .callout-caution .callout-title { color: var(--warn); }
+.callout-body :is(p, ul, ol) { margin-bottom: 0.6em; }
+.callout-body > :last-child { margin-bottom: 0; }
+
+/* Inline code, keyboard keys */
+.prose :not(pre) > code {
+  padding: 0.12em 0.36em;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  font: 400 0.88em var(--font-code);
+  overflow-wrap: anywhere;
+}
+.prose kbd {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--border-control);
+  border-radius: var(--r-sm);
+  font: 400 0.88em var(--font-code);
+}
+
+/* Code blocks: the language word and Copy sit in a quiet head above a hairline */
+.code-block {
+  margin: 1.6em 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--sunken);
+  overflow: hidden;
+}
+.code-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 8px 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+.code-block-lang { font: 400 var(--fs-caption)/1 var(--font-ui); color: var(--ink-3); }
+.code-block-head .code-copy { margin-left: auto; flex: none; }
+.code-block pre {
+  margin: 0;
+  padding: 16px 20px;
+  overflow-x: auto;
+  background: transparent !important;
+  font: 400 var(--fs-code)/var(--lh-code) var(--font-code);
+  tab-size: 2;
+}
+.code-block pre code { padding: 0; background: none; font: inherit; overflow-wrap: normal; }
+.shiki, .shiki span { color: var(--shiki-light); }
+html[data-theme='dark'] .shiki, html[data-theme='dark'] .shiki span { color: var(--shiki-dark); }
+
+/* Tables: no outer box, row rules, header rule in ink. Cells wrap at spaces only and the
+   wrapper scrolls sideways. */
+.table-wrap { margin: 1.6em 0; overflow-x: auto; }
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.prose th, .prose td {
+  min-width: 9rem;
+  padding: 10px 16px 10px 0;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+.prose :is(th, td):last-child { padding-right: 0; }
+.prose th { font-weight: 600; border-bottom: 1px solid var(--ink); }
+.prose td { border-bottom: 1px solid var(--border); }
+.prose tr:last-child td { border-bottom: 0; }
+
+/* A diagram has its own panel, so its figure drops the plate. */
+.prose-figure:has(img.is-diagram) { padding: 0; border: 0; background: transparent; }
+.prose-figure:has(img.is-diagram) figcaption { margin-top: var(--space-2); }
+
+/* The space under a playground matches the space above it. */
+.interactive-lab + .prose > :first-child { margin-top: 0; }
+
+/* Figure plates */
+.prose-figure {
+  margin: 1.8em 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--sunken);
+}
+.prose-figure img { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+.prose-figure figcaption {
+  margin-top: 12px;
+  font: 400 var(--fs-caption)/var(--lh-caption) var(--font-ui);
+  color: var(--ink-3);
+  text-align: left;
+}
+.prose-figure figcaption a { font-weight: 600; }
+.prose > p img { border-radius: var(--r-sm); }
+@media (max-width: 639px) {
+  .prose-figure { padding: 8px; }
+  .prose-figure:has(img.is-diagram) { padding: 0; }
+}
+.code-copy[hidden] { display: none; }
+
+/* Transcript: a disclosure between two hairlines */
+.transcript {
+  margin: 1.6em 0;
+  border-block: 1px solid var(--border);
+}
+.transcript > summary {
+  padding: 12px 0;
+  font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui);
+  cursor: pointer;
+}
+.transcript[open] > summary { margin-bottom: 4px; }
+.transcript > summary::marker { color: var(--ink-3); }
+.transcript > :last-child { margin-bottom: 16px; }
+.transcript p strong:first-child {
+  margin-right: 6px;
+  font: 600 var(--fs-meta) var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+@media (pointer: coarse) {
+  .transcript > summary { padding-block: 11px; }
+}
+
+/* End mark: one square after the last element */
+#article-content::after {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin-top: 2em;
+  background: var(--ink);
+}

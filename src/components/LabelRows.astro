@@ -1,0 +1,41 @@
+---
+// Label and value rows as one semantic <dl>. Pass `rows` for plain data, or put
+// <div class="label-row"><dt>..</dt><dd>..</dd></div> rows in the slot for rich values.
+export interface LabelRow {
+  label: string;
+  /** One entry per line; each prints on its own line. */
+  lines?: string[];
+  href?: string;
+  /** Makes the value a <time>. */
+  datetime?: string;
+}
+interface Props {
+  rows?: LabelRow[];
+  /** register: 13rem label column; label: 6.5rem; stacked rows ignore the width. */
+  width?: 'register' | 'label';
+  /** side: label and value in two columns; stacked: the label above its value. */
+  layout?: 'side' | 'stacked';
+  class?: string;
+}
+const {rows = [], width = 'label', layout = 'side', class: extra} = Astro.props;
+const classes = ['label-rows', `label-rows-${layout}`, `label-rows-${width}`, extra].filter(Boolean).join(' ');
+---
+<dl class={classes}>
+  {rows.map(row => (
+    <div class="label-row">
+      <dt>{row.label}</dt>
+      <dd>
+        {(row.lines ?? []).map(line => (
+          <span class="label-line">
+            {row.href
+              ? <a href={row.href} class="link-inline">{line}</a>
+              : row.datetime
+                ? <time datetime={row.datetime}>{line}</time>
+                : line}
+          </span>
+        ))}
+      </dd>
+    </div>
+  ))}
+  <slot />
+</dl>

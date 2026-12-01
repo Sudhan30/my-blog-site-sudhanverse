@@ -2,13 +2,32 @@
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import '@astryxdesign/theme-neutral/theme.css';
-import '../styles/site.css';
+import '@fontsource/charis-sil/400.css';
+import '@fontsource/charis-sil/400-italic.css';
+import '@fontsource/charis-sil/700.css';
+import '@fontsource/sofia-sans/400.css';
+import '@fontsource/sofia-sans/600.css';
+import '@fontsource/sofia-sans-semi-condensed/700.css';
+import '@fontsource/sofia-sans-condensed/700.css';
+import '@fontsource/commit-mono/400.css';
+import charisUrl from '@fontsource/charis-sil/files/charis-sil-latin-400-normal.woff2?url';
+import displayUrl from '@fontsource/sofia-sans-condensed/files/sofia-sans-condensed-latin-700-normal.woff2?url';
+import headUrl from '@fontsource/sofia-sans-semi-condensed/files/sofia-sans-semi-condensed-latin-700-normal.woff2?url';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/shell.css';
+import '../styles/components.css';
+import '../styles/home.css';
+import '../styles/listing.css';
+import '../styles/post.css';
+import '../styles/prose.css';
+import '../styles/islands.css';
 import Icon from '../components/Icon.astro';
-import {IconButton} from '@astryxdesign/core/IconButton';
 import Feedback from '../components/react/Feedback.tsx';
 import CommandSearch, {type SearchEntry} from '../components/react/CommandSearch.tsx';
 import {CATEGORY_META, getPostIndex} from '../../server/lib/posts';
-import {AUTHOR, PERSON, SITE_NAME, SITE_URL, TAGLINE, readingTime} from '../lib/site';
+import {AUTHOR, COLOPHON_FONTS, COLOPHON_POST, HOME_DESCRIPTION, HOSTING_NOTE, PERSON, SITE_NAME, SITE_URL, SOCIAL, TAGLINE} from '../lib/site';
+import {readingMinutes} from '../lib/format';
 
 interface Props {
   title: string;
@@ -22,30 +41,59 @@ interface Props {
 }
 const {title, description, url, noIndex = false, ogType = 'website', ogImage, jsonLd} = Astro.props;
 const fullTitle = title === 'Home' ? `${TAGLINE} | ${SITE_NAME}` : `${title} | ${SITE_NAME}`;
-const canonical = url.startsWith('http') ? url : `${SITE_URL}${url}`;
+// new URL percent encodes the path, so a raw angle bracket or quote from a requested path never reaches an attribute.
+// A path is joined to SITE_URL as text first, so a request like //host/x cannot change the host.
+const canonical = new URL(/^https?:\/\//.test(url) ? url : SITE_URL + url).href.replace(/'/g, '%27');
 const safeJson = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
 const blogLd = safeJson({
   '@context': 'https://schema.org',
   '@type': 'Blog',
-  name: TAGLINE,
-  description,
+  name: SITE_NAME,
+  description: HOME_DESCRIPTION,
   url: SITE_URL,
   author: PERSON,
 });
-const nav = [
-  {href: '/#latest', label: 'Writing'},
-  {href: '/category/engineering', label: 'Engineering'},
-  {href: '/category/hackathons', label: 'Hackathons'},
-  {href: 'https://sudharsana.dev', label: 'Portfolio'},
-];
+// The default share card is used when a page has no cover or the cover is an svg (link previews do not show svg).
+const useDefaultCard = !ogImage || /\.svg(\?|#|$)/i.test(ogImage);
+const shareImage = useDefaultCard ? SITE_URL + '/og-2026-12.png' : ogImage;
 const postIndex = await getPostIndex();
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+let postSlug = '';
+if (path.startsWith('/post/')) {
+  try { postSlug = decodeURIComponent(path.slice(6)); } catch { postSlug = ''; }
+}
+const postCategory = postIndex.posts.find(post => post.slug === postSlug)?.category;
+// Which nav item is current: / is Writing, a category page or a post marks its category, /about marks About.
+const currentKey =
+  path === '/' ? 'writing'
+  : path === '/about' ? 'about'
+  : path === '/engineering' || path === '/category/engineering' || postCategory === 'engineering' ? 'engineering'
+  : path === '/hackathons' || path === '/category/hackathons' || postCategory === 'hackathon' ? 'hackathons'
+  : '';
+const navAll = [
+  {key: 'writing', href: '/#latest', label: 'Writing'},
+  {key: 'engineering', href: '/category/engineering', label: 'Engineering', count: postIndex.categories.engineering},
+  {key: 'hackathons', href: '/category/hackathons', label: 'Hackathons', count: postIndex.categories.hackathon},
+  {key: 'about', href: '/about', label: 'About'},
+  {key: 'portfolio', href: SOCIAL.portfolio, label: 'Portfolio', external: true},
+];
+// Like the footer, the nav does not link a category with no posts.
+const nav = navAll.filter(n => n.count === undefined || n.count > 0);
+const total = postIndex.posts.length;
+// Footer sections with counts. A section with no posts is not listed.
+const sections = [
+  {href: '/#latest', label: 'Writing', count: total},
+  {href: '/category/engineering', label: 'Engineering', count: postIndex.categories.engineering},
+  {href: '/category/hackathons', label: 'Hackathons', count: postIndex.categories.hackathon},
+].filter(section => section.count > 0);
+const year = new Date().getFullYear();
 const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
   slug: post.slug,
   title: post.title,
   excerpt: post.excerpt,
   category: CATEGORY_META[post.category].shortLabel,
   date: post.date,
-  readTime: readingTime(post),
+  readTime: readingMinutes(post),
   tags: post.tags,
 }));
 ---
@@ -54,8 +102,8 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0d0e10" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f8fafd" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1a1f29" media="(prefers-color-scheme: dark)" />
     <title>{fullTitle}</title>
 
     <!-- Theme: an explicit choice wins, otherwise follow the system. Runs before paint. -->
@@ -71,6 +119,13 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
           window.__blogTheme = theme;
           window.dispatchEvent(new Event('blog-theme'));
         }
+        // The browser chrome colour follows the theme in use, including a manual choice.
+        function paintChrome() {
+          var color = document.documentElement.getAttribute('data-theme') === 'dark' ? '#1a1f29' : '#f8fafd';
+          var metas = document.querySelectorAll('meta[name="theme-color"]');
+          for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', color);
+        }
+        window.addEventListener('blog-theme', paintChrome);
         apply();
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply);
         window.addEventListener('pageshow', function (e) { if (e.persisted) apply(); });
@@ -97,20 +152,23 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
     <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={SITE_NAME} />
-    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta property="og:image" content={shareImage} />
+    {useDefaultCard && <meta property="og:image:width" content="1200" />}
+    {useDefaultCard && <meta property="og:image:height" content="630" />}
     <meta property="og:locale" content="en_US" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
-    {ogImage && <meta name="twitter:image" content={ogImage} />}
+    <meta name="twitter:image" content={shareImage} />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="preload" as="font" type="font/woff2" href={charisUrl} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={displayUrl} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={headUrl} crossorigin />
 
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-2026-12-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-2026-12-192.png" />
+    <link rel="apple-touch-icon" href="/favicon-2026-12-180.png" />
 
     <script is:inline type="application/ld+json" set:html={blogLd} />
     {jsonLd && <script is:inline type="application/ld+json" set:html={safeJson(jsonLd)} />}
@@ -118,87 +176,110 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
   <body data-astryx-theme="neutral">
     <a href="#main" class="skip-link">Skip to content</a>
 
-    <noscript><style is:inline>
-      #theme-toggle, #mobile-menu-btn, .cmd-trigger { display: none; }
-      @media (max-width: 819px) {
-        #site-header { height: auto; position: static; }
-        #site-header .header-inner { flex-wrap: wrap; padding-block: 8px; }
-        #site-header .main-nav { position: static; display: flex; flex-flow: row wrap; order: 1; width: 100%; padding: 0; border: 0; }
-      }
-    </style></noscript>
-    <header class="site-header" id="site-header">
-      <div class="container header-inner">
-        <a href="/" class="logo" aria-label="Home">
-          <span class="logo-mark" aria-hidden="true">SR</span>
-          <span class="logo-name">{AUTHOR}</span>
-        </a>
-
-        <nav class="main-nav" id="main-nav" aria-label="Primary">
-          {nav.map(n => <a href={n.href} class="nav-link" target={n.href.startsWith('http') ? '_blank' : undefined} rel={n.href.startsWith('http') ? 'noopener' : undefined}>{n.label}</a>)}
-        </nav>
-
-        <div class="header-actions">
-          <CommandSearch client:idle items={searchItems} />
-          <a href="/rss.xml" class="icon-btn" aria-label="RSS feed" title="RSS feed"><Icon name="rss" /></a>
-          <IconButton id="theme-toggle" label="Toggle light and dark theme" variant="ghost" size="sm">
-            <span slot="icon"><Icon name="sun" class="icon sun-icon" /><Icon name="moon" class="icon moon-icon" /></span>
-          </IconButton>
-          <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="main-nav">
-            <Icon name="menu" class="icon menu-open" />
-            <Icon name="x" class="icon menu-close" />
-          </button>
+    <section id="cookie-consent" class="consent" aria-label="Analytics consent" hidden>
+      <div class="container consent-inner">
+        <p class="consent-text">Allow Google Analytics and this site’s own log? Both stay off unless you say yes. <a href="/about#privacy" class="link-inline">What is collected</a></p>
+        <div class="consent-actions">
+          <button type="button" class="btn btn-secondary" id="cookie-accept">Allow</button>
+          <button type="button" class="btn btn-secondary" id="cookie-decline">No thanks</button>
         </div>
       </div>
-    </header>
+    </section>
 
-    <main class="main-content" id="main">
-      <slot />
-    </main>
-
-    <footer class="site-footer">
-      <div class="container footer-inner">
-        <p class="footer-copy">&copy; {new Date().getFullYear()} {AUTHOR}</p>
-        <nav class="footer-links" aria-label="Footer">
-          {nav.map(n => <a href={n.href}>{n.label}</a>)}
-          <a href="/rss.xml">RSS</a>
-          <Feedback client:idle />
-        </nav>
-      </div>
-    </footer>
-
-    <div id="cookie-consent" class="cookie-consent" role="region" aria-label="Cookie consent" hidden>
-      <p>Analytics help improve this blog.</p>
-      <div class="cookie-actions">
-        <button type="button" class="btn btn-solid" id="cookie-accept">Accept</button>
-        <button type="button" class="btn btn-quiet" id="cookie-decline">Decline</button>
-      </div>
-    </div>
-
-    <script>
-      import '../scripts/site.ts';
-    </script>
-
-    <!-- Consent-gated analytics: Google Analytics plus the in-house telemetry endpoint. -->
+    <!-- Consent-gated analytics: Google Analytics plus the in-house telemetry endpoint.
+         Placed right after the strip so it shows before first paint, with no layout shift.
+         Google Analytics and the in house log load only after Allow. The Cloudflare page counter is added by the network and is not controlled here.
+         window.__analyticsConsent lets the About page change the choice. -->
     <script is:inline>
       (function () {
+        var KEY = 'cookieConsent';
+        var stopped = false;
+        var running = false;
+        var GA_ID = 'G-F2C1BRDZDW';
         var banner = document.getElementById('cookie-consent');
-        var consent = null;
-        try { consent = localStorage.getItem('cookieConsent'); } catch (e) {}
 
+        function read() {
+          var value = null;
+          try { value = localStorage.getItem(KEY); } catch (e) {}
+          return value === 'accepted' || value === 'declined' ? value : null;
+        }
+        function write(value) { try { localStorage.setItem(KEY, value); } catch (e) {} }
+
+        function expireGoogleCookies() {
+          var host = location.hostname;
+          var parts = host.split('.');
+          var domains = [null, host, '.' + host];
+          if (parts.length > 2) domains.push('.' + parts.slice(-2).join('.'));
+          document.cookie.split(';').forEach(function (cookie) {
+            var name = cookie.split('=')[0].trim();
+            if (!/^_ga($|_)|^_gid$|^_gat/.test(name)) return;
+            domains.forEach(function (domain) {
+              document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + (domain ? '; domain=' + domain : '');
+            });
+          });
+        }
+
+        window.__analyticsConsent = {
+          get: function () { return read(); },
+          set: function (value) {
+            if (value !== 'accepted' && value !== 'declined') return;
+            var before = read();
+            write(value);
+            banner.hidden = true;
+            if (value === 'accepted') { location.reload(); return; }
+            if (before === 'accepted') {
+              stopped = true;
+              if (window.telemetry) window.telemetry.events = [];
+              try { localStorage.removeItem('blog_user_id'); } catch (e) {}
+              try { sessionStorage.removeItem('blog_session_id'); } catch (e) {}
+              expireGoogleCookies();
+              window['ga-disable-' + GA_ID] = true;
+              location.reload();
+            }
+          }
+        };
+
+        var consent = read();
         if (consent === null) banner.hidden = false;
         else if (consent === 'accepted') start();
 
         document.getElementById('cookie-accept').addEventListener('click', function () {
-          try { localStorage.setItem('cookieConsent', 'accepted'); } catch (e) {}
+          write('accepted');
           banner.hidden = true;
           start();
         });
         document.getElementById('cookie-decline').addEventListener('click', function () {
-          try { localStorage.setItem('cookieConsent', 'declined'); } catch (e) {}
+          write('declined');
           banner.hidden = true;
         });
 
-        function start() { loadGoogleAnalytics(); initTelemetry(); }
+        function start() { running = true; loadGoogleAnalytics(); initTelemetry(); }
+
+        // Withdrawing consent in one tab stops analytics in every other open tab.
+        // A choice made in another tab or on a restored page also sets the strip here: it hides
+        // once a choice is stored and shows again when the choice is cleared.
+        function syncStrip() { banner.hidden = read() !== null; }
+        // A page restored from the back and forward cache missed any storage event: stop analytics
+        // when it is running and the stored choice is no longer "accepted".
+        window.addEventListener('pageshow', function (e) {
+          if (!e.persisted) return;
+          syncStrip();
+          if (running && read() !== 'accepted') {
+            stopped = true;
+            if (window.telemetry) window.telemetry.events = [];
+            window['ga-disable-' + GA_ID] = true;
+            location.reload();
+          }
+        });
+        window.addEventListener('storage', function (e) {
+          if (e.key !== KEY && e.key !== null) return;
+          syncStrip();
+          if (!running || read() === 'accepted') return;
+          stopped = true;
+          if (window.telemetry) window.telemetry.events = [];
+          window['ga-disable-' + GA_ID] = true;
+          location.reload();
+        });
 
         function loadGoogleAnalytics() {
           var script = document.createElement('script');
@@ -253,6 +334,7 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
             },
 
             trackEvent: function (name, data) {
+              if (stopped) return;
               data.userAgent = navigator.userAgent;
               data.viewport = { width: innerWidth, height: innerHeight };
               this.events.push({ name: name, timestamp: new Date().toISOString(), data: data });
@@ -260,6 +342,7 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
             },
 
             flush: function () {
+              if (stopped) return;
               if (!this.events.length) return;
               var body = JSON.stringify({
                 sessionId: this.sessionId,
@@ -277,6 +360,96 @@ const searchItems: SearchEntry[] = postIndex.posts.map(post => ({
           window.telemetry = telemetry;
         }
       })();
+    </script>
+
+    <noscript><style is:inline>
+      #theme-toggle, #theme-toggle-menu, #mobile-menu-btn, .header-actions .cmd-trigger { display: none; }
+      @media (max-width: 959px) {
+        .header-inner { flex-wrap: wrap; padding-block: 8px; }
+        .main-nav { position: static; display: block; order: 1; width: 100%; padding: 0; border: 0; box-shadow: none; background: none; clip-path: none; }
+        .main-nav .nav-list { flex-flow: row wrap; gap: 0 var(--space-6); }
+      }
+    </style></noscript>
+    <header class="site-header" id="site-header">
+      <div class="container header-inner">
+        <a href="/" class="site-name">{AUTHOR}</a>
+
+        <nav class="main-nav" id="main-nav" aria-label="Primary">
+          <ul class="nav-list">
+            {nav.map(n => (
+              <li>
+                <a
+                  href={n.href}
+                  class="nav-link"
+                  aria-current={n.key === currentKey ? 'page' : undefined}
+                  target={n.external ? '_blank' : undefined}
+                  rel={n.external ? 'noopener' : undefined}
+                >{n.label}</a>
+              </li>
+            ))}
+          </ul>
+          <div class="menu-extras">
+            <a href="/rss.xml" class="menu-extra"><Icon name="rss" /> RSS feed</a>
+            <button type="button" class="menu-extra" id="theme-toggle-menu" aria-label="Dark theme" aria-pressed="false">
+              <Icon name="sun" class="icon sun-icon" /><Icon name="moon" class="icon moon-icon" /> Theme
+            </button>
+          </div>
+        </nav>
+
+        <div class="header-actions">
+          <CommandSearch client:idle items={searchItems} />
+          <a href="/rss.xml" class="icon-btn header-wide" aria-label="RSS feed" title="RSS feed"><Icon name="rss" /></a>
+          <button type="button" class="icon-btn header-wide" id="theme-toggle" aria-label="Dark theme" aria-pressed="false">
+            <Icon name="sun" class="icon sun-icon" /><Icon name="moon" class="icon moon-icon" />
+          </button>
+          <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="main-nav">
+            <Icon name="menu" class="icon menu-open" />
+            <Icon name="x" class="icon menu-close" />
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content" id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-colophon">
+            {path !== '/about' && <p>{COLOPHON_FONTS} {HOSTING_NOTE}</p>}
+            <p><a href={`/post/${COLOPHON_POST.slug}`} class="link-inline">{COLOPHON_POST.label}</a></p>
+          </div>
+          <nav class="footer-col" aria-labelledby="footer-sections">
+            <h2 class="footer-head" id="footer-sections">Sections</h2>
+            <ul>
+              {sections.map(section => (
+                <li>
+                  <a href={section.href} class="link-list">{section.label}</a>
+                  <span class="footer-count">{section.count}<span class="visually-hidden">{section.count === 1 ? ' post' : ' posts'}</span></span>
+                </li>
+              ))}
+              <li><a href="/about" class="link-list">About</a></li>
+            </ul>
+          </nav>
+          <nav class="footer-col" aria-labelledby="footer-elsewhere">
+            <h2 class="footer-head" id="footer-elsewhere">Elsewhere</h2>
+            <ul>
+              <li><a href={SOCIAL.portfolio} class="link-list" target="_blank" rel="noopener">Portfolio</a></li>
+              <li><a href={SOCIAL.github} class="link-list" target="_blank" rel="noopener">GitHub</a></li>
+              <li><a href={SOCIAL.linkedin} class="link-list" target="_blank" rel="noopener">LinkedIn</a></li>
+              <li><a href="/rss.xml" class="link-list">RSS</a></li>
+              <li><Feedback client:idle /></li>
+            </ul>
+          </nav>
+        </div>
+        <p class="footer-last">&copy; 2025 to {year} {AUTHOR} <a href="/about#privacy" class="link-inline">Privacy</a></p>
+      </div>
+    </footer>
+
+    <script>
+      import '../scripts/site.ts';
     </script>
   </body>
 </html>

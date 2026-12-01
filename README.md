@@ -19,7 +19,8 @@ The source code powering **[blog.sudharsana.dev](https://blog.sudharsana.dev)** 
 ## Stack
 
 - **Astro** (server-rendered) with **React islands** built on Meta's **Astryx** design system (`@astryxdesign/core`, neutral theme).
-- Pages in `src/pages`, the page shell in `src/layouts/Base.astro`, site styles in `src/styles/site.css` (Astryx tokens).
+- Pages in `src/pages`, the page shell in `src/layouts/Base.astro`, site styles in the partials of `src/styles/` (`tokens.css` holds the tokens; each page has its own stylesheet).
+- Fonts are self hosted through `@fontsource` packages (Charis SIL, Sofia Sans, Commit Mono, Tiro Tamil). No request goes to Google Fonts.
 - Islands in `src/components/react`: likes, comments, newsletter, feedback. Everything else is static HTML.
 - The API (`server/routes/api.ts`) and Markdown loading (`server/lib`) are plain TypeScript and are mounted under `/api/*` by `src/pages/api/[...path].ts`.
 - `server.mjs` is the production entry. It serves static files (with byte ranges for video) and hands everything else to Astro.
@@ -44,6 +45,13 @@ bun run build
 
 ```bash
 PORT=3000 bun server.mjs
+```
+
+Run the tests and the typecheck (the tests need a prior `bun run build`):
+
+```bash
+bun test tests/
+bun run typecheck
 ```
 
 ## Environment Variables

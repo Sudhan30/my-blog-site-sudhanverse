@@ -24,16 +24,16 @@ Read on desktop during evaluation and on phones from LinkedIn links. Posts are l
 
 ## Capabilities and Constraints
 
-- Astro (server-rendered, Node adapter) with React islands built on Meta's Astryx design system (`@astryxdesign/core`, neutral theme). Pages live in `src/pages`, the shell in `src/layouts/Base.astro`, site styles in `src/styles/site.css` on Astryx tokens. Pages ship no JavaScript except the islands (likes, comments, newsletter, feedback) and two small scripts. The API (`server/routes/api.ts`) and post loading (`server/lib`) are unchanged and run under Bun.
+- Astro (server-rendered, Node adapter) with React islands built on Meta's Astryx design system (`@astryxdesign/core`, neutral theme). Pages live in `src/pages`, the shell in `src/layouts/Base.astro`, site styles in `src/styles/` (`tokens.css`, `base.css`, `shell.css`, `components.css`, `home.css`, `listing.css`, `post.css`, `prose.css`, `islands.css`, `labs.css`) on the site's own Register tokens in `src/styles/tokens.css`; the islands still use Astryx components. Pages ship no JavaScript except the islands (likes, comments, newsletter, feedback) and two small scripts. The API (`server/routes/api.ts`) and post loading (`server/lib`) are unchanged and run under Bun.
 - Markdown posts in `content/posts/` with frontmatter (title, date, category, tags, excerpt, slug, readTime, featured, cover, video, poster, captions, badge, event, highlights). Per-post playgrounds are in `server/templates/interactive-widgets.ts`.
 - Features to preserve: home (hero, featured hackathon posts, post list, about, newsletter signup, topics), post page (video embed, meta, tags, author block, like button, comments with sort, AI comment summary, pagination, image lightbox), tag pages, RSS, sitemap, light/dark theme with system detection, reading progress, feedback modal, cookie consent gating Google Analytics and in-house telemetry.
-- Deployed as a container image to k3s with `scripts/deploy-k3s.sh` (manifests in `my-blog-site-cluster-infra`). The container listens on port 80 and serves `/health`.
+- Runs as a container on a cloud server with Docker Compose. The image is built on that server from a commit and tagged with the commit hash; the previous tag is kept for rollback. The image listens on port 80 by default; the live deployment sets `PORT=18080`. It serves `/health`. Requests still come in through the home K3s cluster.
 
 ## Brand Commitments
 
 - Name: Sudharsana Rajasekaran. Portfolio at sudharsana.dev, GitHub `sudhan30`, LinkedIn `sudharsanarajasekaran`.
 - Tagline "Resolving dependencies, one idea at a time." is kept; the owner is open to a stronger alternative if one is proposed.
-- Portrait at `public/assets/images/author-potrait-small.png`.
+- Portrait at `public/assets/images/author-portrait-400.jpg`.
 - Visual standard (owner choice, 2026-10-26): a conventional engineering blog at the craft level of the Stripe and Linear blogs, not an expressive or themed world.
 
 ## Evidence on Hand

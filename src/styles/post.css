@@ -1,0 +1,204 @@
+/* Post page: the header stack, the register column (facts and contents), key facts, the media
+   plate, the end matter, the image zoom dialog and the reading progress line.
+   Written on the Register tokens. Prose lives in prose.css; the playground in labs.css. */
+
+/* ---------- Reading progress ---------- */
+.reading-progress {
+  position: fixed; top: 0; left: 0; z-index: 70;
+  width: 100%; height: 2px;
+  background: var(--accent);
+  transform: scaleX(0); transform-origin: left;
+}
+
+/* ---------- Article frame ---------- */
+/* Under 1160px: one centred column at the wide width. From 1160px the Foundation register
+   grid places the text on the main column. Never set overflow on the article or its parents:
+   it would break the sticky contents. */
+.article { min-width: 0; }
+@media (max-width: 1159px) {
+  .article { max-width: var(--wide); margin-inline: auto; }
+}
+
+/* ---------- Header stack ---------- */
+.article-head { min-width: 0; }
+.article-title { max-width: var(--wide); margin-top: var(--space-4); }
+.article-title .nb { display: inline-block; max-width: 100%; }
+
+/* ---------- Register column: facts ---------- */
+.register { min-width: 0; margin-top: var(--space-8); }
+
+/* Not a card: hairlines between stacked rows. The first row has no rule above it. */
+.facts .label-row:first-child { border-top: 0; padding-top: 0; }
+.facts dd { overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  /* Grow the hit area to 44px without moving the rows. */
+  .facts a { position: relative; }
+  .facts a::after { content: ''; position: absolute; inset: -13px 0; }
+}
+
+/* Under 480px each fact is one row of two columns: the label, then the value beside it. */
+@media (max-width: 479px) {
+  .facts.label-rows .label-row {
+    grid-template-columns: var(--label-col) minmax(0, 1fr);
+    column-gap: var(--space-4);
+    align-items: baseline;
+    padding-block: var(--space-2);
+  }
+  .facts.label-rows .label-row:first-child { padding-top: var(--space-2); }
+}
+
+/* Under 1160px the facts sit under the standfirst, two per line from 480px. */
+@media (max-width: 1159px) {
+  .facts { border-bottom: 1px solid var(--border); }
+  .facts .label-row:last-child { border-bottom: 0; }
+  .facts .label-row:first-child { border-top: 1px solid var(--border); padding-top: var(--space-3); }
+}
+@media (min-width: 480px) and (max-width: 1159px) {
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-6); }
+  .facts .label-row:nth-child(2) { border-top: 1px solid var(--border); padding-top: var(--space-3); }
+}
+
+/* ---------- Register column: contents and the gauge ---------- */
+.contents { margin-top: var(--space-4); }
+.contents-summary { display: list-item; list-style-position: inside; padding-block: var(--space-2); cursor: pointer; }
+.contents-summary::marker { color: var(--ink-3); }
+.contents[open] > .contents-summary { margin-bottom: var(--space-2); }
+@media (pointer: coarse) {
+  .contents-summary { padding-block: 11px; }
+}
+
+/* A 1px track runs down the left edge of the list; one 2px mark sits on it. */
+.contents-track { position: relative; margin-left: 1px; border-left: 1px solid var(--border); }
+.gauge-mark {
+  position: absolute; left: -2px; top: 0;
+  width: 2px; height: 1px; transform-origin: top;
+  background: var(--accent);
+  transform: translateY(0) scaleY(0);
+}
+.gauge-mark.is-ready { transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .gauge-mark.is-ready { transition: none; }
+}
+.contents-list { margin: 0; padding: 0; list-style: none; }
+.contents-link {
+  display: block; padding: 5px 0 5px var(--space-3);
+  font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.contents-sub .contents-link { padding-left: var(--space-6); }
+@media (pointer: coarse) {
+  .contents-link { display: flex; align-items: center; min-height: 44px; padding-block: 0; }
+}
+/* Links above the current one read --ink at 400; below, --ink-3; the current one is ink 600. */
+.contents-link[data-state='ahead'] { color: var(--ink-3); }
+.contents-link[data-state='past'] { color: var(--ink); font-weight: 400; }
+.contents-link[data-state='current'] { color: var(--ink); font-weight: 600; }
+
+/* From 1160px the aside spans the header stack to the end of the body, and the contents
+   stays in view beside the text. */
+@media (min-width: 1160px) {
+  .article > .article-head { grid-row: 1; }
+  .article > .register { grid-row: 1 / 5; margin-top: 0; }
+  .article > .keyfacts { grid-row: 2; }
+  .article > .media { grid-row: 3; }
+  .article > .article-body { grid-row: 4; }
+  .article > .end { grid-row: 5; }
+  .contents {
+    position: sticky; top: var(--space-6);
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  /* "Contents" stays in view while the list scrolls under it. */
+  .contents { scroll-padding-top: var(--space-14); }
+  .contents-summary { position: sticky; top: 0; z-index: 1; background: var(--ground); cursor: default; display: block; list-style: none; }
+  .contents-summary::-webkit-details-marker { display: none; }
+  .contents-summary::marker { content: ''; }
+  /* A facts column taller than a short body: the spare height goes to the body row. */
+  .article { grid-template-rows: auto auto auto 1fr auto; }
+}
+
+/* ---------- Key facts ---------- */
+.keyfacts { margin-top: var(--space-8); }
+.keyfacts-rows { margin-top: var(--space-2); max-width: var(--measure); }
+.keyfacts-list { margin: var(--space-3) 0 0; list-style: disc; padding: 0 0 0 var(--space-5); max-width: var(--measure); font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); overflow-wrap: break-word; }
+.keyfacts-list li { padding-block: var(--space-1); }
+.keyfacts-list li::marker { color: var(--ink-3); }
+
+/* ---------- Media plate ---------- */
+.media { margin: var(--space-8) 0 0; max-width: var(--wide); }
+.media-box {
+  position: relative; aspect-ratio: 16 / 9;
+  border: 1px solid var(--border); border-radius: var(--r);
+  background: var(--sunken); overflow: hidden;
+}
+.media-box > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.media-box > .zoom-trigger { width: 100%; height: 100%; max-width: none; }
+.media-box .zoom-trigger img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.media-poster { position: absolute; inset: 0; display: block; color: var(--ink); text-decoration: none; cursor: pointer; }
+.media-poster > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.media-poster:focus-visible { outline: none; }
+.media-poster:focus-visible .media-play { outline: 2px solid var(--accent); outline-offset: 2px; }
+.media-play {
+  position: absolute; left: var(--space-4); bottom: var(--space-4);
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  box-sizing: border-box; min-height: 44px; padding: 0 var(--space-4);
+  border: 1px solid var(--border-control); border-radius: var(--r);
+  background: var(--surface); color: var(--ink);
+  font: 600 var(--fs-meta)/1 var(--font-ui);
+}
+.media-poster:hover .media-play { border-color: var(--ink); }
+.media-box > video { display: block; width: 100%; height: 100%; background: var(--sunken); accent-color: var(--accent); }
+@media (max-width: 639px) {
+  .media-play { left: var(--space-3); bottom: var(--space-3); }
+}
+
+/* ---------- Body ---------- */
+.article-body { margin-top: var(--space-12); counter-reset: fig; min-width: 0; }
+.media + .article-body, .keyfacts + .article-body { margin-top: var(--space-12); }
+
+/* ---------- End matter ---------- */
+.end { margin-top: var(--space-12); max-width: var(--wide); min-width: 0; }
+.end-meta {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  padding-bottom: var(--space-4); border-bottom: 1px solid var(--border);
+}
+.end-published { flex: 1 1 22rem; min-width: 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); }
+.end-author { margin-top: var(--space-8); max-width: var(--measure); }
+.end-author-text { max-width: none; color: var(--ink); }
+.end-author-link { margin-top: var(--space-1); }
+.end-email { margin-top: var(--space-16); }
+.end-related { margin-top: var(--space-16); }
+.end-ledger { margin-top: var(--space-4); }
+.end #comments-section { margin-top: var(--space-16); }
+
+/* ---------- Zoom dialog ---------- */
+.zoom-trigger { display: block; max-width: 100%; margin-inline: auto; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.zoom-dialog {
+  box-shadow: var(--shadow-float);
+  box-sizing: border-box; width: 96vw; max-width: 96vw; max-height: 94vh; padding: 0;
+  border: 0; border-radius: var(--r); background: var(--sunken); color: var(--ink);
+  overflow: hidden;
+}
+.zoom-dialog::backdrop { background: var(--scrim-strong); }
+.zoom-dialog[open] { display: block; }
+.zoom-body {
+  max-height: 94vh; overflow: auto; overscroll-behavior: contain;
+  touch-action: pan-x pan-y pinch-zoom; cursor: zoom-out;
+}
+.zoom-body img { display: block; max-width: 1600px; height: auto; margin-inline: auto; }
+/* A diagram shows at 1100px or the full width, whichever is larger; the body scrolls both ways. */
+.zoom-body img.is-diagram { width: max(100%, 1100px); max-width: none; }
+/* From 1160px a raster picture fits the window. */
+@media (min-width: 1160px) {
+  .zoom-body img:not(.is-diagram) { max-width: min(100%, 1600px); max-height: 94vh; width: auto; }
+}
+.zoom-close { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 1; min-height: 44px; }
+@media (max-width: 639px) {
+  .zoom-dialog { width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
+  .zoom-body { height: 100dvh; max-height: none; }
+  .zoom-body img { width: max(100%, 56rem); max-width: none; }
+}

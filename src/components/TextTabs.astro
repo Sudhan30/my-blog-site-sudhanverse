@@ -1,0 +1,31 @@
+---
+// Links in a nav, no container: the current one carries aria-current and the accent
+// underline. A count prints beside the label with its unit as hidden text. Zero counts are not shown.
+interface Tab {
+  href: string;
+  label: string;
+  count?: number;
+  current?: boolean;
+}
+interface Props {
+  tabs: Tab[];
+  label: string;
+  /** Hidden text after a count ("9" reads "9 posts"). */
+  unit?: string;
+  /** Hidden text after a count of 1 ("1 post"). */
+  unitOne?: string;
+}
+const {tabs, label, unit = 'posts', unitOne = 'post'} = Astro.props;
+---
+<nav class="text-tabs" aria-label={label}>
+  <ul>
+    {tabs.map(tab => (
+      <li>
+        <a href={tab.href} aria-current={tab.current ? 'page' : undefined}>
+          <span class="text-tab-label">{tab.label}</span>
+          {tab.count ? <Fragment>{' '}<span class="text-tab-count">{tab.count}<span class="visually-hidden"> {tab.count === 1 ? unitOne : unit}</span></span></Fragment> : null}
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>

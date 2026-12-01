@@ -26,17 +26,20 @@ function staticHeaders(res, path) {
 }
 
 const server = http.createServer((req, res) => {
-  const path = (req.url || '/').split('?')[0];
+  let path = (req.url || '/').split('?')[0];
+  // A malformed percent sequence (/tag/%E0%A4%A, /100%) gets a bare 400 from the adapter.
+  // Serve the site's own 404 page instead: rewrite to /404, which renders 404.astro with status 404.
+  try {
+    decodeURIComponent(path);
+  } catch {
+    req.url = '/404';
+    path = '/404';
+  }
   const isRead = req.method === 'GET' || req.method === 'HEAD';
 
   if (isRead && HAS_EXTENSION.test(path) && !path.startsWith('/api/')) {
-    let decoded = path;
-    try {
-      decoded = decodeURIComponent(path);
-    } catch {
-      /* serve the raw path; send rejects anything malformed */
-    }
-    send(req, decoded, {root: CLIENT_DIR, index: false, dotfiles: 'deny', cacheControl: false})
+    // send decodes the path once itself. Decoding here too would let /%2566avicon read as /favicon.
+    send(req, path, {root: CLIENT_DIR, index: false, dotfiles: 'deny', cacheControl: false})
       .on('headers', () => staticHeaders(res, path))
       // Not a file on disk (for example /rss.xml): let Astro answer.
       .on('error', () => handler(req, res))

@@ -1,23 +1,32 @@
 ---
 import Base from '../layouts/Base.astro';
-import {ArchiveEmpty} from '../components/react/ArchiveNavigation';
 import PostCard from '../components/PostCard.astro';
 import FeaturedPost from '../components/FeaturedPost.astro';
+import LabelRows from '../components/LabelRows.astro';
+import TextTabs from '../components/TextTabs.astro';
+import EmptyNote from '../components/EmptyNote.astro';
 import Newsletter from '../components/react/Newsletter.tsx';
 import {CATEGORY_META, getPostIndex} from '../../server/lib/posts';
-import {AUTHOR, ROLE} from '../lib/site';
+import {AUTHOR, HOME_DESCRIPTION, ROLE, SOCIAL, TAGLINE} from '../lib/site';
+import {resolveSelectedWork} from '../lib/selected-work';
+import {orderTopics, topicName} from '../lib/topics';
+import {displayText, smartPunctuation} from '../lib/punctuation';
 
 const index = await getPostIndex();
 const featured = index.posts.find(post => post.featured);
-const categories = Object.values(CATEGORY_META).filter(category => index.categories[category.id] > 0);
+const CATEGORY_ORDER = ['engineering', 'hackathon', 'open-source'];
+const categories = CATEGORY_ORDER.map(id => CATEGORY_META[id as keyof typeof CATEGORY_META]).filter(category => index.categories[category.id] > 0);
 const active = categories.find(category => category.id === Astro.url.searchParams.get('category'));
 const query = (Astro.url.searchParams.get('q') || '').trim().slice(0, 160);
 const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-const posts = index.posts.filter(post => {
-  if (active && post.category !== active.id) return false;
+const matchesQuery = (post: (typeof index.posts)[number]) => {
   const text = [post.title, post.excerpt, CATEGORY_META[post.category].label, ...post.tags].join(' ').toLowerCase();
   return terms.every(term => text.includes(term));
-});
+};
+// With a query set the tab counts follow the matches; without one they are the totals.
+const queryMatches = terms.length ? index.posts.filter(matchesQuery) : index.posts;
+const posts = queryMatches.filter(post => !active || post.category === active.id);
+const countIn = (id: string) => queryMatches.filter(post => post.category === id).length;
 function archiveUrl(category?: string, search = query) {
   const params = new URLSearchParams();
   if (category) params.set('category', category);
@@ -25,93 +34,67 @@ function archiveUrl(category?: string, search = query) {
   return (params.size ? '/?' + params.toString() : '/') + '#latest';
 }
 const firstInCategory = new Map(categories.map(c => [c.id, posts.find(post => post.category === c.id)?.slug]));
-const tags = Object.entries(index.tags).sort((a, b) => b[1] - a[1]).map(([t]) => t);
-const topTags = tags.slice(0, 6);
+const tabs = [
+  {href: archiveUrl(), label: 'All', count: queryMatches.length, current: !active},
+  ...categories.map(c => ({href: archiveUrl(c.id), label: c.name, count: countIn(c.id), current: c.id === active?.id})),
+];
+const selected = resolveSelectedWork(index.posts);
+const topics = orderTopics(index.tags);
+const topTopics = topics.slice(0, 8);
+const moreTopics = topics.slice(8);
+const topicHref = (tag: string) => '/tag/' + encodeURIComponent(tag);
+const hasPosts = index.posts.length > 0;
 ---
-<Base
-  title="Home"
-  description="Sudharsana Rajasekaran's engineering logbook: privacy-first Android voice typing (BabbleScribe), winning AI hackathon builds, and production data & Kubernetes architecture deep dives."
-  url="/"
-  noIndex={Boolean(query)}
->
-  <section class="hero-band">
-    <div class="container hero-grid">
+<Base title="Home" description={HOME_DESCRIPTION} url="/" noIndex={Boolean(query)}>
+  <div class="container home">
+    <section class:list={['hero', !hasPosts && 'is-solo']} aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="hero-pill">
-          <span class="status-dot" aria-hidden="true"></span>
-          <a href="https://sudharsana.dev" rel="author">{AUTHOR}</a> · {ROLE}
-        </p>
-        <h1 class="hero-title">Resolving dependencies, one idea at a time.</h1>
-        <p class="hero-lede">
-          First-hand architecture deep dives, production trade-offs, and honest postmortems from enterprise data platforms, AI agents, Android privacy tools, and self-hosted infrastructure.
-        </p>
-        <div class="hero-ctas">
-          <a class="cta-primary" href="#latest">Explore deep dives <span aria-hidden="true">↓</span></a>
-          <a class="cta-secondary" href="https://sudharsana.dev" target="_blank" rel="noopener">Interactive portfolio ↗</a>
+        <h1 class="title-display hero-title" id="hero-title">{TAGLINE}</h1>
+        <p class="lead hero-lead">{smartPunctuation("I'm Sudharsana Rajasekaran, a Staff Data Engineer. I build data platforms for a living. On my own time I build things and write up how they went: AI agents with hackathon teams, an Android voice typing app, and the cluster behind this site.")}</p>
+        <div class="hero-actions">
+          <a class="btn btn-secondary" href="/about">About me</a>
+          <a class="link-action" href={SOCIAL.portfolio} target="_blank" rel="noopener">Portfolio</a>
+          <a class="link-action" href={SOCIAL.github} target="_blank" rel="noopener">GitHub</a>
         </div>
       </div>
 
-      <aside class="hero-bento" aria-label="Publication overview">
-        <div class="hero-bento-head">
-          <span class="hero-bento-kicker">Engineering Logbook</span>
-          <span class="hero-bento-stack">K3s · OCI · Astro</span>
-        </div>
-        <dl class="hero-stats">
-          <div>
-            <dt>Deep dives</dt>
-            <dd>{index.posts.length}</dd>
-          </div>
-          <div>
-            <dt>Systems</dt>
-            <dd>{index.categories.engineering}</dd>
-          </div>
-          <div>
-            <dt>Hackathons</dt>
-            <dd>{index.categories.hackathon}</dd>
-          </div>
-        </dl>
-        <div class="hero-bento-topics">
-          <span class="hero-bento-label">Core focus</span>
-          <nav class="topics" aria-label="Featured topics">
-            {topTags.map(t => <a href={`/tag/${encodeURIComponent(t)}`}>#{t}</a>)}
-          </nav>
-        </div>
-      </aside>
-    </div>
-  </section>
+      {hasPosts && (
+        <aside class="hero-box" aria-labelledby="selected-title">
+          <h2 class:list={['title-sub', 'hero-box-title', selected.length === 0 && 'has-rule']} id="selected-title">Selected work</h2>
+          {selected.length > 0 && (
+            <LabelRows width="label" layout="side">
+              {selected.map(row => (
+                <div class="label-row">
+                  <dt>{row.label}</dt>
+                  <dd><a class="link-action in-text" href={row.href}>{row.name}</a>{displayText(row.rest)}</dd>
+                </div>
+              ))}
+            </LabelRows>
+          )}
+          <p class="hero-box-foot"><a class="link-action" href="/#latest">{index.posts.length === 1 ? '1 post' : `All ${index.posts.length} posts`}</a></p>
+        </aside>
+      )}
+    </section>
 
-  <div class="container home-sections">
     {featured && <FeaturedPost post={featured} />}
 
-    <section class="writing-archive" id="latest" aria-labelledby="archive-title">
-      <div class="archive-header">
-        <div>
-          <p class="section-kicker">Published Engineering Work</p>
-          <h2 class="section-title" id="archive-title">Writing archive</h2>
-        </div>
-        <form class="archive-search-form" action="/#latest" method="get" role="search" aria-label="Writing archive">
+    <section class="archive" id="latest" aria-labelledby="archive-title">
+      <div class="archive-head">
+        <h2 class="title-section" id="archive-title">Writing</h2>
+        <form class="archive-filter" action="/#latest" method="get" role="search" aria-label="Search writing">
           {active && <input type="hidden" name="category" value={active.id} />}
-          <label class="archive-search-label" for="archive-search">Search titles, topics, and summaries</label>
-          <input type="search" id="archive-search" name="q" value={query} maxlength="160" placeholder="Filter by title, stack, or topic…" />
-          <button type="submit">Filter</button>
+          <label class="visually-hidden" for="archive-search">Search titles and topics</label>
+          <input class="field archive-field" type="search" id="archive-search" name="q" value={query} maxlength="160" placeholder="Search titles and topics" />
+          <button class="btn btn-secondary" type="submit">Filter</button>
         </form>
       </div>
 
-      <nav class="archive-pills" aria-label="Filter writing">
-        <a href={archiveUrl()} aria-current={!active ? 'page' : undefined}>
-          All writing <span class="pill-count">{index.posts.length}</span>
-        </a>
-        {categories.map(c => (
-          <a href={archiveUrl(c.id)} aria-current={c.id === active?.id ? 'page' : undefined}>
-            {c.label} <span class="pill-count">{index.categories[c.id]}</span>
-          </a>
-        ))}
-      </nav>
+      <TextTabs label="Filter writing" tabs={tabs} />
 
       {query && (
-        <p class="archive-results">
-          {posts.length === 0 ? 'No articles' : posts.length === 1 ? '1 article' : posts.length + ' articles'} matching “{query}”
-          <a href={archiveUrl(active?.id, '')}>Clear search</a>
+        <p class="text-small archive-results">
+          {posts.length === 0 ? 'No articles' : posts.length === 1 ? '1 article' : posts.length + ' articles'} matching “{query}”{" "}
+          <a class="link-action in-text" href={archiveUrl(active?.id, '')}>Clear search</a>
         </p>
       )}
 
@@ -125,45 +108,65 @@ const topTags = tags.slice(0, 6);
         ))}
       </ul>
 
-      {posts.length === 0 && <ArchiveEmpty title="No writing found" description="Try a broader search or browse the full archive." />}
-      {!categories.some(c => c.id === 'open-source') && <a id="open-source" class="section-link archive-extra-link" href="/category/open-source">Open source archive →</a>}
+      {posts.length === 0 && (
+        <EmptyNote class="archive-empty">{hasPosts ? 'Try fewer words or another category.' : 'There are no posts yet.'}</EmptyNote>
+      )}
     </section>
 
-    <section class="closing">
-      <div class="closing-card">
-        <p class="section-kicker">Author</p>
-        <h2 class="section-title">About {AUTHOR}</h2>
-        <div class="about">
-          <img src="/assets/images/author-potrait-small.png" alt="" class="about-avatar" width="60" height="60" loading="lazy" />
-          <div>
-            <p>Staff Data Engineer building end-to-end systems: enterprise data platforms by day, and privacy-first Android tools, hackathon AI agents, and a self-hosted Kubernetes cluster by night.</p>
-            <p class="about-links">
-              <a href="https://sudharsana.dev" target="_blank" rel="noopener">Interactive portfolio ↗</a>
-              <a href="https://github.com/sudhan30" target="_blank" rel="noopener">GitHub (@sudhan30) ↗</a>
-              <a href="https://www.linkedin.com/in/sudharsanarajasekaran/" target="_blank" rel="noopener">LinkedIn ↗</a>
-            </p>
+    <div class="closing">
+      <section class="closing-box" aria-labelledby="about-title">
+        <h2 class="title-sub closing-title" id="about-title">About me</h2>
+        <div class="closing-id">
+          <img class="closing-portrait" src="/assets/images/author-portrait-400.jpg" alt="" width="112" height="112" loading="lazy" />
+          <div class="closing-name">
+            <p class="title-label">{AUTHOR}</p>
+            <p class="closing-role">{ROLE}</p>
           </div>
         </div>
-      </div>
+        <LabelRows width="label" layout="side" class="closing-rows">
+          <div class="label-row">
+            <dt>Writes</dt>
+            <dd>{smartPunctuation('Every post here is a first hand build log. If it describes a system, I built it, on my own or with a hackathon team, and it ran.')}</dd>
+          </div>
+          <div class="label-row">
+            <dt>Elsewhere</dt>
+            <dd>
+              <ul class="inline-list">
+                <li><a class="link-inline" href={SOCIAL.portfolio} target="_blank" rel="noopener">Portfolio</a></li>
+                <li><a class="link-inline" href={SOCIAL.github} target="_blank" rel="noopener">GitHub</a></li>
+                <li><a class="link-inline" href={SOCIAL.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
+              </ul>
+            </dd>
+          </div>
+        </LabelRows>
+        <p class="closing-more"><a class="link-action" href="/about">More about me</a></p>
+      </section>
 
-      <div class="closing-card">
-        <p class="section-kicker">Stay Updated</p>
-        <h2 class="section-title">New deep dives by email</h2>
-        <p class="section-lede">No noise. Just a note when a new architecture post, release, or hackathon build ships.</p>
-        <Newsletter client:idle />
-        <h3 class="topics-title" id="topics">Browse by topic</h3>
-        <nav class="topics" aria-label="Topics">
-          {tags.slice(0, 10).map(t => <a href={`/tag/${encodeURIComponent(t)}`}>#{t}</a>)}
-        </nav>
-        {tags.length > 10 && (
+      <section class="closing-box" aria-labelledby="email-title">
+        <h2 class="title-sub closing-title" id="email-title">New posts by email</h2>
+        <p class="text-small closing-text">A short email when a new post is published.</p>
+        <div class="closing-newsletter"><Newsletter client:idle /></div>
+        {topics.length > 0 && (
+          <LabelRows width="label" layout="side" class="closing-rows">
+            <div class="label-row" id="topics">
+              <dt>Topics</dt>
+              <dd>
+                <ul class="inline-list topics-line">
+                  {topTopics.map(tag => <li><a class="link-inline" href={topicHref(tag)}>{topicName(tag)}</a></li>)}
+                </ul>
+              </dd>
+            </div>
+          </LabelRows>
+        )}
+        {topics.length > 0 && moreTopics.length > 0 && (
           <details class="topics-more">
-            <summary>All topics ({tags.length})</summary>
-            <nav class="topics" aria-label="All topics">
-              {tags.slice(10).map(t => <a href={`/tag/${encodeURIComponent(t)}`}>#{t}</a>)}
-            </nav>
+            <summary class="topics-summary">All {topics.length} topics</summary>
+            <ul class="inline-list topics-rest">
+              {moreTopics.map(tag => <li><a class="link-inline" href={topicHref(tag)}>{topicName(tag)}</a></li>)}
+            </ul>
           </details>
         )}
-      </div>
-    </section>
+      </section>
+    </div>
   </div>
 </Base>

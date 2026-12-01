@@ -1,0 +1,31 @@
+---
+// One entry in a ledger: date, title, summary, meta. The whole row is one link.
+// Put it in <ul class="ledger">. Used on category, tag, 404 and Continue reading.
+import {dateDay, dateShort, readingTime, summaryText} from '../lib/format';
+import {displayText, smartPunctuation} from '../lib/punctuation';
+interface Props {
+  post: {slug: string; title: string; date: string; excerpt?: string; readTime?: number};
+  /** day: "Dec 1" (grouped under a year); short: "Dec 1, 2026". */
+  dateStyle?: 'day' | 'short';
+  /** Hide the one line summary (the 404 list). */
+  summary?: boolean;
+  /** Extra meta text before the reading time, for example the category. */
+  meta?: string;
+  /** Summary length in lines: 2 (default) or 1 (Continue reading). */
+  lines?: 1 | 2;
+}
+const {post, dateStyle = 'day', summary = true, meta, lines = 2} = Astro.props;
+// Cut at a word so the CSS line clamp is only a guard and never ends a line mid word.
+const summaryMax = lines === 1 ? 72 : 140;
+const date = dateStyle === 'day' ? dateDay(post.date) : dateShort(post.date);
+---
+<li class:list={['ledger-row', lines === 1 && 'ledger-row-brief']}>
+  <a class="ledger-link" href={`/post/${post.slug}`}>
+    <time class="ledger-date" datetime={post.date.slice(0, 10)}>{date}</time>
+    <span class="ledger-body">
+      <span class="ledger-title">{displayText(post.title)}</span>
+      {summary && post.excerpt && <span class="ledger-summary">{summaryText(smartPunctuation(post.excerpt), summaryMax)}</span>}
+      <span class="ledger-meta">{meta ? `${meta}, ` : ''}{readingTime(post)}</span>
+    </span>
+  </a>
+</li>

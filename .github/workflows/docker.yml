@@ -28,12 +28,15 @@ jobs:
       - name: Build the Astro site
         run: bun run build
 
+      - name: Typecheck
+        run: bun run typecheck
+
       - name: Verify featured posts and archive ordering
-        run: bun test tests/featured-home.test.ts
+        run: bun test tests/
 
       - name: Smoke test standalone mode (JSON storage fallback)
         run: |
-          PORT=3099 HOST=127.0.0.1 bun server.mjs &
+          NODE_ENV=production PORT=3099 HOST=127.0.0.1 bun server.mjs &
           SERVER_PID=$!
           sleep 3
           curl -fsS http://localhost:3099/health
@@ -41,7 +44,11 @@ jobs:
           curl -fsS http://localhost:3099/category/open-source > /dev/null
           curl -fsS http://localhost:3099/category/hackathons > /dev/null
           curl -fsS http://localhost:3099/category/engineering > /dev/null
+          curl -fsS http://localhost:3099/about > /dev/null
+          curl -fsS http://localhost:3099/tag/android > /dev/null
+          curl -fsS http://localhost:3099/post/text-to-sql-agent > /dev/null
           curl -fsS http://localhost:3099/rss.xml > /dev/null
+          curl -fsS http://localhost:3099/feed.xml > /dev/null
           curl -fsS http://localhost:3099/sitemap.xml > /dev/null
           curl -fsS http://localhost:3099/robots.txt > /dev/null
           curl -fsS http://localhost:3099/api/posts/stats > /dev/null

@@ -1,0 +1,31 @@
+---
+// A short line of facts (date, reading time, event) as a comma list: "Engineering, Dec 1, 2026, 5 min".
+// The comma is printed between parts. A part may be strong (full ink, 600) to lead with a result or a category.
+// Empty parts are dropped.
+type Part = string | {text: string; datetime?: string; strong?: boolean} | null | undefined | false;
+interface Props {
+  parts: Part[];
+  class?: string;
+}
+const {parts, class: extra} = Astro.props;
+const items = parts
+  .filter((part): part is string | {text: string; datetime?: string; strong?: boolean} => !!part)
+  .map(part => (typeof part === 'string' ? {text: part} : part))
+  .filter(part => part.text);
+// A part of 24 characters or fewer is short and never wraps inside itself.
+const cls = (part: {text: string}, extra?: string) => [extra, part.text.length <= 24 && 'meta-part-short'].filter(Boolean).join(' ') || undefined;
+---
+{items.length > 0 && (
+  <p class:list={['meta-line', extra]}>
+    {items.map((part, i) => (
+      <>
+        {i > 0 && ', '}
+        {part.strong
+          ? <strong class={cls(part, 'meta-strong')}>{part.text}</strong>
+          : part.datetime
+            ? <time datetime={part.datetime} class={cls(part)}>{part.text}</time>
+            : <span class={cls(part)}>{part.text}</span>}
+      </>
+    ))}
+  </p>
+)}

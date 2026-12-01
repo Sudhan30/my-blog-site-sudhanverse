@@ -10,42 +10,50 @@ export type PostCategory = "open-source" | "hackathon" | "engineering";
 export interface CategoryMeta {
     id: PostCategory;
     slug: string;
+    /** The one display name: "Engineering", "Hackathons", "Open source". */
+    name: string;
+    /** The sentence for the page and its meta description. "{n}" stands for the post count; use describeCategory(). */
+    sentence: string;
+    /** Aliases of `name`, kept so existing callers compile until their packages are rebuilt. */
     label: string;
     shortLabel: string;
-    kicker: string;
     title: string;
+    /** The sentence with "{n}" replaced by "The". Prefer describeCategory(id, count). */
     description: string;
+    /** Retired: always empty. */
+    kicker: string;
+}
+
+function category(id: PostCategory, slug: string, name: string, sentence: string): CategoryMeta {
+    return {
+        id, slug, name, sentence,
+        label: name, shortLabel: name, title: name,
+        description: sentence.replace("{n}", "The"),
+        kicker: ""
+    };
 }
 
 export const CATEGORY_META: Record<PostCategory, CategoryMeta> = {
-    "open-source": {
-        id: "open-source",
-        slug: "open-source",
-        label: "Open Source",
-        shortLabel: "Open Source",
-        kicker: "OPEN SOURCE RELEASES",
-        title: "Open Source Software",
-        description: "Privacy-first tools, Android apps, and systems I build in the open and ship under permissive licenses."
-    },
-    "hackathon": {
-        id: "hackathon",
-        slug: "hackathons",
-        label: "Hackathons",
-        shortLabel: "Hackathons",
-        kicker: "COMPETITIVE AI BUILDS",
-        title: "Hackathon Builds & Wins",
-        description: "End-to-end AI agents and verification systems built under the clock at SF hackathons—with live demo videos and architecture deep dives."
-    },
-    "engineering": {
-        id: "engineering",
-        slug: "engineering",
-        label: "Engineering Blog",
-        shortLabel: "Engineering",
-        kicker: "SYSTEMS & ARCHITECTURE",
-        title: "Engineering Deep Dives",
-        description: "Production write-ups on distributed data pipelines, local multi-model LLM agents, self-hosted Kubernetes (K3s + FluxCD), and cloud cost optimization."
-    }
+    "open-source": category("open-source", "open-source", "Open source",
+        "{n} posts about open source work."),
+    "hackathon": category("hackathon", "hackathons", "Hackathons",
+        "{n} hackathon builds, written up with what worked and what broke."),
+    "engineering": category("engineering", "engineering", "Engineering",
+        "{n} build logs: apps, AI systems and the infrastructure behind my sites.")
 };
+
+/** The category sentence with the real post count, for the page and its meta description. */
+export function describeCategory(id: PostCategory, count: number): string {
+    if (id === "open-source") {
+        if (count === 0) return "Nothing here yet.";
+        if (count === 1) return "1 post about open source work.";
+    }
+    if (count === 1) {
+        if (id === "engineering") return "1 build log: apps, AI systems and the infrastructure behind my sites.";
+        if (id === "hackathon") return "1 hackathon build, written up with what worked and what broke.";
+    }
+    return CATEGORY_META[id].sentence.replace("{n}", String(count));
+}
 
 export interface Post {
     slug: string;
@@ -68,6 +76,8 @@ export interface Post {
     version?: string;
     license?: string;
     highlights?: string[];
+    /** Optional "updated" date from frontmatter (ISO string). */
+    updated?: string;
 }
 
 export interface PostIndex {
@@ -87,8 +97,68 @@ function inferCategory(data: Record<string, any>): PostCategory {
 
     const tags: string[] = Array.isArray(data.tags) ? data.tags.map((t: any) => String(t).toLowerCase()) : [];
     if (tags.includes("open-source") || data.repoUrl) return "open-source";
-    if (tags.includes("hackathon") || data.event?.toLowerCase().includes("hackathon")) return "hackathon";
+    if (tags.includes("hackathon") || String(data.event ?? "").toLowerCase().includes("hackathon")) return "hackathon";
     return "engineering";
+}
+
+/** Keep a URL front matter value only when it is a root relative path or an https URL. */
+function safeUrl(value: unknown): string | undefined {
+    if (typeof value !== "string") return undefined;
+    // Browsers read a backslash, tab or newline as part of the scheme or slashes, so none may appear.
+    if (/[\\\x00-\x20]/.test(value)) return undefined;
+    if (value.startsWith("/") && !value.startsWith("//")) return value;
+    if (value.startsWith("https://")) {
+        // The post page builds a share image URL from this value, so it must parse and name a host.
+        if (!URL.canParse(value)) return undefined;
+        const u = new URL(value);
+        return u.protocol === "https:" && u.hostname ? value : undefined;
+    }
+    return undefined;
+}
+
+/** Read one post file. Returns null (after logging) for a file that must not be parsed. */
+async function loadPost(file: string): Promise<Post | null> {
+    const content = await readFile(join(CONTENT_DIR, file), "utf-8");
+    // gray-matter evaluates code front matter such as `---js`: only plain `---` is accepted.
+    const firstLine = content.replace(/^\uFEFF/, "").split("\n", 1)[0].replace(/\r$/, "");
+    if (firstLine !== "---") {
+        console.error(`posts: skipped ${file}: front matter must open with a plain --- line`);
+        return null;
+    }
+    // An options object keeps gray-matter's parse cache out of the way.
+    const { data, content: body } = matter(content, {});
+
+    const updated = data.updated ? new Date(data.updated) : null;
+    const parsedDate = data.date ? new Date(data.date) : null;
+    const validDate = parsedDate && !Number.isNaN(parsedDate.getTime());
+    if (!validDate) console.error(`posts: ${file} has a missing or unreadable date, using now`);
+    const date = validDate ? parsedDate : new Date();
+    const tags: string[] = Array.isArray(data.tags)
+        ? data.tags.map(String)
+        : typeof data.tags === "string" && data.tags.trim() ? [data.tags.trim()] : [];
+    return {
+        slug: String(data.slug ?? file.replace(".md", "")),
+        title: String(data.title ?? "Untitled"),
+        date: date.toISOString(),
+        category: inferCategory(data),
+        tags,
+        excerpt: typeof data.excerpt === "string" && data.excerpt.trim() ? data.excerpt : body.slice(0, 160) + "...",
+        content: body,
+        readTime: typeof data.readTime === "number" ? data.readTime : undefined,
+        cover: safeUrl(data.cover),
+        video: safeUrl(data.video),
+        poster: safeUrl(data.poster),
+        captions: safeUrl(data.captions),
+        featured: data.featured === true,
+        badge: data.badge == null ? undefined : String(data.badge),
+        event: data.event == null ? undefined : String(data.event),
+        repoUrl: safeUrl(data.repoUrl),
+        releaseUrl: safeUrl(data.releaseUrl),
+        version: typeof data.version === "string" || typeof data.version === "number" ? String(data.version) : undefined,
+        license: typeof data.license === "string" || typeof data.license === "number" ? String(data.license) : undefined,
+        highlights: Array.isArray(data.highlights) ? data.highlights.map(String) : [],
+        updated: updated && !Number.isNaN(updated.getTime()) ? updated.toISOString() : undefined
+    };
 }
 
 export async function getAllPosts(): Promise<Post[]> {
@@ -99,32 +169,12 @@ export async function getAllPosts(): Promise<Post[]> {
 
     const posts: Post[] = [];
     for (const file of mdFiles) {
-        const filePath = join(CONTENT_DIR, file);
-        const content = await readFile(filePath, "utf-8");
-        const { data, content: body } = matter(content);
-
-        posts.push({
-            slug: data.slug || file.replace(".md", ""),
-            title: data.title || "Untitled",
-            date: data.date ? new Date(data.date).toISOString() : new Date().toISOString(),
-            category: inferCategory(data),
-            tags: data.tags || [],
-            excerpt: data.excerpt || body.slice(0, 160) + "...",
-            content: body,
-            readTime: data.readTime,
-            cover: data.cover,
-            video: data.video,
-            poster: data.poster,
-            captions: data.captions,
-            featured: data.featured === true,
-            badge: data.badge,
-            event: data.event,
-            repoUrl: data.repoUrl,
-            releaseUrl: data.releaseUrl,
-            version: data.version,
-            license: data.license,
-            highlights: Array.isArray(data.highlights) ? data.highlights : []
-        });
+        try {
+            const post = await loadPost(file);
+            if (post) posts.push(post);
+        } catch (error) {
+            console.error(`posts: skipped ${file}: ${error instanceof Error ? error.message : String(error)}`);
+        }
     }
 
     // Sort by date descending

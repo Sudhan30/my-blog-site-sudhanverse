@@ -1,8 +1,16 @@
 ---
 import CategoryPage from '../../components/CategoryPage.astro';
-import {resolveCategorySlug} from '../../../server/lib/posts';
+import {CATEGORY_META, resolveCategorySlug} from '../../../server/lib/posts';
 
-const category = resolveCategorySlug(decodeURIComponent(Astro.params.slug || ''));
-if (!category) return Astro.rewrite('/404');
+// Astro has already decoded the param. Never decode it again: a lone "%" would throw.
+const slug = Astro.params.slug || '';
+const category = resolveCategorySlug(slug);
+if (!category) {
+  // The 404 page echoes the raw request path; a rewrite loses it, so keep it here.
+  (Astro.locals as Record<string, unknown>).missingPath = new URL(Astro.request.url).pathname;
+  return Astro.rewrite('/404');
+}
+// An alias or another letter case is a duplicate page: send it to the canonical address.
+if (slug !== CATEGORY_META[category].slug) return Astro.redirect(`/category/${CATEGORY_META[category].slug}`, 301);
 ---
 <CategoryPage category={category} />

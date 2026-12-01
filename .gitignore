@@ -8,3 +8,8 @@ server/data/
 .impeccable/hook.cache.json
 .impeccable/config.local.json
 .astro/
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json

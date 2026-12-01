@@ -1,0 +1,239 @@
+/* Islands: search, feedback, newsletter, post actions, comments. Written on the Register tokens.
+   The controls are Astryx components. Base.css sets the Astryx tokens (radii, sizes, colours,
+   focus ring); this file lays them out and states what the spec names. Astryx styles sit in a
+   cascade layer, so these unlayered rules win without raising specificity. */
+
+/* ---------- Motion: nothing moves except what the spec names ---------- */
+/* Astryx animates a dialog in and out and eases its controls. Turn all of it off here. */
+.cmd-dialog,
+.feedback-dialog,
+.cmd-dialog::backdrop,
+.feedback-dialog::backdrop,
+.astryx-button,
+.astryx-button *,
+.astryx-text-input,
+.astryx-text-input *,
+.astryx-text-area,
+.astryx-text-area *,
+.astryx-field-status {
+  animation: none;
+  transition: none;
+}
+/* The loading spinner is the one thing that turns, and only without a reduced motion setting. */
+@media (prefers-reduced-motion: no-preference) {
+  .astryx-button .astryx-spinner * { animation: revert-layer; }
+}
+
+/* ---------- Dialogs: search and feedback ---------- */
+/* Astryx Dialog on the native dialog element, anchored 12vh from the top (set through its
+   position prop) so the frame never jumps as its content changes height. The page behind
+   does not scroll while one is open. */
+.cmd-dialog,
+.feedback-dialog {
+  box-sizing: border-box;
+  inset-inline: 0;
+  margin-inline: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+  translate: none;
+  scale: none;
+  opacity: 1;
+}
+.cmd-dialog > div { display: flex; flex-direction: column; min-height: 0; max-height: inherit; }
+.cmd-dialog::backdrop,
+.feedback-dialog::backdrop {
+  background: var(--scrim);
+  opacity: 1;
+  backdrop-filter: none;
+}
+.feedback-dialog { overflow-y: auto; }
+:root:has(.cmd-dialog[open], .feedback-dialog[open]) { overflow: hidden; }
+/* Keep the gutter only when a scrollbar takes space now, so the page does not move. */
+:root[data-scrollbar]:has(.cmd-dialog[open], .feedback-dialog[open]) { scrollbar-gutter: stable; }
+
+/* ---------- Search ---------- */
+.cmd-input-row {
+  display: flex; align-items: center; gap: var(--space-3);
+  min-height: 56px; padding-inline: var(--space-4);
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--r) var(--r) 0 0;
+}
+.cmd-input-row:has(.cmd-input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cmd-search-icon { display: inline-flex; flex: none; color: var(--ink-3); }
+.cmd-input {
+  flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0;
+  border: 0; border-radius: 0; background: transparent; color: var(--ink);
+  font: 400 var(--fs-small)/var(--lh-small) var(--font-ui);
+}
+.cmd-input:focus-visible { outline: none; }
+.cmd-close { display: none; flex: none; }
+
+.cmd-list { flex: 1 1 auto; min-height: 0; max-height: 60dvh; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2); }
+.cmd-list:empty { display: none; }
+.cmd-item {
+  display: block; padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-sm); color: var(--ink); text-decoration: none;
+}
+.cmd-item.is-active { background: var(--sunken); }
+.cmd-item-title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); text-wrap: balance;
+}
+/* The active result is the current item, so it takes the accent underline. */
+.cmd-item.is-active .cmd-item-title {
+  text-decoration: underline; text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px; text-underline-offset: 0.18em;
+}
+.cmd-item-meta { display: block; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); }
+/* The one place a match is marked. Text inside stays ink at weight 600. */
+.cmd-mark { padding: 0; border-radius: var(--r-sm); background: var(--mark); color: var(--ink); font-weight: 600; }
+.cmd-empty { margin: 0; padding: var(--space-6) var(--space-4); font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); }
+.cmd-hints {
+  display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0;
+  padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border);
+  font: 400 var(--fs-caption)/var(--lh-caption) var(--font-ui); color: var(--ink-3);
+}
+@media (pointer: coarse), (hover: none) {
+  .cmd-hints { display: none; }
+  .cmd-close { display: inline-flex; }
+  .cmd-item { min-height: 44px; box-sizing: border-box; }
+}
+
+/* ---------- Astryx buttons: the states of spec section 8 ---------- */
+/* Text button: the Astryx ghost variant made to match the Foundation .btn-text. Ink, no
+   fill, accent text and a 2px underline on hover; pressed takes the sunken fill. The
+   underline sits on the word (.btn-word) and never on a count beside it. */
+.text-btn { padding-inline: 4px; background: none; border-radius: var(--r); color: var(--ink); }
+.text-btn::before, .text-btn::after { background: none; }
+.text-btn:hover { background: none; color: var(--accent); }
+.text-btn:active { background: var(--sunken); color: var(--ink); }
+.text-btn .btn-word { text-decoration: none; }
+.text-btn .btn-word + * { margin-inline-start: var(--space-1); }
+.text-btn > span > span { overflow: visible; }
+.text-btn:hover .btn-word { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+
+/* Secondary: --surface with a --border-control edge, hover edge --ink, pressed --sunken,
+   disabled --surface and --border with --ink-3 text and no opacity change. */
+.astryx-button[data-variant='secondary'] {
+  background: var(--surface); border: 1px solid var(--border-control); color: var(--ink); opacity: 1;
+}
+.astryx-button[data-variant='secondary']:hover { background: var(--surface); border-color: var(--ink); }
+.astryx-button[data-variant='secondary']:active { background: var(--sunken); }
+.astryx-button[data-variant='secondary'][aria-disabled='true']:not([aria-busy='true']) {
+  background: var(--surface); border-color: var(--border); color: var(--ink-3); opacity: 1; cursor: not-allowed;
+}
+.astryx-button[data-variant='primary'] { background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); opacity: 1; }
+.astryx-button[data-variant='primary']:hover,
+.astryx-button[data-variant='primary']:active { background: var(--accent-hover); border-color: var(--accent-hover); }
+/* Loading keeps the width and the colours; Astryx draws the spinner over the hidden label. */
+.astryx-button[aria-busy='true'] { opacity: 1; }
+
+/* ---------- Form pieces shared by feedback, newsletter and comments ---------- */
+.form-note { margin: 0; min-height: 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-2); text-wrap: pretty; }
+.form-note:not(:empty) { margin-top: var(--space-2); }
+.form-note[data-state='ok'] { color: var(--ok); }
+.form-note[data-state='error'] { color: var(--warn); }
+
+/* Fields: --surface, a --border-control edge, 6px radius; an error edge is --warn. */
+.astryx-text-input, .astryx-text-area { background: var(--surface); border-color: var(--border-control); }
+.astryx-text-input[data-status='error'], .astryx-text-area[data-status='error'] { border-color: var(--warn); }
+/* The status message is plain text under the field: no fill, no overlap. The field edge and
+   the icon carry the state; the words name the problem and the fix. */
+.astryx-field-status {
+  margin: var(--space-2) 0 0; padding: 0; background: none; border: 0; border-radius: 0;
+  font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui);
+}
+.astryx-field-status[data-type='error'] { color: var(--warn); }
+.astryx-field-status[data-type='success'] { color: var(--ok); }
+
+/* Label and hint above a field, in the meta size. */
+.astryx-field-label { font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); }
+.astryx-field-label + span { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-3); }
+
+/* ---------- Feedback ---------- */
+.feedback-dialog .astryx-dialog-header { padding: var(--space-6) var(--space-6) 0; align-items: center; }
+.feedback-dialog-body { padding: 0 var(--space-6) var(--space-6); }
+.feedback-close { flex: none; }
+.feedback-lead { margin-block: var(--space-3) var(--space-5); }
+.feedback-form { display: grid; gap: var(--space-4); }
+.feedback-actions { display: flex; flex-direction: column; align-items: flex-start; }
+.feedback-actions .form-note { max-width: 100%; }
+.feedback-nojs { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink-3); }
+@media (max-width: 639px) {
+  .feedback-dialog .astryx-dialog-header { padding: var(--space-5) var(--space-5) 0; }
+  .feedback-dialog-body { padding: 0 var(--space-5) var(--space-5); }
+}
+
+/* ---------- Newsletter ---------- */
+.newsletter { max-width: 100%; }
+.newsletter-form { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; }
+.newsletter-form .astryx-field { flex: 1 1 auto; min-width: 0; }
+.newsletter-submit { flex: none; }
+/* Row: label, field and button on one line; the label moves above under 640px. */
+.newsletter-row .newsletter-form { flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-4); }
+.newsletter-row .astryx-field { display: contents; }
+.newsletter-row .astryx-field > :first-child { flex: none; display: flex; align-items: center; min-height: 40px; }
+@media (pointer: coarse) { .newsletter-row .astryx-field > :first-child { min-height: 44px; } }
+.newsletter-row .astryx-field > :last-child { flex: 1 1 22rem; min-width: 0; }
+@media (max-width: 639px) {
+  .newsletter-row .astryx-field > :first-child { flex-basis: 100%; }
+  .newsletter-row .astryx-field > :last-child { flex-basis: 10rem; }
+}
+
+/* ---------- Post actions ---------- */
+.post-actions { display: grid; grid-template-columns: max-content; gap: 0; }
+.post-actions-row { margin-inline: -5px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); }
+.post-actions-copy { min-width: 4.375rem; }
+.post-actions-count, .comment-like-count { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.post-actions-error { width: max-content; max-width: calc(100vw - 2 * var(--gutter)); margin: 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--warn); }
+.post-actions-error:not(:empty) { margin-top: var(--space-1); }
+/* From 720px the group sits at the right of the meta row. The line is taken out of the flow and
+   aligned to the group's end, so its natural width never widens the group or moves the buttons. */
+@media (min-width: 720px) {
+  .post-actions { position: relative; }
+  .post-actions-error { position: absolute; top: 100%; inset-inline-end: 0; margin-top: var(--space-1); justify-self: end; text-align: end; }
+}
+
+/* ---------- Comments ---------- */
+.comments { margin-block: var(--space-12) 0; }
+.comments-head, .comment-summary { max-width: var(--measure); box-sizing: border-box; }
+.comments-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.comments .title-section:focus { outline: none; }
+.comments-count { font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.comments-sort { margin-inline: -5px; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.comments-sort-option { color: var(--ink-2); }
+.comments-sort-option[aria-pressed='true'] .btn-word { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.comments-sort-option[aria-pressed='true']:hover .btn-word { text-decoration-color: var(--accent); }
+.comments-empty { margin-top: var(--space-3); }
+.comments-status { margin-top: var(--space-8); }
+.comments-status[data-state='error'] { color: var(--warn); }
+
+.comment-summary { margin-top: var(--space-5); padding: var(--space-4) var(--space-5); border-radius: var(--r); background: var(--sunken); }
+.comment-summary .text-small { margin-top: var(--space-2); }
+.comment-summary-meta { margin: var(--space-3) 0 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); }
+
+.comment-form { display: grid; gap: var(--space-4); max-width: var(--measure); margin-top: var(--space-6); }
+.comment-form-actions { display: flex; flex-direction: column; align-items: flex-start; }
+
+.comment-items { margin: var(--space-8) 0 0; padding: 0; list-style: none; max-width: var(--measure); }
+.comment { padding-block: var(--space-4); border-top: 1px solid var(--border); }
+.comment:last-child { border-bottom: 1px solid var(--border); }
+.comment-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+.comment-author { font: 600 var(--fs-meta)/var(--lh-meta) var(--font-ui); color: var(--ink); overflow-wrap: anywhere; }
+.comment-date { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.comment-text { margin-top: var(--space-1); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-like { margin-top: var(--space-1); margin-inline-start: -5px; }
+
+.comment-pages { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-5); }
+.comment-pages-label { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+
+/* ---------- Scripts off: the interactive controls would be dead, so they stay hidden ---------- */
+/* Each rule names the element the stylesheet above gives a display, with the same or more
+   specificity and a later place, so none of them is overridden. */
+@media (scripting: none) {
+  .post-actions, .comment-form, .comments-status, .newsletter .newsletter-form, button.link-btn[aria-haspopup='dialog'] { display: none; }
+}
