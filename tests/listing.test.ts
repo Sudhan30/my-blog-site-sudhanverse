@@ -28,12 +28,24 @@ test('bad percent sequences are 404, not 500', async () => {
   expect(pages['/tag/nothing-here'].status).toBe(404);
 });
 
+test('a tag with a reserved character resolves at its encoded URL', async () => {
+  const pages = await renderPages([{slug: 'cpp', title: 'Cpp', date: '2026-02-01', tags: ['c++']}], ['/tag/c%2B%2B', '/tag/%25', '/tag/%252B']);
+  expect(pages['/tag/c%2B%2B'].status).toBe(200);
+  expect(pages['/tag/c%2B%2B'].html).toContain('<link rel="canonical" href="https://blog.sudharsana.dev/tag/c%2B%2B">');
+  expect(pages['/tag/%25'].status).toBe(404);
+  expect(pages['/tag/%252B'].status).toBe(404);
+});
+
 test('an empty known category is 200, noindex and not linked from the tabs', async () => {
   const page = await renderPage(posts, '/category/open-source');
   expect(page.status).toBe(200);
   expect(page.html).toContain('Nothing here yet.');
   expect(page.html).toContain('noindex');
   expect(page.html).not.toContain('href="/category/open-source"');
+  expect(page.html).not.toContain('permissive licenses');
+  expect(page.html).toContain('<meta name="description" content="Nothing here yet.">');
+  expect(page.html).not.toContain('listing-lead');
+  expect(page.html).toContain('<a class="link-action listing-all" href="/#latest">All writing</a>');
 });
 
 test('the category sentence handles one and many', async () => {
@@ -127,6 +139,10 @@ test('about holds the exact copy, every ledger link and the privacy rows', async
   expect(html).toContain('alt="Illustrated portrait of Sudharsana Rajasekaran"');
   expect(html).toContain('Analytics are off unless you allowed them. Turn on JavaScript to change this.');
   expect(html).toContain('Only with your OK. IP addresses are anonymised.');
+  expect(html).toContain('Only with your OK. Pages viewed, the referring page, links clicked, scroll depth, time on page, browser and window size, under a random ID stored in this browser.');
+  expect(html).toContain('<dt>Cloudflare Web Analytics</dt>');
+  expect(page.html).toContain('I’m Sudharsana Rajasekaran');
+  expect(page.html).toContain('<dt>This site’s own log</dt>');
   expect(html).toContain('A page counter without cookies, added by the network in front of this site. It loads on every visit.');
   expect(html).toContain('A random ID and the name you choose are kept in this browser.');
   expect(html).toContain('Set in Charis SIL, Sofia Sans, Sofia Sans Condensed, Sofia Sans Semi Condensed, Commit Mono and Tiro Tamil, all under the SIL Open Font License 1.1.');
@@ -165,4 +181,6 @@ test('404 lists at most five posts, newest first', async () => {
   const page = await renderPage(many, '/nope');
   const slugs = [...page.html.matchAll(/class="ledger-link" href="\/post\/(p\d)"/g)].map(m => m[1]);
   expect(slugs).toEqual(['p6', 'p5', 'p4', 'p3', 'p2']);
+  expect(page.html).toContain('<section class="missing-newest register-offset"');
+  expect(page.html).toContain('<ul class="ledger">');
 });
