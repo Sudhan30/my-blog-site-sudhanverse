@@ -308,7 +308,7 @@ All of these use the register grid from 1160px.
 
 **Hackathons page.** The same head, then:
 
-* **From 720px:** a real table with a visually hidden caption "Hackathon builds" and columns Date, Event, Build, Track or entry, Result, Demo. Event is the text of `event` before the first " · ". Build is the title and a one line summary, linked. A `badge` that matches winner, place or finalist goes in Result, in ink 600; any other `badge` goes in Track or entry, after the rest of `event`. An empty Result cell stays empty. Demo reads "Watch" with an accessible name that includes the build ("Watch the HealthForce demo").
+* **From 720px:** a real table with a visually hidden caption "Hackathon builds" and columns Date, Event, Build, Entry, Demo. Event is the text of `event` before the first " · ". Build is the title and a one line summary, linked. Entry lists, each on its own line: a `badge` that matches winner, place or finalist first, in ink 600; then the rest of `event` after the first " · "; then any other `badge` unless it only repeats the track. A row with none of these keeps an empty cell. Demo reads "Watch" with an accessible name that includes the build ("Watch the HealthForce demo").
 * **Under 720px** the table is not rendered: the same entries are ledger rows with one meta line (the event, the result when there is one, and "Watch the demo").
 * Rename the category label from "Hackathon Builds & Wins" to "Hackathons".
 
@@ -467,3 +467,4 @@ Each is 16 by 9, 2400px wide at most, screens with a 1px border and 28px corner 
 * The footer is one column under 480px, two from 480 to 899px (the colophon across both) and three from 900px.
 * The tag page decodes the raw address segment once (Astro decodes a percent sign twice): /tag/%2561ndroid is a 404 and /tag/c%2B%2B resolves a tag named c++.
 * The hackathons table summary wraps to at most two lines.
+* The hackathons table has one Entry column (result first, then track and entry lines), so no row shows an empty cell.
