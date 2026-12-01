@@ -442,3 +442,14 @@ Each is 16 by 9, 2400px wide at most, screens with a 1px border and 28px corner 
 3. **Integrate** in this order, running the build, all tests, the typecheck and the check script after each merge: Pictures and checks, Islands, Listing, Home, Playgrounds, Post. Then delete `legacy-tokens.css`, `ArchiveNavigation.tsx` and dead rules, and confirm no old token name remains.
 4. **Inspect once, in a batch:** home, the Hearth post, the text to SQL post, the story post, Engineering, Hackathons, a tag page, About, the 404, the search dialog open, the menu open, a post with three mocked comments and a summary, and a first visit with the consent prompt; at 320, 390, 820, 960, 1160, 1366 by 768 and 1440; in both themes; plus one pass each with scripts off and with reduced motion. Review ledgers in a private window (the owner's browser has every post in its history). Fixes in one batch, one confirming round.
 5. **Finish:** the finish review, design documentation (`DESIGN.md` and its sidecar, the stale lines in `PRODUCT.md`), pull request, deploy by the current runbook with the previous image kept for rollback, then check live: fonts return 200 with the immutable cache header, the CSP has no Google hosts, the colophon link returns 200.
+
+## 15. Decisions after review
+
+* The consent strip names only what it controls (Google Analytics and the site's own log), not the Cloudflare counter.
+* Astryx stays in the islands; a native rework was rejected.
+* Continue reading rows use the brief ledger row, with a title at the h3 size.
+* The Work row was removed from About: it repeated the page's first sentence.
+* Table regions are numbered when a post has several.
+* The hackathons phone rows and the table summary rules stay as built.
+* The footer colophon paragraph is omitted on About, which prints the full colophon in its body.
+* The reader id is created only on a like or a comment.
