@@ -261,7 +261,7 @@ test('the scripts off rule hides the dead controls, and the gutter is kept only 
   expect(renderToStaticMarkup(createElement(Feedback))).toContain('Sending feedback needs JavaScript.');
   for (const file of ['CommandSearch', 'Feedback']) {
     const source = await readFile(`src/components/react/${file}.tsx`, 'utf8');
-    expect(source).toMatch(/markScrollbar\(\);\s+(setFocusName|setMounted)/);
+    expect(source).toMatch(/markScrollbar\(\);\s+(restoreFocus\.current = rememberFocus\(\);\s+)?(setFocusName|setMounted)/);
   }
 });
 
@@ -271,7 +271,7 @@ test('motion is off for the dialogs and the Astryx controls', async () => {
   for (const part of ['.cmd-dialog::backdrop', '.feedback-dialog::backdrop', '.astryx-button', '.astryx-text-input', '.astryx-text-area']) expect(rule).toContain(part);
   expect(rule).toContain('animation: none;');
   expect(rule).toContain('transition: none;');
-  expect(css).toContain('var(--scrim, color-mix(in srgb, var(--sunken) 72%, transparent))');
+  expect(css).toContain('var(--scrim);');
 });
 
 test('every live island imports from Astryx and renders inside Shell', async () => {
@@ -370,4 +370,32 @@ test('a dotted capital I does not shift the highlight', () => {
   const parts = highlightParts('İstanbul agent notes', ['agent']);
   expect(parts.filter(part => part.hit).map(part => part.text)).toEqual(['agent']);
   expect(parts.map(part => part.text).join('')).toBe('İstanbul agent notes');
+});
+
+test('the search status is a visually hidden status marked for the check, and never silent', async () => {
+  const source = await readFile('src/components/react/CommandSearch.tsx', 'utf8');
+  // Astryx puts its own empty live region first in the dialog, so ours carries a marker.
+  expect(source).toContain('<p className="visually-hidden" role="status" data-search-status="">{resultsAnnouncement(results.length, query)}</p>');
+  expect(resultsAnnouncement(6, '')).toBe('6 quick links.');
+  expect(resultsAnnouncement(1, 'sql')).toBe('1 result.');
+  expect(resultsAnnouncement(4, 'sql')).toBe('4 results.');
+  expect(resultsAnnouncement(0, 'zzzz')).toBe('No posts match.');
+  expect(resultsAnnouncement(6, '   ')).toBe('6 quick links.');
+});
+
+test('both dialog backdrops paint the scrim token with no fallback', async () => {
+  const css = await readFile('src/styles/islands.css', 'utf8');
+  expect(css).toContain('background: var(--scrim);');
+  expect(css).not.toContain('var(--scrim,');
+});
+
+test('a bad newsletter address moves focus to the field, and dialogs hand focus back', async () => {
+  const newsletter = await readFile('src/components/react/Newsletter.tsx', 'utf8');
+  expect(newsletter.match(/inputRef\.current\?\.focus\(\)/g)?.length).toBe(2);
+  expect(newsletter).toContain('ref={inputRef}');
+  for (const name of ['Feedback', 'CommandSearch']) {
+    const source = await readFile(`src/components/react/${name}.tsx`, 'utf8');
+    expect(source).toContain('rememberFocus()');
+    expect(source).toContain('restoreFocus.current()');
+  }
 });

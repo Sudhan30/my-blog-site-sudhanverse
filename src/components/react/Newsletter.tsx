@@ -1,4 +1,4 @@
-import {useId, useState, type FormEvent} from 'react';
+import {useId, useRef, useState, type FormEvent} from 'react';
 import {Button} from '@astryxdesign/core/Button';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {Shell} from './Shell';
@@ -20,6 +20,7 @@ export default function Newsletter({layout = 'stack', label}: Props) {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const noteId = `${useId()}-note`;
 
   const submit = async (event: FormEvent) => {
@@ -28,6 +29,7 @@ export default function Newsletter({layout = 'stack', label}: Props) {
     const address = email.trim();
     if (!EMAIL.test(address)) {
       setNote({kind: 'error', field: true, text: BAD_EMAIL});
+      inputRef.current?.focus();
       return;
     }
     setBusy(true);
@@ -43,6 +45,7 @@ export default function Newsletter({layout = 'stack', label}: Props) {
         setEmail('');
       } else if (res.status === 400) {
         setNote({kind: 'error', field: true, text: BAD_EMAIL});
+        inputRef.current?.focus();
       } else {
         setNote({kind: 'error', text: NOT_SENT});
       }
@@ -63,6 +66,7 @@ export default function Newsletter({layout = 'stack', label}: Props) {
       <div className={`newsletter newsletter-${layout}`}>
         <form className="newsletter-form" onSubmit={submit} noValidate>
           <TextInput
+            ref={inputRef}
             type="email"
             label={label || 'Email address'}
             isLabelHidden={!label}

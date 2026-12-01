@@ -1,4 +1,4 @@
-import {markScrollbar} from './client';
+import {markScrollbar, rememberFocus} from './client';
 import {useEffect, useId, useMemo, useRef, useState, type KeyboardEvent} from 'react';
 import {Dialog} from '@astryxdesign/core/Dialog';
 import {Shell} from './Shell';
@@ -36,12 +36,15 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
   // The server render says "Ctrl K"; Apple platforms switch to the Command key after hydration.
   const [apple, setApple] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const restoreFocus = useRef<() => void>(() => {});
+  const openRef = useRef(false);
   const listId = `${useId()}-results`;
   const optionId = (index: number) => `${listId}-option-${index}`;
 
   // The scrollbar is measured before the dialog opens, so the page keeps its width.
   const show = () => {
     markScrollbar();
+    restoreFocus.current = rememberFocus();
     setMounted(true);
     setOpen(true);
   };
@@ -62,6 +65,7 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         markScrollbar();
+        if (!openRef.current) restoreFocus.current = rememberFocus();
         setMounted(true);
         setOpen(prev => !prev);
       }
@@ -77,7 +81,11 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
   // Each opening starts at the top of an empty search.
   useEffect(() => {
     if (open) setActiveIndex(0);
-    else setQuery('');
+    else {
+      setQuery('');
+      if (openRef.current) restoreFocus.current();
+    }
+    openRef.current = open;
   }, [open]);
 
   const results = useMemo(() => searchResults(items, query), [items, query]);
@@ -188,7 +196,7 @@ export default function CommandSearch({items}: {items: SearchEntry[]}) {
           </div>
           {results.length === 0 && <p className="cmd-empty">No posts match.</p>}
 
-          <p className="visually-hidden" role="status">{resultsAnnouncement(results.length, query)}</p>
+          <p className="visually-hidden" role="status" data-search-status="">{resultsAnnouncement(results.length, query)}</p>
 
           <p className="cmd-hints">
             <span><kbd className="kbd-hint">Up</kbd> <kbd className="kbd-hint">Down</kbd> to move</span>
