@@ -9,7 +9,7 @@ slug: babblescribe-private-voice-typing
 readTime: 7
 featured: true
 cover: /assets/images/babblescribe/floating-mic-2026-12.png
-badge: "Coming soon to Google Play"
+badge: "Free and open source"
 event: "Android 11+ · ARM64"
 highlights:
   - "Execution Modes: On-device (~100 MB Whisper/Parakeet/Moonshine), self-hosted GPU, or BYO API key"
@@ -21,7 +21,7 @@ highlights:
 
 I talk much faster than I type. On a phone the gap is worse, and it is worse again when I switch languages halfway through a sentence. The dictation built into most keyboards either sends every word to a server I do not control, or falls apart at the switch.
 
-So I built my own. **BabbleScribe** is private voice typing for Android. You speak, it writes, and you decide where your voice goes. It has no account, no ads and no analytics. If you read the first version of this post, the app was called BabbleFlow back then. Same app, new name, and it is now heading to Google Play.
+So I built my own. **BabbleScribe** is private voice typing for Android. You speak, it writes, and you decide where your voice goes. It has no account, no ads and no analytics. If you read the first version of this post, the app was called BabbleFlow back then. Same app, new name, and it is now free and open source.
 
 ![BabbleScribe 0.33.2: Home, the first run choice, Notes, and Notes in the dark theme](/assets/images/babblescribe/app-screens-2026-12.png)
 
@@ -93,11 +93,13 @@ The fix was boring in the best way: state the correction rule plainly with examp
 - Insights computed on the phone: words per week, streaks, speaking pace, most used words in each language
 - Encrypted backup and restore with a recovery key
 
-## Coming soon
+## Get it
 
-BabbleScribe is heading to Google Play, starting with a closed test. I will post here when it opens up.
+BabbleScribe is free and open source under the Apache 2.0 licence. You can [download the APK from GitHub](https://github.com/Sudhan30/babblescribe/releases/latest) and read the code in the [source repo](https://github.com/Sudhan30/babblescribe).
 
-If you would like to help test it before launch, get in touch with me on [LinkedIn](https://www.linkedin.com/in/sudharsanarajasekaran/).
+It is not on Google Play yet. A new Play developer account needs a group of testers before it can publish, so the GitHub release is the way to get it for now.
+
+If something breaks or you have an idea, open an issue on GitHub, or get in touch with me on [LinkedIn](https://www.linkedin.com/in/sudharsanarajasekaran/).
 
 ## What is next
 
@@ -106,6 +108,6 @@ If you would like to help test it before launch, get in touch with me on [Linked
 - **Suggested titles** for longer notes.
 - **A usage page** that shows each provider's calls, time and cost, so you can see where your voice went and what it cost.
 
-Once you can try it, I would love to hear what you dictate with it, and what it gets wrong.
+I would love to hear what you dictate with it, and what it gets wrong.
 
 *BabbleScribe is not affiliated with ElevenLabs, OpenAI, OpenRouter, Groq, Anthropic or Google.*

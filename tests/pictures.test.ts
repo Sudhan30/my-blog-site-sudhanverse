@@ -190,6 +190,15 @@ describe('The two BabbleScribe posts read as a pair', () => {
     expect(story.content).toContain('](/post/babblescribe-private-voice-typing)');
   });
 
+  test('both posts link to the GitHub release and neither says coming soon to Google Play', () => {
+    const RELEASES = 'https://github.com/Sudhan30/babblescribe/releases/latest';
+    for (const file of [TECH, STORY]) {
+      const raw = readFileSync(file, 'utf8');
+      expect(raw).toContain(RELEASES);
+      expect(raw).not.toContain('Coming soon to Google Play');
+    }
+  });
+
   test('the technical post uses the labels of app version 0.33.2', () => {
     const raw = readFileSync(TECH, 'utf8');
     expect(raw).toContain('**My GPU server**');

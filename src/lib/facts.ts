@@ -37,7 +37,7 @@ export const isResultBadge = (badge?: string): boolean =>
 
 /** A status for a non hackathon post. */
 export const isStatusBadge = (badge?: string): boolean =>
-  !!badge && /\b(coming soon|now on|released|available)\b/i.test(badge);
+  !!badge && /\b(coming soon|now on|released|available|free and open source)\b/i.test(badge);
 
 /**
  * Split a highlight on its first colon, only when the colon sits before character 40.
