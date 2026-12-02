@@ -296,7 +296,7 @@ function renderBabbleScribeWidget(): string {
               badgeServer.textContent = 'Offline';
               badgeCloud.textContent = privateOnly ? 'Blocked (privacy switch)' : 'Offline';
               badgePhone.textContent = 'Active (offline)';
-              statusEl.innerHTML = '<strong>Route trace:</strong> Network offline. <strong>On-phone model</strong> transcribes locally. History stays encrypted on the device and keys stay in the Android Keystore.';
+              statusEl.innerHTML = '<strong>Route trace:</strong> Network offline. <strong>On-phone model</strong> transcribes locally. Notes stay encrypted on the device and keys stay in the Android Keystore.';
             }
           }
 
