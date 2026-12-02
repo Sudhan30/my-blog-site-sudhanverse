@@ -92,7 +92,7 @@ function renderBabbleScribeWidget(): string {
           <li class="lab-node active-route" data-node="server">
             <h3 class="lab-col-title"><span class="lab-node-step">Priority 1:</span> Home GPU server</h3>
             <p class="lab-node-state" id="bf-badge-server">Active handler</p>
-            <p class="lab-reason">Whisper large-v3, a language-tuned model and a small Gemma cleanup on your own server, reached over a verified LAN or Tailscale address.</p>
+            <p class="lab-reason">Whisper large-v3, a language-tuned model and a small Gemma cleanup on your own server, reached over your LAN or Tailscale address.</p>
           </li>
 
           <li class="lab-node" data-node="cloud">
@@ -109,7 +109,7 @@ function renderBabbleScribeWidget(): string {
         </ol>
 
         <p class="lab-trace" id="bf-route-status" role="status" aria-live="polite">
-          <strong>Route trace:</strong> Audio streamed to <strong>Home GPU server</strong> (verified private LAN or Tailscale address). Transcribed on the server, and cleaned up if you turned polishing on. Saved to encrypted on-device history.
+          <strong>Route trace:</strong> Audio streamed to <strong>Home GPU server</strong> (private LAN or Tailscale address). Transcribed on the server, and cleaned up if you turned polishing on. Saved to your encrypted notes on the phone.
         </p>
       </div>
 
@@ -273,7 +273,7 @@ function renderBabbleScribeWidget(): string {
                 badgeCloud.textContent = 'Standby fallback';
               }
               badgePhone.textContent = 'Offline ready';
-              statusEl.innerHTML = '<strong>Route trace:</strong> Audio streamed to <strong>Home GPU server</strong> (verified private LAN or Tailscale address). Transcribed on the server, and cleaned up if you turned polishing on. Saved to encrypted on-device history.';
+              statusEl.innerHTML = '<strong>Route trace:</strong> Audio streamed to <strong>Home GPU server</strong> (private LAN or Tailscale address). Transcribed on the server, and cleaned up if you turned polishing on. Saved to your encrypted notes on the phone.';
             } else if (simState === 'server-busy') {
               nodeServer.classList.add('skipped-route');
               badgeServer.textContent = 'Busy or unreachable';

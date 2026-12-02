@@ -152,6 +152,8 @@ describe('review fixes', () => {
   test('the offline route trace uses the app label Notes', () => {
     const html = renderPostInteractiveWidget('babblescribe-private-voice-typing');
     expect(html).not.toContain('History');
+    expect(html).not.toMatch(/history/i);
+    expect(html).not.toContain('verified');
     expect(html).toContain('Notes stay encrypted on the device');
   });
 
