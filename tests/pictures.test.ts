@@ -171,3 +171,38 @@ describe('BabbleScribe pictures (spec section 10)', () => {
     expect(html).toContain('property="og:image" content="https://blog.sudharsana.dev/assets/images/babblescribe/floating-mic-2026-12.png"');
   });
 });
+
+describe('The two BabbleScribe posts read as a pair', () => {
+  const NEW_TITLE = 'How BabbleScribe Works: Private Voice Typing on Android';
+  const OLD_TITLE = 'BabbleScribe: Private Voice Typing for Android';
+
+  test('the technical post has the new title and keeps its address', () => {
+    const tech = matter(readFileSync(TECH, 'utf8'));
+    expect(tech.data.title).toBe(NEW_TITLE);
+    expect(tech.data.slug).toBe('babblescribe-private-voice-typing');
+  });
+
+  test('each post links to the other', () => {
+    const tech = matter(readFileSync(TECH, 'utf8'));
+    const story = matter(readFileSync(STORY, 'utf8'));
+    const first = tech.content.split('\n').find(line => line.trim() !== '') || '';
+    expect(first).toContain('](/post/why-i-built-babblescribe)');
+    expect(story.content).toContain('](/post/babblescribe-private-voice-typing)');
+  });
+
+  test('the technical post uses the labels of app version 0.33.2', () => {
+    const raw = readFileSync(TECH, 'utf8');
+    expect(raw).toContain('**My GPU server**');
+    expect(raw).not.toContain('My own server');
+    expect(raw).not.toMatch(/\bHistory\b/);
+    // the app has allowed screenshots since 0.25.6, so the post must not say otherwise
+    expect(raw).not.toMatch(/hidden from screenshots/i);
+  });
+
+  test('the home page shows the new title only, and the post page links to the story', async () => {
+    const pages = await renderRealPages(['/', '/post/babblescribe-private-voice-typing']);
+    expect(pages['/'].html).toContain(NEW_TITLE);
+    expect(pages['/'].html).not.toContain(OLD_TITLE);
+    expect(pages['/post/babblescribe-private-voice-typing'].html).toContain('href="/post/why-i-built-babblescribe"');
+  });
+});

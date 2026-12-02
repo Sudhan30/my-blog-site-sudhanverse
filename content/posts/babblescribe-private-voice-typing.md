@@ -1,9 +1,10 @@
 ---
-title: "BabbleScribe: Private Voice Typing for Android"
+title: "How BabbleScribe Works: Private Voice Typing on Android"
 date: 2026-10-30
+updated: 2026-12-02
 category: engineering
 tags: [android, speech-to-text, privacy, llm, self-hosted]
-excerpt: "I talk faster than I type, and I did not want every sentence going to someone else's server. So I built BabbleScribe: private voice typing for Android that runs on your phone, on your own server, or on a cloud key you bring, with your history encrypted on the device. It is heading to Google Play."
+excerpt: "BabbleScribe turns speech into text three ways: on your phone, on your own server, or with a cloud key you bring. This post covers where your audio goes in each, the privacy rules the code enforces, and how polishing cleans up a transcript without changing your meaning."
 slug: babblescribe-private-voice-typing
 readTime: 7
 featured: true
@@ -12,9 +13,11 @@ badge: "Coming soon to Google Play"
 event: "Android 11+ · ARM64"
 highlights:
   - "Execution Modes: On-device (~100 MB Whisper/Parakeet/Moonshine), self-hosted GPU, or BYO API key"
-  - "Enforced Privacy: Android Keystore keys, encrypted-at-rest history, DNS check on local-only mode"
+  - "Enforced Privacy: Android Keystore keys, encrypted-at-rest notes, DNS check on local-only mode"
   - "Faithful Polishing: 62/63 spoken corrections applied · 51/51 look-alike negations preserved"
 ---
+
+*This is the technical write-up. For the story behind the app, read [I Talk, It Types: Why I Built BabbleScribe](/post/why-i-built-babblescribe).*
 
 I talk much faster than I type. On a phone the gap is worse, and it is worse again when I switch languages halfway through a sentence. The dictation built into most keyboards either sends every word to a server I do not control, or falls apart at the switch.
 
@@ -32,7 +35,7 @@ The first screen asks one question: how should BabbleScribe hear you? Every answ
 |---|---|---|---|
 | **On my phone** | Never leaves device | One-time ~100 MB model download (Whisper, Parakeet, or Moonshine) | Offline-safe default; no key or account |
 | **My cloud key** | Direct to your chosen provider (OpenAI, Groq, OpenRouter, ElevenLabs, or OpenAI-compatible API) | Bring your own API key; zero middleman relay | High-accuracy cloud fallback |
-| **My own server** | Your self-hosted GPU box (paired via setup code) | Home/private server (e.g., Whisper large-v3 + language-tuned model + small Gemma cleanup) | Primary low-cost, private high-accuracy tier |
+| **My GPU server** | Your self-hosted GPU box (paired via setup code) | Home/private server (e.g., Whisper large-v3 + language-tuned model + small Gemma cleanup) | Primary low-cost, private high-accuracy tier |
 
 You do not have to pick only one. The **Speech flow** chains providers in an order you choose — for example, home server first, then Groq, then on-device. If a step cannot take a dictation (offline, out of credits, rate-limited, or server busy), BabbleScribe automatically fails over to the next provider and displays in one short line which tier handled it.
 
@@ -49,10 +52,10 @@ Recording inside the app is the easy part. The useful part is getting words into
 
 Privacy claims are cheap. These are the ones the code enforces.
 
-- **Your history stays on the phone, encrypted.** Transcripts and the original audio are encrypted at rest. History is hidden from screenshots and screen recording.
+- **Your notes stay on the phone, encrypted.** Transcripts and the original audio are encrypted at rest.
 - **Your keys stay in the Android Keystore.** They are never exported in backups or shares.
 - **"Phone and my server only" is a real switch.** While it is on, audio never goes to a cloud provider. A server that only *claims* to be on your network (a `.local`, `.lan` or Tailscale name) is checked at connect time: if the name resolves to a public address, nothing is sent.
-- **Private takes stay private.** A private session skips History and Insights, and never sends text to a cloud model for polishing.
+- **Private takes stay private.** A private session skips Notes and Insights, and never sends text to a cloud model for polishing.
 - **A new address needs a new yes.** A provider only joins your flow after you tap "Add to flow" on a sheet that says where your audio will go. Change its address later and its steps pause until you agree again.
 - **Backups are yours.** Encrypted backup and restore to any folder you pick, with a recovery key only you hold.
 
@@ -86,7 +89,7 @@ The fix was boring in the best way: state the correction rule plainly with examp
 - Bring your own speech service: OpenAI, Groq, OpenRouter, ElevenLabs speech to text, any compatible API, or your own server
 - One connection, many models: the same OpenRouter key can run Whisper for speech and a different model for polishing
 - Optional faithful cleanup with a provider you choose, off by default
-- Encrypted History with search, pins, edits, export and private sessions
+- Encrypted Notes with search, pins, edits, export and private sessions
 - Insights computed on the phone: words per week, streaks, speaking pace, most used words in each language
 - Encrypted backup and restore with a recovery key
 

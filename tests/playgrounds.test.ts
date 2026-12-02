@@ -149,6 +149,14 @@ describe('review fixes', () => {
     expect(renderPostInteractiveWidget('babblescribe-private-voice-typing')).not.toContain('Phone &amp; my server');
   });
 
+  test('the offline route trace uses the app label Notes', () => {
+    const html = renderPostInteractiveWidget('babblescribe-private-voice-typing');
+    expect(html).not.toContain('History');
+    expect(html).not.toMatch(/history/i);
+    expect(html).not.toContain('verified');
+    expect(html).toContain('Notes stay encrypted on the device');
+  });
+
   test('Tamil runs get lang="ta" and the routing panel is not hidden in markup', () => {
     const html = renderPostInteractiveWidget('babblescribe-private-voice-typing');
     expect(html).toContain("span.lang = 'ta'");
