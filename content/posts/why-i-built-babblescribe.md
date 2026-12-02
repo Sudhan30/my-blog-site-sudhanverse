@@ -1,14 +1,15 @@
 ---
 title: "I Talk, It Types: Why I Built BabbleScribe"
 date: 2026-12-01
+updated: 2026-12-02
 category: engineering
 tags: [android, speech-to-text, privacy, side-project]
-excerpt: "I'm a lazy typist who would rather call than text. Then life got busy, the calls stopped, and the long messages kept coming. Voice typing saved me, but the good tools charge every month and send every word to a server. So I built my own, and it's coming to Google Play."
+excerpt: "I'm a lazy typist who would rather call than text. Then life got busy, the calls stopped, and the long messages kept coming. Voice typing saved me, but the good tools charge every month and send every word to a server. So I built my own, and it's free and open source."
 slug: why-i-built-babblescribe
 readTime: 5
 featured: true
 cover: /assets/images/babblescribe/story-cover-2026-12.png
-badge: "Coming soon to Google Play"
+badge: "Free and open source"
 event: "Android 11+"
 highlights:
   - "Works offline: speech models run on the phone, even with no signal"
@@ -73,11 +74,17 @@ That's when I thought, why keep it to myself?
 
 ## Where it is now
 
-BabbleScribe is in its last round of testing and is coming to Google Play very soon. It will be free, for Android 11 or newer. There's no account, no ads and no tracking. I don't run a server for it, so I never see your audio, your notes or your keys.
+BabbleScribe is out now. It is free and open source under the Apache 2.0 licence, for Android 11 or newer.
 
-**[See BabbleScribe at babblescribe.com](https://babblescribe.com)**
+You install it from GitHub. It is not on Google Play yet. A new Play developer account needs a group of testers before it can publish, so the GitHub release is the way to get it for now.
 
-I'll update this post with the Play link the day it goes live. If you want the technical side, how the speech flow works and how polishing keeps your meaning, I wrote about that in [an earlier post](/post/babblescribe-private-voice-typing).
+There's no account, no ads and no tracking. I don't run a server for it, so I never see your audio, your notes or your keys.
+
+**[Download the APK from GitHub](https://github.com/Sudhan30/babblescribe/releases/latest)**
+
+You can read the code in the [source repo](https://github.com/Sudhan30/babblescribe), and there is more about the app at [babblescribe.com](https://babblescribe.com).
+
+If you want the technical side, how the speech flow works and how polishing keeps your meaning, I wrote about that in [an earlier post](/post/babblescribe-private-voice-typing).
 
 This is the version I'm putting my name on. I'm not planning a big list of new features next. I'm going to listen, fix what's rough and make what's already there better. When you try it, I'd really like to hear what works for you and what doesn't. Leave a comment below, or write to support@babblescribe.com.
 

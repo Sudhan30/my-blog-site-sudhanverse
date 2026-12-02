@@ -101,6 +101,7 @@ describe('postFacts', () => {
     expect(isResultBadge('Squad 7 · BigQuery Vector Search')).toBe(false);
     expect(isResultBadge(undefined)).toBe(false);
     expect(isStatusBadge('Now on Google Play')).toBe(true);
+    expect(isStatusBadge('Free and open source')).toBe(true);
     expect(isStatusBadge('AI Agents & SQL')).toBe(false);
   });
 });
